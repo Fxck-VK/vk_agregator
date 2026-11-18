@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { featureEnabled, allowsReleasePath, releaseFeatures, releasePages } from "./policy";
+import { featureEnabled, allowsReleasePath, filterReleaseCatalog, releaseFeatures, releasePages } from "./policy";
 
 describe("shared first-release policy", () => {
   it("keeps implemented core and excludes unfinished features in PROD", () => {
@@ -15,6 +15,26 @@ describe("shared first-release policy", () => {
       expect(allowsReleasePath(route, "dev")).toBe(true);
     }
     for (const route of ["/app", "/app/files", "/app/profile", "/login", "/legal", "/legal/paid-access"]) expect(allowsReleasePath(route, "prod")).toBe(true);
+  });
+  it("shows checked audio in the protected DEV preview only", () => {
+    const devPreview = { view: "prod" as const, canSwitch: true, localSimulation: false };
+    for (const [id, path] of [["music", "/ru/app/music/tracks"], ["transcription", "/ru/app/speech"]]) {
+      expect(featureEnabled(id, "prod", devPreview)).toBe(true);
+      expect(allowsReleasePath(path, "prod", Date.now(), devPreview)).toBe(true);
+      expect(allowsReleasePath(path, "prod", Date.now(), { ...devPreview, canSwitch: false })).toBe(false);
+      expect(allowsReleasePath(path, "prod", Date.now(), { ...devPreview, localSimulation: true })).toBe(false);
+    }
+    expect(featureEnabled("tts", "prod", devPreview)).toBe(false);
+    const catalog = { items: [
+      { id: "suno_v6", kind: "audio", verification: "dev-release-preview", operations: [
+        { id: "generate", kind: "audio", enabled: true }, { id: "cover", kind: "audio", enabled: true },
+      ] },
+      { id: "whisper_1", kind: "audio", verification: "dev-release-preview", operations: [{ id: "transcribe", kind: "audio", enabled: true }] },
+      { id: "gpt_4o_mini_tts", kind: "audio", verification: "dev-smoke", operations: [{ id: "synthesize", kind: "audio", enabled: true }] },
+    ] };
+    expect(filterReleaseCatalog(catalog, "prod").items.map(model => [model.id, model.operations.map(op => op.id)])).toEqual([
+      ["suno_v6", ["generate"]], ["whisper_1", ["transcribe"]],
+    ]);
   });
   it("uses publication status for all24 SEO pages and preserves DEV drafts", () => {
     expect(releasePages).toHaveLength(24);

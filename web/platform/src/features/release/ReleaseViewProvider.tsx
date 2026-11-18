@@ -17,7 +17,7 @@ export function ReleaseViewProvider({ initial, children }: { initial: ReleaseSta
   const view = confirmed?.source === initial ? confirmed.view : initial.view;
   useLayoutEffect(() => { synchronizeModelCatalogView(view); }, [view]);
   const value = useMemo<ReleaseContextValue>(() => ({ ...initial, view, switching, error,
-    enabled: id => featureEnabled(id, view), allowsPath: href => allowsReleasePath(href, view),
+    enabled: id => featureEnabled(id, view, initial), allowsPath: href => allowsReleasePath(href, view, Date.now(), initial),
     changeView: async nextView => {
       if (!initial.canSwitch || pending.current) return false;
       pending.current = true;

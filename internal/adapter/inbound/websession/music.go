@@ -56,7 +56,7 @@ func (h *Handler) prepareMusicJob(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 400, "invalid music request")
 		return
 	}
-	if !h.requireReleaseModel(w, r, request.ModelID, "audio") {
+	if !h.requireReleaseMusicRequest(w, r, request) {
 		return
 	}
 	key, err := uuid.Parse(r.Header.Get("X-Idempotency-Key"))
@@ -265,7 +265,7 @@ func (h *Handler) activateMusicJob(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p, _ := musicgeneration.DecodeJob(job)
-	if !h.requireReleaseModel(w, r, p.ModelID, "audio") {
+	if !h.requireReleaseMusicRequest(w, r, p.Request) {
 		return
 	}
 	if h.deps.ImageJobs == nil || !providermodels.RuntimeRegistry().MediaCandidateRunnable(p.ModelID, string(p.Music.Action)) {

@@ -80,7 +80,7 @@ export function proxy(request: NextRequest): NextResponse {
 
   const target = request.nextUrl.clone();
   const release = releaseStateForRequest(request.headers);
-  const blocked = internalPath !== "/" && !allowsReleasePath(internalPath, release.view);
+  const blocked = internalPath !== "/" && !allowsReleasePath(internalPath, release.view, Date.now(), release);
   target.pathname = blocked ? "/release-unavailable" : internalPath;
   const returnPath = returnPathFromURL(pathname, request.nextUrl.searchParams);
   const response = NextResponse.rewrite(target, { ...(blocked ? { status: 404 } : {}), request: { headers: requestHeaders } });

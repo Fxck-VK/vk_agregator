@@ -54,10 +54,13 @@ func (h *Handler) releaseModelAllowed(r *http.Request, id, kind string) bool {
 	if id == string(domain.VideoRouteKling26Motion) && profile != "dev" {
 		return false
 	}
+	if h.isDEVReleasePreviewModel(id, kind) {
+		return true
+	}
 	if !releasepolicy.Enabled(releaseModelFeature(id, kind), profile) {
 		return false
 	}
-	return profile == "dev" || productionReleaseModels[id] || h.isDEVReleasePreviewModel(id, kind)
+	return profile == "dev" || productionReleaseModels[id]
 }
 
 func (h *Handler) requireReleaseModel(w http.ResponseWriter, r *http.Request, id, kind string) bool {
@@ -95,6 +98,12 @@ func (h *Handler) releaseCatalog(r *http.Request) productcatalog.WorkspaceModelL
 			}
 			model.Verification = devReleasePreviewVerification
 			model.Description = "Базовый запуск подтверждён на DEV."
+			if model.Kind == "audio" {
+				model = devPreviewAudioModel(model)
+				if len(model.Operations) == 0 {
+					continue
+				}
+			}
 		}
 		items = append(items, model)
 	}

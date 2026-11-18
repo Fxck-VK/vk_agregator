@@ -952,6 +952,14 @@ Preflight policy v7 runs the early `source-fast` stage first, then this shared
 `release-contract`. The remaining order is npm audit, Go vulnerability scan, infrastructure, Trivy,
 then the full source tests/builds. A newly published advisory must be detected
 before long tests; update the affected packages instead of suppressing it.
+
+Both web lockfiles temporarily use the reviewed, integrity-pinned
+`@ryotsu/picomatch@4.0.7-a` fork for
+[GHSA-fc5q-39xc-vjpf](https://github.com/advisories/GHSA-fc5q-39xc-vjpf).
+The npm tarball's JavaScript matched
+[the fork's source commit](https://github.com/ryotsu-kankichi/secured-picomatch/tree/3ab5a7627d480259e3d9ca67fbc14c125d374f0e).
+Switch both back to the official package when an upstream release fixes the advisory.
+
 The cache validates each stage receipt, including the full runtime fingerprint.
 The fingerprint covers actual Go/Node/npm/Docker/PowerShell/OS versions and the
 bounded build/test settings; only the SHA-256 digest is persisted. Do not log

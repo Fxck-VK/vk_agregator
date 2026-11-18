@@ -49,7 +49,7 @@ func TestSpeechAuthCSRFAndStrictRequests(t *testing.T) {
 	}
 }
 
-func TestWhisperDEVPreparationReplayAndActivation(t *testing.T) {
+func TestWhisperDEVPreviewPreparationReplayAndActivation(t *testing.T) {
 	if err := providermodels.ConfigureDEVSmoke("development", true); err != nil {
 		t.Fatal(err)
 	}
@@ -76,6 +76,7 @@ func TestWhisperDEVPreparationReplayAndActivation(t *testing.T) {
 		t.Helper()
 		req := safeConversationManagementRequest(t, "POST", path, sessions, account, body)
 		req.Header.Set("X-Idempotency-Key", key)
+		req.Header.Set("X-Epifera-Release-View", "prod")
 		w := httptest.NewRecorder()
 		h.Routes().ServeHTTP(w, req)
 		return w

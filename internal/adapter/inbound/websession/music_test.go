@@ -11,7 +11,7 @@ import (
 	"vk-ai-aggregator/internal/service/providermodels"
 )
 
-func TestDEVSmokeMusicActivationRetainsOwnershipAndBilling(t *testing.T) {
+func TestDEVPreviewMusicActivationRetainsOwnershipAndBilling(t *testing.T) {
 	if err := providermodels.ConfigureDEVSmoke("development", true); err != nil {
 		t.Fatal(err)
 	}
@@ -30,16 +30,47 @@ func TestDEVSmokeMusicActivationRetainsOwnershipAndBilling(t *testing.T) {
 	jobs.activateJob = job
 	jobs.activateErr = domain.ErrInsufficientCredits
 	req := safeImageMutationRequest(t, sessions, accountID, http.MethodPost, "/web/v1/music-jobs/"+jobID.String()+"/activate", nil)
+	req.Header.Set("X-Epifera-Release-View", "prod")
 	rec := httptest.NewRecorder()
 	h.Routes().ServeHTTP(rec, req)
 	if rec.Code != http.StatusPaymentRequired || jobs.activateCalls != 1 {
 		t.Fatalf("smoke did not reach billing activation: %d calls=%d", rec.Code, jobs.activateCalls)
 	}
 	req = safeImageMutationRequest(t, sessions, uuid.New(), http.MethodPost, "/web/v1/music-jobs/"+jobID.String()+"/activate", nil)
+	req.Header.Set("X-Epifera-Release-View", "prod")
 	rec = httptest.NewRecorder()
 	h.Routes().ServeHTTP(rec, req)
 	if rec.Code != http.StatusNotFound || jobs.activateCalls != 1 {
 		t.Fatal("foreign account reached activation")
+	}
+
+	maxMode, custom := true, true
+	for _, music := range []domain.MusicRequest{
+		{Action: domain.MusicActionLyrics, Prompt: "fixture"},
+		{Action: domain.MusicActionGenerate, Prompt: "fixture", Custom: &custom, MaxMode: &maxMode},
+	} {
+		request := musicgeneration.Request{ModelID: "suno_v6", Music: music}
+		prepared, quote, err := musicgeneration.Resolve(request, providermodels.RuntimeRegistry())
+		if err != nil {
+			t.Fatalf("invalid DEV fixture for %s: %v", music.Action, err)
+		}
+		req = safeImageMutationRequest(t, sessions, accountID, http.MethodPost, "/web/v1/music-jobs/prepare", request)
+		req.Header.Set("X-Epifera-Release-View", "prod")
+		rec = httptest.NewRecorder()
+		h.Routes().ServeHTTP(rec, req)
+		if rec.Code != http.StatusForbidden || jobs.prepareCalls != 0 {
+			t.Fatalf("unchecked %s reached preparation: %d", music.Action, rec.Code)
+		}
+		job.Params, _ = json.Marshal(prepared)
+		job.PricingSnapshot = mustMarshalPricingSnapshot(quote)
+		job.CostEstimate = quote.InternalCredits
+		req = safeImageMutationRequest(t, sessions, accountID, http.MethodPost, "/web/v1/music-jobs/"+jobID.String()+"/activate", nil)
+		req.Header.Set("X-Epifera-Release-View", "prod")
+		rec = httptest.NewRecorder()
+		h.Routes().ServeHTTP(rec, req)
+		if rec.Code != http.StatusForbidden || jobs.activateCalls != 1 {
+			t.Fatalf("unchecked %s reached activation: %d", music.Action, rec.Code)
+		}
 	}
 }
 

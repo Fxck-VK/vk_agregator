@@ -262,13 +262,14 @@ func TestReleaseProductionBaselineActivationPreservesBillingAndOwnership(t *test
 	}
 }
 
-func TestReleaseAudioActivationBlocksPreparedDEVJobs(t *testing.T) {
+func TestProductionAudioActivationBlocksPreparedDEVJobs(t *testing.T) {
 	if err := providermodels.ConfigureDEVSmoke("development", true); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = providermodels.ConfigureDEVSmoke("development", false) })
 	for _, kind := range []string{"music", "speech"} {
 		h, jobs, sessions := newImageJobTestHandler(t)
+		h.cfg.Environment = "production"
 		owner := uuid.New()
 		job := &domain.Job{ID: uuid.New(), AccountID: owner, Source: "web", Status: domain.JobStatusPrepared, ResultMode: domain.ResultModeAccountHistory, ChannelContext: &domain.ChannelContext{Channel: domain.ChannelWeb}}
 		if kind == "music" {

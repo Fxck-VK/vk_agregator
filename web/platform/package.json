@@ -40,7 +40,7 @@
     "test:packaging": "node scripts/assert-packaging.mjs"
   },
   "dependencies": {
-    "next": "16.4.2",
+    "next": "16.4.6",
     "react": "19.2.7",
     "react-dom": "19.2.7",
     "react-markdown": "^10.1.0",
@@ -53,6 +53,7 @@
     "js-yaml": "4.3.2",
     "nanoid": "3.3.18",
     "minimatch": "11.0.2",
+    "picomatch": "npm:@ryotsu/picomatch@4.0.7-a",
     "@next/eslint-plugin-next": {
       "fast-glob": "npm:glob@14.0.3"
     },
@@ -70,7 +71,7 @@
     "@types/react": "19.2.7",
     "@types/react-dom": "19.2.3",
     "eslint": "9.39.5",
-    "eslint-config-next": "16.4.2",
+    "eslint-config-next": "16.4.6",
     "jsdom": "29.1.1",
     "typescript": "5.9.3",
     "vitest": "^4.1.12"
