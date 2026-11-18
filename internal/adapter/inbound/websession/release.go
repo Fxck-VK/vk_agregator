@@ -57,7 +57,7 @@ func (h *Handler) releaseModelAllowed(r *http.Request, id, kind string) bool {
 	if !releasepolicy.Enabled(releaseModelFeature(id, kind), profile) {
 		return false
 	}
-	return profile == "dev" || productionReleaseModels[id]
+	return profile == "dev" || productionReleaseModels[id] || h.isDEVReleasePreviewModel(id, kind)
 }
 
 func (h *Handler) requireReleaseModel(w http.ResponseWriter, r *http.Request, id, kind string) bool {
@@ -86,8 +86,15 @@ func (h *Handler) releaseCatalog(r *http.Request) productcatalog.WorkspaceModelL
 	}
 	items := []productcatalog.WorkspaceModel{}
 	for _, model := range catalog.Items {
-		if model.Verification == "pending-verification" || model.Verification == "dev-smoke" || !h.releaseModelAllowed(r, model.ID, model.Kind) {
+		if model.Verification == "pending-verification" || !h.releaseModelAllowed(r, model.ID, model.Kind) {
 			continue
+		}
+		if model.Verification == "dev-smoke" {
+			if !h.isDEVReleasePreviewModel(model.ID, model.Kind) {
+				continue
+			}
+			model.Verification = devReleasePreviewVerification
+			model.Description = "Базовый запуск подтверждён на DEV."
 		}
 		items = append(items, model)
 	}

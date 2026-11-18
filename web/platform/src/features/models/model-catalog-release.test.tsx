@@ -64,3 +64,14 @@ it("ignores a delayed DEV response after switching the same account to PROD", as
   await pending;
   expect(readModelCatalogSession()?.value.items.every(m => m.verification !== "dev-smoke")).toBe(true);
 });
+it("keeps a server-admitted DEV release preview item in a PROD snapshot", async () => {
+  release.view = "prod";
+  const snapshot = structuredClone(publicModelCatalog());
+  const model = snapshot.items[0];
+  model.verification = "dev-release-preview";
+  model.name = "Checked preview model";
+  const source = { value: parseModelCatalog(snapshot), view: "prod" as const, updatedAt: Date.now() };
+  render(<GenerationCatalogProvider accountId="same" initialSource={source}><Reader/></GenerationCatalogProvider>);
+  await act(async () => {});
+  expect(screen.getByText(/Checked preview model/)).toBeInTheDocument();
+});

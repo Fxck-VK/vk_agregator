@@ -366,14 +366,20 @@ type Deps struct {
 
 // Handler serves the browser-only /web/v1 endpoints.
 type Handler struct {
-	cfg           Config
-	deps          Deps
-	recoverySlots chan struct{}
+	cfg                  Config
+	deps                 Deps
+	recoverySlots        chan struct{}
+	releasePreviewModels map[string]string
 }
 
 // NewHandler builds a browser session handler.
 func NewHandler(cfg Config, deps Deps) *Handler {
-	return &Handler{cfg: cfg, deps: deps, recoverySlots: make(chan struct{}, 16)}
+	return &Handler{
+		cfg:                  cfg,
+		deps:                 deps,
+		recoverySlots:        make(chan struct{}, 16),
+		releasePreviewModels: devReleasePreviewModels(cfg.Environment),
+	}
 }
 
 // Routes returns the versioned browser API router.
