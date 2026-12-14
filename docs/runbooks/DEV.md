@@ -579,6 +579,13 @@ The five Alpine 3.22 runtime images install `libcrypto3` and `libssl3` at
 packages in the Alpine 3.22 runtime stage.
 [Alpine 3.22 security database](https://secdb.alpinelinux.org/v3.22/main.json)
 
+All seven runtime images explicitly install patched `busybox`, `busybox-binsh`
+and `ssl_client` for CVE-2026-140044. The minimum versions are
+1.37.0-r21 on [Alpine 3.22](https://secdb.alpinelinux.org/v3.22/main.json),
+1.37.0-r31 on [3.23](https://secdb.alpinelinux.org/v3.23/main.json) and
+1.37.0-r32 on [3.24](https://secdb.alpinelinux.org/v3.24/main.json).
+Keep these constraints in the final stage when updating the pinned base images.
+
 Runtime images also explicitly install patched musl and musl-utils for
 CVE-2026-107891: Alpine 3.22 requires `1.2.5-r13`, backup's Alpine 3.23 requires
 `1.2.5-r24`, and the platform's Alpine 3.24 requires `1.2.6-r3` or newer.

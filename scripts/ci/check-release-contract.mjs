@@ -47,6 +47,12 @@ export function validateReleaseContract(read, dockerfiles) {
   }
   for (const path of dockerfiles) {
     const runtimeStage = read(path).split(/^FROM\s+/m).at(-1);
+    const busyboxRevision = path === 'Dockerfile.platform' ? 32 : path === 'Dockerfile.backup' ? 31 : 21;
+    for (const pkg of ['busybox', 'busybox-binsh', 'ssl_client']) {
+      const constraint = `'${pkg}>=1\\.37\\.0-r${busyboxRevision}'`;
+      assert.match(runtimeStage, new RegExp(`^RUN apk add --no-cache [^\\r\\n]*${constraint}`, 'm'),
+        `${path} must install patched BusyBox packages for CVE-2026-140044`);
+    }
     const fixed = path === 'Dockerfile.platform' ? '1.2.6-r3' : path === 'Dockerfile.backup' ? '1.2.5-r24' : '1.2.5-r13';
     for (const pkg of ['musl', 'musl-utils']) {
       const constraint = `'${pkg}>=${fixed.replaceAll('.', '\\.')}'`;

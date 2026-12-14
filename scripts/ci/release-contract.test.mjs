@@ -77,6 +77,20 @@ test('every final runtime installs the branch-specific patched musl and utilitie
   }
 });
 
+test('all final runtimes require the patched BusyBox packages for their Alpine release', () => {
+  for (const path of dockerfiles) {
+    const source = files.get(path);
+    const revision = path === 'Dockerfile.platform' ? 32 : path === 'Dockerfile.backup' ? 31 : 21;
+    for (const pkg of ['busybox', 'busybox-binsh', 'ssl_client']) {
+      const floor = `'${pkg}>=1.37.0-r${revision}'`;
+      assert(source.includes(floor), `${path} must install patched ${pkg}`);
+      for (const replacement of ['', `'${pkg}>=1.37.0-r${revision - 1}'`]) {
+        assert.throws(() => check({[path]: source.replace(floor, replacement)}), /patched BusyBox/i);
+      }
+    }
+  }
+});
+
 test('Alpine 3.22 final runtimes reject stale or missing OpenSSL package floors', () => {
   const affected = dockerfiles.filter(path => /^alpine:3\.22@/.test(files.get(path).split(/^FROM\s+/m).at(-1)));
   assert.equal(affected.length, 5);
