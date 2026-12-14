@@ -3,6 +3,26 @@
 (() => {
   'use strict';
 
+  // Keep the entire optional office (including styles) off phones and message frames.
+  if (window.top === window && document.querySelector('#login-form, #taskmenu a.mail')) {
+    const desktop = matchMedia('(min-width: 1025px) and (hover: hover) and (pointer: fine)');
+    const skin = document.currentScript.src;
+    function loadOffice() {
+      if (!desktop.matches) return;
+      desktop.removeEventListener('change', loadOffice);
+      const style = document.createElement('link');
+      style.rel = 'stylesheet';
+      style.media = desktop.media;
+      style.href = new URL('styles/office.css?v=__EPIFERA_UI_REVISION__', skin).href;
+      const script = document.createElement('script');
+      script.src = new URL('office.js?v=__EPIFERA_UI_REVISION__', skin).href;
+      style.onload = () => document.head.append(script);
+      document.head.append(style);
+    }
+    if (desktop.matches) loadOffice();
+    else desktop.addEventListener('change', loadOffice);
+  }
+
   function monogram(target, sender) {
     if (!sender || !target) return;
     const name = sender.textContent.trim().split('@')[0];

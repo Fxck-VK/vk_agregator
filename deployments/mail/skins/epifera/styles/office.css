@@ -1,0 +1,383 @@
+/* This file is loaded only for wide screens with a precise pointing device. */
+.ep-symbol {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+#layout #taskmenu .ep-office-link:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0;
+  line-height: 16px;
+}
+#layout #taskmenu .ep-office-link::before { display: none; }
+#layout #taskmenu .ep-office-link .ep-symbol { width: 23px; height: 23px; }
+
+.ep-modes {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: #10152b66;
+  color: #dce5ff;
+}
+.ep-modes button, .ep-room button, .ep-frame button {
+  appearance: none;
+  margin: 0;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: 500 14px/1.3 var(--ep-font);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+}
+.ep-modes button, .ep-sheet .ep-modes button {
+  flex: 1;
+  padding: 11px 5px;
+  font-size: 13px;
+  border-radius: 11px;
+}
+.ep-modes .ep-symbol { width: 17px; height: 17px; }
+.ep-modes button:hover { background: #ffffff19; }
+.ep-modes button[aria-pressed=true] {
+  background: linear-gradient(120deg, #f8d7fc, #bddaff);
+  color: #172446;
+  box-shadow: 0 2px 6px #10245230;
+}
+.ep-modes button:focus-visible, .ep-room button:focus-visible, .ep-frame button:focus-visible {
+  outline: 3px solid #ffdcfa;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 5px #474ea5;
+}
+#login-form .ep-modes { margin: 0 0 21px; }
+.task-login #layout #layout-content[data-appearance=office] {
+  background: linear-gradient(110deg, #0b1337a6, #22133840), url("../images/office.webp?v=__EPIFERA_UI_REVISION__") center / cover;
+}
+.task-login #layout #layout-content[data-appearance=light] {
+  background: radial-gradient(ellipse at 10% 12%, #fee1ff, transparent 65%),
+    radial-gradient(ellipse at 98% 90%, #c1e4ff, transparent 58%), #d2d7ff;
+}
+.task-login #layout [data-appearance=light] #logo {
+  filter: drop-shadow(0 2px 7px #44337050);
+  background: #252543;
+  padding: 12px 21px;
+  width: 222px;
+  border-radius: 20px;
+}
+.task-login [data-appearance=light] #login-form {
+  background: #ffffffea;
+  color: #252544;
+  box-shadow: 0 18px 56px #4c54a222;
+  border: 1px solid white;
+}
+#login-form .ep-modes, .ep-sheet .ep-modes { text-align: center; }
+[data-appearance=light] #login-form :is(.input-group, .ep-modes) {
+  color: #494974;
+  background: #f2f3fc;
+  border-color: #dfdff2;
+}
+[data-appearance=light] #login-form .input-group:focus-within { border-color: #8364e3; }
+[data-appearance=light] #login-form .input-group :is(.form-control, .input-group-text) { color: #39365a; }
+[data-appearance=light] #login-form :is(.support-link, #login-footer) { color: #645886; }
+[data-appearance=light] #login-form .form-control::placeholder { color: #71718d; }
+
+/* The native layout remains a sibling of the scene so editor dialogs, popovers
+   and reading frames retain Roundcube's usual focus and stacking order. */
+body.ep-work {
+  --ep-rim: clamp(8px, .75vw, 14px);
+  --ep-side: clamp(16px, 3vw, 82px);
+  --ep-top: clamp(18px, 3.2vh, 58px);
+  --ep-bottom: clamp(44px, 6.4vh, 70px);
+  background: linear-gradient(#10173044, #0b15304d), url("../images/office.webp?v=__EPIFERA_UI_REVISION__") 24% 43% / 175% auto;
+  background-color: #242d50;
+}
+body.ep-work #layout {
+  position: absolute;
+  inset: var(--ep-top) var(--ep-side) var(--ep-bottom);
+  height: auto;
+  width: auto;
+  box-sizing: border-box;
+  background-color: var(--ep-bg);
+  border: var(--ep-rim) solid #0b0e1a;
+  border-radius: 22px;
+  box-shadow: 0 0 0 1px #383952, 0 0 0 2px #e0def7, 0 3px 0 3px #8e91ae, 0 12px 42px #05092080;
+  overflow: hidden;
+}
+body.ep-work .ep-frame {
+  position: fixed;
+  inset: auto var(--ep-side) 0;
+  height: calc(var(--ep-bottom) - 5px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(90deg, #6e6e91, #c2c2e0 22%, #9294ae 76%, #585f80) center / 18% 100% no-repeat;
+}
+body.ep-work .ep-frame button {
+  color: #fbfbff;
+  font-size: 13px;
+  padding: 7px 16px;
+  border: 1px solid #d5dbff33;
+  background: #141931ee;
+  border-radius: 24px;
+  box-shadow: 0 3px 12px #070d2230;
+}
+.ep-frame .ep-symbol { width: 16px; height: 16px; }
+body.ep-work .ep-frame button:hover { background: #354273; }
+.ep-fly { position: fixed; max-width: none; pointer-events: none; }
+@media (max-width: 1250px), (max-height: 740px) {
+  body.ep-work { --ep-side: 11px; --ep-top: 10px; --ep-bottom: 43px; --ep-rim: 6px; }
+  body.ep-work #layout #layout-list { min-width: 305px; }
+}
+
+/* All coordinates are fractions of the same photograph, including the hit areas. */
+dialog.ep-room {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  border: none;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  color: #fff;
+  background: #161e3a;
+  font-family: var(--ep-font);
+  overflow: hidden;
+}
+.ep-room::backdrop { background: #10183470; }
+.ep-scroll {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(#101733ab, #161330b0), url("../images/office.webp?v=__EPIFERA_UI_REVISION__") center / cover;
+}
+.ep-scene {
+  position: relative;
+  width: min(100%, 210vh);
+  height: min(100%, 72vw);
+  container-type: inline-size;
+}
+.ep-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  user-select: none;
+  pointer-events: none;
+}
+.ep-scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #050c282e, transparent 20%, transparent 85%, #1a143031);
+  pointer-events: none;
+}
+.ep-dim .ep-scene::after {
+  background: linear-gradient(90deg, #060820ae, #06092860 38%, #090e241a 69%, #060a2466);
+}
+.ep-room-bar {
+  position: absolute;
+  z-index: 3;
+  inset: clamp(18px, 3vh, 40px) clamp(20px, 2.4vw, 54px) auto;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+.ep-room-bar > * { pointer-events: auto; }
+.ep-room .ep-glass {
+  height: 42px;
+  min-width: 42px;
+  padding: 0 11px;
+  border-radius: 30px;
+  background: #101c3db3;
+  color: #fff;
+  border: 1px solid #e8ebff55;
+  box-shadow: 0 3px 14px #13123818, inset 0 1px #ffffff18;
+}
+.ep-room .ep-glass:is(:hover, [aria-pressed=true]) { background: #253964; }
+.ep-room .ep-style { padding: 0 15px; }
+.ep-room-bar button:first-of-type .ep-label, .ep-dismiss .ep-label { position: absolute; clip-path: inset(100%); }
+.ep-room button.ep-hot {
+  position: absolute;
+  z-index: 1;
+  border-radius: 12px;
+  padding: 0;
+  overflow: visible;
+}
+.ep-hot > .ep-symbol {
+  width: clamp(32px, 2.4cqw, 46px);
+  height: clamp(32px, 2.4cqw, 46px);
+  padding: clamp(7px, .56cqw, 11px);
+  background: #111c4399;
+  border: 1px solid #ffffffbe;
+  box-shadow: 0 2px 9px #11183b55, 0 0 0 4px #eff0ff29;
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+.ep-hot:not(.ep-inbox) .ep-label {
+  position: absolute;
+  bottom: calc(50% + clamp(24px, 1.8cqw, 34px));
+  padding: 7px 12px;
+  white-space: nowrap;
+  font-size: 13px;
+  line-height: 18px;
+  background: #101934ef;
+  color: #fbfbff;
+  border-radius: 11px;
+  border: 1px solid #ffffff42;
+  box-shadow: 0 4px 16px #091a3a22;
+  opacity: 0;
+  pointer-events: none;
+}
+.ep-hot:is(:hover, :focus-visible) > .ep-symbol {
+  background: #eddefd;
+  border-color: white;
+  color: #242d53;
+  transform: scale(1.13);
+}
+.ep-hot:not(.ep-inbox):is(:hover, :focus-visible) .ep-label, .ep-hints .ep-hot:not(.ep-inbox) .ep-label { opacity: 1; }
+.ep-hot.ep-inbox {
+  left: 21.3%;
+  top: 28.5%;
+  width: 26.3%;
+  height: 25.3%;
+  isolation: isolate;
+  align-content: center;
+  flex-wrap: wrap;
+  column-gap: .6cqw;
+  row-gap: 0;
+}
+.ep-inbox::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(132deg, #37306838, #151d4a56);
+  clip-path: polygon(0 0, 98% 9%, 100% 92%, 1.5% 100%);
+}
+.ep-hot.ep-inbox:hover::before { background: #28316625; }
+.ep-hot.ep-inbox .ep-screen-brand {
+  width: 100%;
+  height: 2.45cqw;
+  max-height: 28%;
+  margin-bottom: 1.1cqw;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 5px #18173850);
+}
+.ep-inbox .ep-label { font: 600 clamp(14px, 1.08cqw, 26px)/1.4 var(--ep-font); text-shadow: 0 1px 5px #16224caa; }
+.ep-hot.ep-inbox .ep-symbol {
+  width: 1.5cqw;
+  height: 1.5cqw;
+  border-radius: 0;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  background: none;
+  color: white;
+}
+.ep-count:not(:empty) {
+  border-radius: 50px;
+  padding: .18em .55em;
+  font-size: clamp(12px, .9cqw, 20px);
+  color: #1c2341;
+  font-weight: 700;
+  background: #ffe2ff;
+}
+.ep-room .ep-hot.ep-view {
+  left: 32.5%;
+  top: 0;
+  width: 60%;
+  height: 53%;
+  clip-path: polygon(0 0, 100% 0, 100% 75%, 82% 78%, 80% 100%, 26% 100%, 26% 57%, 0 52%);
+  padding: 4% 0 0 10%;
+}
+.ep-hot.ep-view:focus-visible .ep-symbol { outline: 3px solid #fff; outline-offset: 3px; }
+.ep-hot.ep-folders { left: 8%; top: 56%; width: 15%; height: 14%; }
+.ep-hot.ep-compose { left: 50.8%; top: 56%; width: 16%; height: 10%; }
+.ep-hot.ep-lamp { left: 4%; top: 21%; width: 10%; height: 15%; }
+.ep-hot.ep-contacts { left: 10%; top: 40%; width: 10%; height: 13%; }
+.ep-hot.ep-trash { left: 75.6%; top: 69%; width: 8.6%; height: 21%; }
+
+/* The window in the photo lines up with the four inner edges of the bezel. */
+body.ep-work #layout.ep-mini { transform-origin: 0 50%; transform: var(--ep-screen); }
+dialog.ep-live, dialog.ep-live::backdrop, .ep-live .ep-scroll { background: transparent; }
+.ep-live .ep-scene { animation: none; }
+.ep-live .ep-scene > .ep-photo {
+  clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0,
+    21.3% 28.5%, 21.7% 54%, 47.7% 52%, 47% 30.8%, 21.3% 28.5%);
+}
+.ep-live .ep-inbox::before { background: transparent; }
+.ep-live .ep-inbox .ep-screen-brand, .ep-live .ep-inbox .ep-count { display: none; }
+.ep-live .ep-inbox > :is(.ep-symbol, .ep-label) { opacity: 0; }
+.ep-live .ep-inbox:is(:hover, :focus-visible)::before { background: #101a4680; }
+.ep-live .ep-inbox:is(:hover, :focus-visible) > :is(.ep-symbol, .ep-label) { opacity: 1; }
+
+dialog.ep-sheet {
+  width: 286px;
+  height: max-content;
+  max-height: 94vh;
+  overflow: auto;
+  background: linear-gradient(145deg, #242c4df7, #181932f7);
+  border: 1px solid #ffffff4f;
+  box-shadow: 0 12px 56px #0e193749;
+  border-radius: 20px;
+  padding: 18px 14px 14px;
+  box-sizing: border-box;
+}
+.ep-sheet::backdrop { background: #0b133c40; }
+.ep-sheet h2 { font: 600 17px/24px var(--ep-font); margin: 2px 34px 14px 7px; color: white; }
+.ep-sheet button.ep-dismiss {
+  position: absolute;
+  right: 12px;
+  top: 13px;
+  color: #e2e8ff;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+}
+.ep-sheet .ep-option {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 13px;
+  gap: 10px;
+  border-radius: 11px;
+  color: #f3f5ff;
+  font-size: 15px;
+}
+.ep-option:disabled { opacity: .48; cursor: default; }
+.ep-option .ep-symbol:last-child { margin-left: auto; }
+.ep-sheet :is(.ep-option:enabled, .ep-dismiss):hover { background: #ffffff19; }
+dialog.ep-sheet:has(.ep-modes) { width: 365px; }
+dialog.ep-sky { overflow: auto hidden; scrollbar-width: thin; }
+.ep-sky .ep-photo { min-width: 100%; width: auto; object-fit: cover; opacity: 0; }
+.ep-sky.ep-ready .ep-photo { opacity: 1; }
+.ep-sky .ep-glass { position: fixed; top: 28px; left: 32px; padding: 0 19px; }
+.ep-sky .ep-loading { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .ep-room button, .ep-hot .ep-symbol, .ep-hot .ep-label, .ep-modes button, .ep-frame button {
+    transition: background-color .18s ease, color .18s ease, transform .2s ease, opacity .18s ease;
+  }
+  .ep-scene { animation: ep-room-in .4s ease-out; }
+  .ep-sheet[open] { animation: ep-sheet-in .2s ease-out; }
+  .ep-sky.ep-ready .ep-photo { animation: ep-view-in .55s ease-out; }
+  @keyframes ep-room-in { from { opacity: .35; transform: scale(1.07); } }
+  @keyframes ep-sheet-in { from { opacity: 0; transform: translateY(8px); } }
+  @keyframes ep-view-in { from { opacity: .35; transform: scale(.96); } }
+}

@@ -81,6 +81,26 @@ class PackageTests(unittest.TestCase):
                     images.add(name)
             self.assertTrue({'skin/images/epifera.svg', 'skin/images/actions.svg'} <= images)
 
+    def test_office_assets_are_optional_versioned_and_lightweight(self):
+        archive = self.root / 'office.tar.gz'
+        self.module.build_package(MODULE_PATH.resolve().parents[2], archive, self.revision)
+        with tarfile.open(archive) as bundle:
+            layout = bundle.extractfile('skin/templates/includes/layout.html').read().decode()
+            bootstrap = bundle.extractfile('skin/epifera.js').read().decode()
+            for path in ('office.js', 'styles/office.css'):
+                self.assertNotIn(path, layout)
+                self.assertIn(f'{path}?v={self.revision}', bootstrap)
+                self.assertNotIn(self.module.TOKEN, bundle.extractfile('skin/' + path).read())
+            script = bundle.extractfile('skin/office.js').read().decode()
+            css = bundle.extractfile('skin/styles/office.css').read().decode()
+            self.assertIn(f'office.webp?v={self.revision}', css)
+            self.assertNotIn('skyline.webp', css)
+            for image in ('office.webp', 'skyline.webp'):
+                self.assertIn(image, script)
+                data = bundle.extractfile('skin/images/' + image).read()
+                self.assertEqual(data[:4] + data[8:12], b'RIFFWEBP')
+                self.assertLess(len(data), 350 * 1024)
+
     def test_rejects_brand_path_escape(self):
         self.write('web/platform/branding/brand.json', json.dumps({
             'name': 'Bad', 'logoPath': '/../private.svg',
