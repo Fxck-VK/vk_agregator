@@ -26,11 +26,11 @@ export function validateReleaseContract(read, dockerfiles) {
   const goVersion = read('go.mod').match(/^go (\d+\.\d+\.\d+)\s*$/m)?.[1];
   const versionParts = goVersion?.split('.').map(Number);
   const [major, minor, patch] = versionParts ?? [];
-  assert(major > 1 || major === 1 && (minor > 27 || minor === 27 && patch >= 4 || minor === 26 && patch >= 11),
-    'go.mod must require a patched Go toolchain (1.26.11 or 1.27.4 minimum for GO-2026-6859)');
+  assert(major > 1 || major === 1 && (minor > 27 || minor === 27 && patch >= 5 || minor === 26 && patch >= 12),
+    'go.mod must require a patched Go toolchain (1.26.12 or 1.27.5 minimum for GO-2026-7052)');
   const netVersion = read('go.mod').match(/^\s*golang\.org\/x\/net v(\d+)\.(\d+)\.\d+(?:\s|$)/m);
-  assert(netVersion && (Number(netVersion[1]) > 0 || Number(netVersion[2]) >= 62),
-    'go.mod must pin patched x/net v0.62.0 or newer for CVE-2026-78661');
+  assert(netVersion && (Number(netVersion[1]) > 0 || Number(netVersion[2]) >= 64),
+    'go.mod must pin patched x/net v0.64.0 or newer for GO-2026-7052');
   const compressVersion = read('go.mod').match(/^\s*github\.com\/klauspost\/compress v(\d+)\.(\d+)\.(\d+)(?:\s|$)/m);
   assert(compressVersion && (Number(compressVersion[1]) > 1 || Number(compressVersion[1]) === 1
     && (Number(compressVersion[2]) > 20 || Number(compressVersion[2]) === 20 && Number(compressVersion[3]) >= 2)),

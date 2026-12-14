@@ -24,18 +24,18 @@ test('current source agrees across publication, verifier, Compose and DEV', () =
 });
 
 test('Go module and every Go image builder reject the vulnerable HTTP server toolchain', () => {
-  for (const version of ['1.26.10', '1.27.0', '1.27.3']) {
-    assert.throws(() => check({'go.mod': files.get('go.mod').replace(/^go \S+/m, `go ${version}`)}), /patched Go toolchain/i);
+  for (const version of ['1.26.10', '1.26.11', '1.27.0', '1.27.3', '1.27.4']) {
+    assert.throws(() => check({'go.mod': files.get('go.mod').replace(/^go \S+/m, `go ${version}`)}), /go\.mod must require a patched Go toolchain/i);
   }
   for (const path of dockerfiles.filter(path => path !== 'Dockerfile.platform')) {
     const source = files.get(path);
     assert.throws(() => check({[path]: source.replace(/golang:\d+\.\d+\.\d+-alpine@sha256:[a-f0-9]{64}/,
-      'golang:1.26.10-alpine@sha256:9ce231b28998b32e116927c61aa5c406183061d4f3f2d61b292c88e7f6bdf7ca')}), /patched Go toolchain/i);
+      'golang:1.26.11-alpine@sha256:ae52b5bc6ed045a9ed26ab03dc19327a802a9cc9aa8b27ed57f5c6b60579b0bb')}), /patched Go toolchain/i);
   }
 });
 
-test('the reviewed dependency baseline rejects x/net before its HTML denial-of-service fix', () => {
-  for (const version of ['0.61.0', '0.60.0']) {
+test('the reviewed dependency baseline rejects x/net before its HTTP/2 fixes', () => {
+  for (const version of ['0.63.0', '0.62.0', '0.61.0', '0.60.0']) {
     const downgraded = files.get('go.mod').replace(/golang\.org\/x\/net v\d+\.\d+\.\d+/, `golang.org/x/net v${version}`);
     assert.throws(() => check({'go.mod': downgraded}), /patched x\/net/i);
   }
