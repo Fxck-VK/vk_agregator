@@ -60,6 +60,48 @@
   outline-offset: 3px;
   box-shadow: 0 0 0 5px #474ea5;
 }
+/* The rail is scrollable, so keep its picker in the top layer beside the moon. */
+html #layout-menu #taskmenu a.theme[aria-expanded=true] {
+  color: var(--ep-brand);
+  background: var(--ep-tint);
+}
+dialog.ep-picker {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  width: 194px;
+  max-height: calc(100vh - 20px);
+  border: 1px solid var(--ep-line);
+  border-radius: 17px;
+  background: var(--ep-panel);
+  box-shadow: 0 10px 38px #19113726, 0 2px 6px #1911370a;
+}
+.ep-picker::backdrop { background: transparent; }
+.ep-picker .ep-modes {
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  background: transparent;
+  color: var(--ep-text);
+}
+.ep-picker .ep-modes button {
+  justify-content: flex-start;
+  gap: 11px;
+  padding: 12px;
+  font-size: 14px;
+}
+.ep-picker button:hover { background: var(--ep-hover); }
+.ep-picker button[aria-pressed=true] {
+  background: var(--ep-tint);
+  color: var(--ep-brand);
+  font-weight: 600;
+  box-shadow: none;
+}
+.ep-picker button:focus:not(:focus-visible) { outline: none; }
+.ep-picker button:focus-visible { outline: 2px solid var(--ep-brand); outline-offset: -2px; box-shadow: none; }
+.ep-picker button .ep-symbol:last-child { margin-left: auto; stroke-width: 2.4; }
+.ep-picker button[aria-pressed=false] .ep-symbol:last-child { visibility: hidden; }
 #login-form .ep-modes { margin: 0 0 21px; }
 .task-login #layout #layout-content[data-appearance=office] {
   background: linear-gradient(110deg, #0b1337a6, #22133840), url("../images/office.webp?v=__EPIFERA_UI_REVISION__") center / cover;
@@ -375,7 +417,7 @@ dialog.ep-sky { overflow: auto hidden; scrollbar-width: thin; }
     transition: background-color .18s ease, color .18s ease, transform .2s ease, opacity .18s ease;
   }
   .ep-scene { animation: ep-room-in .4s ease-out; }
-  .ep-sheet[open] { animation: ep-sheet-in .2s ease-out; }
+  .ep-sheet[open], .ep-picker[open] { animation: ep-sheet-in .2s ease-out; }
   .ep-sky.ep-ready .ep-photo { animation: ep-view-in .55s ease-out; }
   @keyframes ep-room-in { from { opacity: .35; transform: scale(1.07); } }
   @keyframes ep-sheet-in { from { opacity: 0; transform: translateY(8px); } }

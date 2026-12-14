@@ -23,6 +23,7 @@
   }
 
   const paths = {
+    check: 'M5 12l4 4L19 6',
     office: 'M3 21h18M5 21V5l10-3v19M15 9h4v12M9 8h2M9 12h2M9 16h2',
     light: 'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',
     dark: 'M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z',
@@ -126,7 +127,78 @@
     document.body.classList.toggle('ep-work', !frame.hidden);
     window.dispatchEvent(new Event('resize'));
   };
-  theme?.addEventListener('click', () => { if (desktop.matches) { remember(false); work(); } });
+  // Elastic applies the colour to the editor and reading frames as well as the page.
+  let switching = false;
+  function applyMode(key) {
+    if (key !== 'office' && dark() !== (key === 'dark')) {
+      switching = true;
+      try { theme?.click(); } finally { switching = false; }
+    }
+    work();
+    // Keep an open draft or settings page in place. The frame offers “К столу”.
+    if (key === 'office' && canOpen) openOffice(true);
+  }
+
+  if (theme) {
+    const title = 'Оформление';
+    const togglePicker = () => {
+      theme.title = desktop.matches ? title : theme.textContent.trim();
+      if (desktop.matches) {
+        theme.setAttribute('aria-label', title);
+        theme.setAttribute('aria-haspopup', 'dialog');
+        theme.setAttribute('aria-expanded', 'false');
+      } else {
+        for (const attr of ['aria-label', 'aria-haspopup', 'aria-expanded']) theme.removeAttribute(attr);
+      }
+    };
+    togglePicker();
+    desktop.addEventListener('change', togglePicker);
+    // Keep Roundcube's message-list shortcuts from taking focus on Enter or Space.
+    theme.addEventListener('keydown', event => {
+      if (!desktop.matches || !['Enter', ' '].includes(event.key)) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (!event.repeat) theme.click();
+    }, true);
+    theme.addEventListener('click', event => {
+      if (!desktop.matches || switching) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const popup = element('dialog', 'ep-picker');
+      popup.setAttribute('aria-label', title);
+      const bar = modes(key => {
+        popup.close();
+        applyMode(key);
+      });
+      const options = Array.from(bar.children);
+      for (const option of options) option.append(icon('check'));
+      popup.append(bar);
+      popup.addEventListener('keydown', e => {
+        e.stopPropagation();
+        const step = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+        if (!step) return;
+        e.preventDefault();
+        const index = options.indexOf(document.activeElement);
+        options[(index + step + options.length) % options.length].focus();
+      });
+      popup.addEventListener('click', e => { if (e.target === popup) popup.close(); });
+      const dismiss = () => popup.close();
+      popup.addEventListener('close', () => {
+        window.removeEventListener('resize', dismiss);
+        if (desktop.matches) theme.setAttribute('aria-expanded', 'false');
+        popup.remove();
+      }, { once: true });
+      document.body.append(popup);
+      theme.setAttribute('aria-expanded', 'true');
+      popup.showModal();
+      const anchor = theme.getBoundingClientRect();
+      popup.style.left = Math.min(anchor.right + 12, innerWidth - popup.offsetWidth - 10) + 'px';
+      popup.style.top = Math.max(10, Math.min(anchor.top + (anchor.height - popup.offsetHeight) / 2,
+        innerHeight - popup.offsetHeight - 10)) + 'px';
+      bar.querySelector('[aria-pressed=true]').focus({ preventScroll: true });
+      window.addEventListener('resize', dismiss);
+    }, true);
+  }
   desktop.addEventListener('change', () => {
     if (!desktop.matches) {
       document.querySelectorAll('#ep-office dialog[open]').forEach(node => node.close());
@@ -269,9 +341,8 @@
       sheet.append(modes(key => {
         sheet.close();
         if (key !== 'office') {
-          if (dark() !== (key === 'dark')) theme?.click();
           dialog.close();
-          work();
+          applyMode(key);
         }
       }));
       sheet.showModal();
