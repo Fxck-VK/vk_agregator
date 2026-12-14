@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Epifera</title>
+  <style>
+    :root { color-scheme: light dark; font: 15px/1.5 system-ui, sans-serif; color: #24213b; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; }
+    main { text-align: center; padding: 18px; }
+    svg { width: 148px; overflow: visible; }
+    h1 { font-size: 21px; letter-spacing: -.5px; margin: 20px 0 7px; }
+    p { margin: 0; color: #68677e; font-size: 14px; }
+    kbd { font: inherit; padding: 0 6px 2px; border: 1px solid #9893b466; border-radius: 5px; }
+    @media (prefers-color-scheme: dark) { :root { color: #edeaf9; } p { color: #b6b1cc; } }
+    @media (prefers-reduced-motion: no-preference) {
+      #letter { animation: arrive .54s cubic-bezier(.15,.82,.22,1) both; }
+      @keyframes arrive { from { transform: translateY(17px); opacity: .25; } }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <svg viewBox="0 0 160 128" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="fold" x2="1" y2="1"><stop stop-color="#c5b7ff"/><stop offset="1" stop-color="#8265ee"/></linearGradient>
+        <linearGradient id="flap" x2="1" y2=".2"><stop stop-color="#ab90fe"/><stop offset="1" stop-color="#8fbbff"/></linearGradient>
+      </defs>
+      <ellipse cx="80" cy="122" rx="47" ry="4" fill="#8066ef" opacity=".12"/>
+      <path d="M22 51 72 15Q80 9 88 15L138 51V99Q138 111 126 111H34Q22 111 22 99Z" fill="#8267e6"/>
+      <g id="letter">
+        <rect x="39" y="23" width="82" height="72" rx="8" fill="#faf8ff"/>
+        <path d="M55 42H93M55 52H105M55 62H85" stroke="#cec4fa" stroke-width="5" stroke-linecap="round"/>
+      </g>
+      <path d="M22 51 107 111H34Q22 111 22 99Z" fill="url(#fold)"/>
+      <path d="M138 51 53 111H126Q138 111 138 99Z" fill="url(#flap)"/>
+      <path d="m22 103 51-33Q80 65 87 70L138 103Q135 111 126 111H34Q25 111 22 103Z" fill="url(#fold)"/>
+      <path d="M131 3Q133 17 145 18Q133 19 131 32Q129 20 117 18Q129 16 131 3Z" fill="#d79dfa"/>
+      <circle cx="16" cy="30" r="4" fill="#8fc8ff"/>
+    </svg>
+    <h1>Выберите раздел слева</h1>
+    <p hidden>Откройте его в списке слева или нажмите <kbd>/</kbd> для поиска.</p>
+  </main>
+  <script>
+    // Elastic uses the same blank page in all three tasks.
+    const pane = window.frameElement;
+    if (pane?.id === 'messagecontframe') {
+      document.querySelector('h1').textContent = 'Выберите письмо';
+      document.querySelector('p').hidden = false;
+      document.addEventListener('keydown', event => {
+        if (event.key === '/' && !event.altKey && !event.ctrlKey && !event.metaKey) {
+          event.preventDefault();
+          pane.ownerDocument.getElementById('mailsearchform')?.focus();
+        }
+      });
+    } else if (pane?.ownerDocument.body.classList.contains('task-addressbook')) {
+      document.querySelector('h1').textContent = 'Выберите контакт';
+    }
+  </script>
+</body>
+</html>

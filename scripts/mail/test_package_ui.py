@@ -1,9 +1,12 @@
 import importlib.util
 import json
 from pathlib import Path
+import posixpath
+import re
 import tarfile
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 
 
 MODULE_PATH = Path(__file__).with_name('package_ui.py')
@@ -57,6 +60,26 @@ class PackageTests(unittest.TestCase):
             self.assertIn('skin/images/brand.svg', names)
             self.assertIn('skin/images/favicon.png', names)
         self.assertEqual(archive.read_bytes(), self.build().read_bytes())
+
+    def test_shipped_skin_references_resolve_after_packaging(self):
+        archive = self.root / 'mail-ui.tar.gz'
+        self.module.build_package(MODULE_PATH.resolve().parents[2], archive, self.revision)
+        with tarfile.open(archive) as bundle:
+            layout = bundle.extractfile('skin/templates/includes/layout.html').read().decode()
+            for asset in ('styles/epifera.css', 'epifera.js'):
+                self.assertIn(f'skins/epifera/{asset}?v={self.revision}', layout)
+                self.assertIn('skin/' + asset, bundle.getnames())
+            css = bundle.extractfile('skin/styles/epifera.css').read().decode()
+            images = set()
+            for url in re.findall(r'url\("([^"]+)"\)', css):
+                path, _, query = url.partition('?')
+                self.assertEqual(query, 'v=' + self.revision)
+                name = posixpath.normpath(posixpath.join('skin/styles', path))
+                self.assertIn(name, bundle.getnames())
+                if name.endswith('.svg'):
+                    ET.parse(bundle.extractfile(name))
+                    images.add(name)
+            self.assertTrue({'skin/images/epifera.svg', 'skin/images/actions.svg'} <= images)
 
     def test_rejects_brand_path_escape(self):
         self.write('web/platform/branding/brand.json', json.dumps({

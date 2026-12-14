@@ -1,42 +1,664 @@
-/* Edit this file for mail-client styling. Elastic supplies the working UI.
-   Brand logo/name/favicon come from web/platform/branding/brand.json at build. */
-:root {
-  --epifera-accent: #a78bfa;
-  --epifera-accent-hover: #c4b5fd;
-  --epifera-focus: rgb(167 139 250 / 35%);
+/* Epifera for Roundcube Elastic. Keep Elastic in charge of pane switching,
+   resizing, mobile navigation, dialog focus and keyboard commands. */
+@media screen {
+  :root {
+    --ep-bg: #f5f5fc;
+    --ep-rail: #eeedfb;
+    --ep-panel: #fff;
+    --ep-field: #f6f6fb;
+    --ep-line: #e4e4f0;
+    --ep-text: #1d1c32;
+    --ep-soft: #55566e;
+    --ep-muted: #666980;
+    --ep-brand: #6441da;
+    --ep-tint: #ede8ff;
+    --ep-hover: #f3f1fe;
+    --ep-button: #6543dd;
+    --ep-halo: rgb(113 79 237 / 17%);
+    --ep-danger: #c33b56;
+    --ep-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    --ep-ease: 170ms cubic-bezier(.2,.7,.25,1);
+    --ep-elevation: 0 3px 12px rgb(40 29 90 / 3%);
+    --ep-round: 18px;
+  }
+
+  html.dark-mode {
+    --ep-bg: #14131f;
+    --ep-rail: #191727;
+    --ep-panel: #1e1d2c;
+    --ep-field: #262538;
+    --ep-line: #353448;
+    --ep-text: #f1effb;
+    --ep-soft: #cecadf;
+    --ep-muted: #acaac5;
+    --ep-brand: #bea8ff;
+    --ep-tint: #3a305e;
+    --ep-hover: #2c2844;
+    --ep-button: #7352e2;
+    --ep-halo: rgb(181 153 255 / 22%);
+    --ep-danger: #ff91a5;
+  }
+
+  html body:not(.task-login) {
+    background-color: var(--ep-bg);
+    color: var(--ep-text);
+    font-family: var(--ep-font);
+  }
+
+  /* Login: preserve Roundcube's form, validation and password-manager support. */
+  .task-login #layout #layout-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow: auto;
+    font-family: var(--ep-font);
+    padding: 40px 18px;
+    background:
+      radial-gradient(ellipse at 2% 5%, #453571 0, transparent 44%),
+      radial-gradient(ellipse at 94% 95%, #24375d 0, transparent 42%),
+      radial-gradient(ellipse at 58% 36%, #35265355, transparent 57%),
+      #11101e;
+  }
+
+  .task-login #layout #logo {
+    content: url("../images/epifera.svg?v=__EPIFERA_UI_REVISION__");
+    width: min(185px, 60%);
+    height: auto;
+    max-height: none;
+    margin: auto auto 30px;
+    flex: none;
+    top: auto;
+    filter: none;
+    opacity: 1;
+  }
+
+  .task-login #login-form {
+    margin: 0 auto auto;
+    width: min(100%, 420px);
+    max-width: none;
+    top: auto;
+    border-radius: 26px;
+    padding: clamp(24px, 5vw, 38px);
+    background: linear-gradient(145deg, #302a46ed, #1d1d30ed 78%);
+    border: 1px solid #ffffff24;
+    box-shadow: inset 0 1px #ffffff0f, 0 28px 75px #06061150;
+    color: #faf9ff;
+  }
+
+  #login-form::before {
+    content: "Вход в почту";
+    display: block;
+    text-align: left;
+    letter-spacing: -.04em;
+    font-weight: 650;
+    font-size: 26px;
+    margin: 0 0 24px;
+  }
+
+  #login-form .input-group {
+    border: 1px solid #ffffff26;
+    background: #100e2080;
+    border-radius: 13px;
+    overflow: hidden;
+    margin-bottom: 14px;
+  }
+
+  #login-form .input-group:focus-within {
+    border-color: #b6a3ff;
+    box-shadow: 0 0 0 4px #a388ff22;
+  }
+
+  #login-form .input-group .input-group-text,
+  #login-form .input-group .form-control {
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+    height: 50px;
+    color: #faf9ff;
+    font-size: 16px;
+  }
+  #login-form .input-group .input-group-text { color: #beb3de; }
+  #login-form .form-control::placeholder { color: #a7a4be; }
+  #login-form .form-control { padding-left: 0; border-radius: 0; }
+  #login-form #rcmloginsubmit {
+    font: 600 16px var(--ep-font);
+    height: 50px;
+    margin-top: 7px;
+    border-radius: 13px;
+    background: linear-gradient(112deg, #7350e7, #6344d5);
+    text-transform: none;
+    box-shadow: 0 7px 22px #4c35b640;
+  }
+  #login-form #login-footer { margin-top: 23px; color: #b0abc9; font-size: 13px; }
+  #login-form .support-link { color: #c7b9ff; }
+
+  /* Shell and pane surfaces */
+  html #layout > :is(#layout-sidebar, #layout-list, #layout-content) {
+    background-color: var(--ep-panel);
+    border-color: var(--ep-line);
+    color: var(--ep-text);
+  }
+  html #layout > div > :is(.header, .footer) {
+    border-color: var(--ep-line);
+    color: var(--ep-text);
+    background: transparent;
+  }
+  html #layout > div > .header a.button,
+  html #layout .header .toolbar a,
+  html #layout .pagenav a {
+    color: var(--ep-soft);
+    border-radius: 10px;
+  }
+  #layout .header .toolbar .inner { font-size: 12px; font-weight: 500; }
+  #layout .header .toolbar a { max-width: 7.7rem; }
+  html #layout .header .toolbar :is(a,.dropbutton):not(.disabled):hover,
+  html #layout > div > .header a.button:not(.disabled):hover,
+  html #layout .pagenav a:not(.disabled):hover {
+    color: var(--ep-brand);
+    background-color: var(--ep-hover);
+  }
+
+  @media (min-width: 769px) {
+    body:not(.task-login) #layout {
+      padding: 10px 10px 10px 0;
+      gap: 9px;
+    }
+    body:not(.task-login) #layout > :is(#layout-list, #layout-content) {
+      border: 1px solid var(--ep-line);
+      border-radius: var(--ep-round);
+      box-shadow: var(--ep-elevation);
+    }
+    body:not(.task-login) #layout > #layout-content { min-width: 0; overflow: hidden; }
+    #layout > #layout-list > .header { border-radius: var(--ep-round) var(--ep-round) 0 0; }
+    html #layout > #layout-sidebar {
+      background-color: transparent;
+      border: 0;
+    }
+    html #layout > #layout-sidebar:not(.sidebar-right) > .header {
+      border: 0;
+      padding: 0 6px;
+    }
+    #layout-sidebar .header .header-title.username {
+      font-size: 13px;
+      text-align: left;
+      margin: 0;
+      padding-left: 9px;
+      font-weight: 500;
+      line-height: 21px;
+      align-self: center;
+      color: var(--ep-muted);
+    }
+    #layout-sidebar .header .username[data-section]::before {
+      display: block;
+      content: attr(data-section);
+      color: var(--ep-text);
+      font-size: 22px;
+      line-height: 27px;
+      font-weight: 700;
+      letter-spacing: -.03em;
+    }
+    #layout-sidebar .header-title.all-sizes { margin: 0; }
+    #layout > div > .footer.pagenav.small {
+      height: 48px;
+      min-height: 48px;
+      font-weight: 500;
+      color: var(--ep-muted);
+    }
+    html #layout #layout-menu:not(.popover) {
+      margin-block: -10px;
+      border-right: 1px solid var(--ep-line);
+    }
+  }
+
+  @media (min-width: 1025px) {
+    #layout #layout-menu { width: 94px; flex: none; }
+    #layout-menu #taskmenu {
+      height: calc(100% - 78px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 0 12px;
+      overflow: auto;
+      scrollbar-width: thin;
+    }
+    #taskmenu.menu .special-buttons {
+      display: flex;
+      position: static;
+      flex-direction: column;
+      align-items: center;
+      margin-top: auto;
+      gap: 4px;
+    }
+    #taskmenu.menu a {
+      flex-shrink: 0;
+      width: 80px;
+      max-width: 80px;
+      height: 64px;
+      border-radius: 13px;
+      padding: 10px 0 0;
+    }
+    #taskmenu.menu a::before { font-size: 20px; }
+    #taskmenu .inner { font-size: 12px; font-weight: 500; }
+    #taskmenu.menu .special-buttons a {
+      width: 44px;
+      height: 42px;
+      padding: 8px;
+    }
+    #taskmenu.menu .special-buttons a .inner {
+      position: absolute;
+      clip-path: inset(100%);
+      white-space: nowrap;
+      width: 1px;
+      height: 1px;
+    }
+    #taskmenu .action-buttons { margin-bottom: 15px; }
+    #layout-menu:not(.popover) .popover-header { height: 78px; line-height: 78px; }
+    #layout-menu .popover-header #logo { max-width: 52px; max-height: 52px; }
+    #layout-list #messagelist-header { border: none; }
+    #layout #layout-list { min-width: min(350px, 31vw); }
+    #layout .header .toolbar { border: 0; }
+    #layout > #layout-sidebar:not(.sidebar-right) { max-width: 285px; }
+  }
+
+  @media (min-width: 1440px) {
+    #layout #layout-list { min-width: 390px; max-width: 560px; }
+  }
+  @media (min-width: 481px) {
+    html #layout #layout-menu:not(.popover) { background: var(--ep-rail); }
+    html #layout #layout-menu .popover-header,
+    html #taskmenu.menu .special-buttons { background-color: var(--ep-rail) !important; }
+    #layout-menu #logo { object-fit: contain; }
+  }
+  @media (min-width: 481px) and (max-width: 1024px) {
+    #layout-menu #taskmenu a::before { height: 42px !important; }
+  }
+
+  html #layout-menu #taskmenu a { color: var(--ep-soft); background: transparent; }
+  html #layout-menu #taskmenu a:is(.selected,:hover,:focus-visible) {
+    color: var(--ep-brand);
+    background-color: var(--ep-tint);
+  }
+  html #layout-menu #taskmenu .action-buttons a.compose,
+  html body #layout .floating-action-buttons > :is(a,button) {
+    background: var(--ep-button);
+    color: white;
+    box-shadow: 0 5px 13px var(--ep-halo);
+  }
+  html #layout-menu #taskmenu a.logout { color: var(--ep-soft) !important; }
+  html #layout-menu #taskmenu a.logout:hover { color: var(--ep-danger) !important; }
+  html #layout-menu #taskmenu a.compose:hover { background-color: #5131c4; }
+  html.dark-mode #layout-menu #logo { filter: none; }
+
+  /* Folders, contact groups and settings */
+  html #layout .listing:not(.toolbar) li > a,
+  html #layout .listing:not(.toolbar) tr > td {
+    border-color: var(--ep-line);
+    color: var(--ep-text);
+  }
+  #layout-sidebar .listing { padding: 0 4px; }
+  html #layout #layout-sidebar .listing li { border: 0; background-color: transparent; }
+  html #layout #layout-sidebar .listing li > a {
+    line-height: 44px;
+    height: 44px;
+    border: none;
+    border-radius: 11px;
+    margin-block: 3px;
+    padding-inline: 12px;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  html #layout #layout-sidebar .listing li > a::before { color: var(--ep-muted); margin-right: 12px; }
+  html #layout #layout-sidebar .listing li > a:hover { background-color: var(--ep-tint); }
+  html #layout #layout-sidebar .listing li.selected > a::before { color: var(--ep-brand); }
+  html #layout #layout-sidebar .listing li.selected > a {
+    color: var(--ep-brand);
+    font-weight: 650;
+    background-color: var(--ep-tint);
+  }
+  #layout #mailboxlist .unreadcount {
+    color: var(--ep-brand);
+    background-color: var(--ep-panel);
+    padding: 0 7px;
+    border-radius: 7px;
+    min-width: 22px;
+    text-align: center;
+  }
+  #layout #layout-sidebar .footer:has(.quota-widget) { min-height: 46px; align-items: center; }
+  #layout #quotadisplay { color: var(--ep-muted); width: 90%; }
+  #layout #quotadisplay .bar { background: var(--ep-line); border: none; height: 6px; border-radius: 8px; }
+  #quotadisplay .bar .value { background: var(--ep-brand); }
+
+  /* Search and message list */
+  #layout #layout-list .searchbar {
+    flex: none;
+    height: 42px;
+    line-height: 40px;
+    margin: 8px 13px 12px;
+    background: var(--ep-field);
+    border: 1px solid var(--ep-line);
+    border-radius: 12px;
+    color: var(--ep-muted);
+  }
+  #layout #layout-list .searchbar :is(input, a.button, form) {
+    background: transparent;
+    height: 40px;
+    line-height: 40px;
+    color: var(--ep-soft);
+  }
+  #layout #layout-list .searchbar a.button::before { line-height: 40px; }
+  #layout #layout-list .searchbar input { color: var(--ep-text); font-size: 15px; }
+  #layout #layout-list .searchbar input::placeholder { color: var(--ep-muted); }
+  #layout #layout-list .searchbar:focus-within {
+    border-color: var(--ep-brand);
+    box-shadow: 0 0 0 3px var(--ep-halo);
+  }
+  #layout #layout-list .searchbar a.button.selected { color: var(--ep-brand); }
+  #layout #searchmenu {
+    background: var(--ep-panel);
+    border-color: var(--ep-line);
+    color: var(--ep-text);
+  }
+  #layout #messagelist { border-collapse: separate; border-spacing: 0; }
+  #layout #messagelist tr.message {
+    background: var(--ep-panel);
+    color: var(--ep-text);
+  }
+  #layout #messagelist tr.message > td {
+    border: none;
+    border-bottom: 1px solid var(--ep-line);
+    padding-block: 10px;
+    background: transparent;
+  }
+  #layout #messagelist td.subject { position: relative; min-width: 0; padding-left: 11px; }
+  #layout #messagelist td.subject span.msgicon.status::before { height: 24px; }
+  #layout #messagelist td.subject[data-initials] { padding-left: 62px; }
+  #layout #messagelist td.flags { vertical-align: middle; }
+  #layout #messagelist td.subject > span.fromto {
+    font-weight: 600;
+    font-size: 15px;
+    padding-left: 0;
+    color: var(--ep-text);
+    line-height: 25px;
+  }
+  #layout #messagelist td.subject :is(span.date, span.size) {
+    color: var(--ep-muted);
+    font-size: 12px;
+    line-height: 25px;
+  }
+  #layout #messagelist td.subject span.subject {
+    font-size: 15px;
+    line-height: 24px;
+    min-width: 0;
+  }
+  #layout #messagelist td.subject span.subject a { color: var(--ep-soft); }
+  #layout #messagelist tr.unread td.subject span.subject a { color: var(--ep-text); font-weight: 700; }
+  #layout #messagelist tr.unread .msgicon.status::before { color: var(--ep-brand); font-size: 9px; }
+  #layout #messagelist .msgicon.status:not(.unread,.unreadchildren,.replied,.forwarded)::before { color: var(--ep-line); }
+  #layout #messagelist tr.flagged .flag { color: var(--ep-danger); }
+  #layout #messagelist tr.deleted td.subject { opacity: .62; text-decoration: line-through; }
+  html #layout #messagelist tr.message:hover { background-color: var(--ep-hover); }
+  html #layout #messagelist tr.message.selected { background-color: var(--ep-tint); }
+  #layout #messagelist tr.message.selected > td.subject,
+  #layout #messagelist tr.message:has(:focus-visible) > td.subject {
+    box-shadow: inset 3px 0 var(--ep-brand);
+  }
+  #layout .listing-hover-menu {
+    border: 1px solid var(--ep-line);
+    background-color: var(--ep-panel);
+    color: var(--ep-soft);
+    box-shadow: 0 4px 14px var(--ep-halo);
+    border-radius: 10px;
+  }
+  #layout .listing-hover-menu a { color: var(--ep-soft); }
+  #layout .listing-hover-menu a.delete:hover { color: var(--ep-danger); }
+  #layout .pagenav input {
+    color: var(--ep-brand);
+    background: var(--ep-tint);
+    font-weight: 600;
+    border: 0;
+    border-radius: 7px;
+  }
+  #layout .listing-info { color: var(--ep-muted); }
+
+  /* Deterministic initials for contacts without a photo. */
+  [data-tone="0"] { --ep-avatar: #e2d9ff; --ep-initial: #513592; }
+  [data-tone="1"] { --ep-avatar: #d7f4e3; --ep-initial: #1b654e; }
+  [data-tone="2"] { --ep-avatar: #ffe4d5; --ep-initial: #8d4320; }
+  [data-tone="3"] { --ep-avatar: #d9eaff; --ep-initial: #26558d; }
+  [data-tone="4"] { --ep-avatar: #ffdeeb; --ep-initial: #903559; }
+  [data-tone="5"] { --ep-avatar: #cbf3f5; --ep-initial: #175c6c; }
+  #messagelist td.subject[data-initials]::before,
+  #message-header > .header[data-initials]::before {
+    content: attr(data-initials);
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    color: var(--ep-initial);
+    background: var(--ep-avatar);
+    font: 600 14px var(--ep-font);
+    pointer-events: none;
+  }
+  #messagelist td.subject[data-initials]::before {
+    position: absolute;
+    top: calc(50% - 20px);
+    left: 13px;
+    width: 40px;
+    height: 40px;
+  }
+  #message-header > .header[data-initials]::before {
+    width: 50px;
+    height: 50px;
+    margin-right: 14px;
+    flex-shrink: 0;
+    font-size: 17px;
+  }
+  #message-header > .header[data-initials] > img.contactphoto { display: none; }
+
+  /* Reader. Only plain text gets a new typeface, not HTML message content. */
+  html.dark-mode #messagecontframe { color-scheme: dark; }
+  html.iframe body.task-mail { background: var(--ep-panel); }
+  #layout-content .frame-content:has(#message-header) {
+    padding: clamp(18px, 4vw, 44px);
+  }
+  #message-header, #message-content {
+    width: 100%;
+    max-width: 860px;
+    margin-inline: auto;
+  }
+  #message-header {
+    padding-bottom: 19px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--ep-line);
+    overflow-wrap: anywhere;
+  }
+  #message-header > h2.subject {
+    color: var(--ep-text);
+    font: 700 clamp(21px, 3.8vw, 29px)/1.24 var(--ep-font);
+    letter-spacing: -.035em;
+    margin: 0 0 22px;
+  }
+  #message-header .header-content { min-width: 0; }
+  #message-header .header-summary { margin: 0 0 4px; color: var(--ep-muted); }
+  #message-header .header-summary .rcmContactAddress { font-size: 16px; font-weight: 650; color: var(--ep-text); }
+  #message-header .header-links a, #message-header a.extwin, #message-header a.rcmaddcontact { color: var(--ep-brand); }
+  #message-header .header-links a { font-size: 13px; }
+  #messagebody .message-part div.pre {
+    font: 16px/1.65 var(--ep-font);
+    overflow-wrap: anywhere;
+    color: var(--ep-text);
+  }
+  #messagebody .message-part div.pre > a { color: var(--ep-brand); }
+  #message-content:has(.attachmentslist:not(:empty)) {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 20px;
+  }
+  html #message-content #attachment-list { border: 0; background: transparent; padding: 0; }
+  #message-content .attachmentslist li {
+    width: fit-content;
+    max-width: 100%;
+    padding: 6px 12px;
+    border: 1px solid var(--ep-line);
+    background-color: var(--ep-field);
+    color: var(--ep-text);
+    border-radius: 11px;
+  }
+  #message-content .attachmentslist a { color: var(--ep-brand); }
+
+  /* Forms, compose, settings, dialogs */
+  html body #layout :is(.btn,button.mainaction) {
+    font-weight: 600;
+    border-radius: 10px;
+    border-color: transparent;
+    padding: 9px 16px;
+  }
+  html body #layout .btn-primary, html .ui-dialog .btn-primary {
+    background-color: var(--ep-button);
+    color: white;
+    box-shadow: 0 3px 9px var(--ep-halo);
+  }
+  html body #layout .btn-primary:enabled:hover, html .ui-dialog .btn-primary:hover { background-color: #5431cc; }
+  html body #layout .btn-secondary {
+    background-color: var(--ep-tint);
+    color: var(--ep-brand);
+  }
+  html body:not(.task-login) #layout :is(.input-group-text, .form-control, .custom-select, .recipient-input) {
+    border-color: var(--ep-line);
+    background-color: var(--ep-field);
+    color: var(--ep-text);
+    border-radius: 9px;
+    font-family: var(--ep-font);
+  }
+  #layout .input-group > .form-control:not(:last-child) { border-radius: 9px 0 0 9px; }
+  #layout .input-group-append .input-group-text { border-radius: 0 9px 9px 0; }
+  #layout .form-control:focus, #layout .recipient-input.focus {
+    border-color: var(--ep-brand);
+    box-shadow: 0 0 0 3px var(--ep-halo);
+  }
+  #layout #compose-content { padding: clamp(14px, 2.5vw, 36px); }
+  #layout #compose-headers .form-group { margin-bottom: 12px; }
+  #layout #compose-headers .col-form-label { color: var(--ep-soft); font-weight: 600; }
+  #layout #compose-headers :is(.form-control, .recipient-input, .custom-select) { min-height: 40px; }
+  #layout #compose-subject { font-size: 16px; font-weight: 600; }
+  #layout #compose-content .editor-toolbar { background-color: var(--ep-field); border-color: var(--ep-line); }
+  #layout #compose-content #composebody {
+    font: 16px/1.6 var(--ep-font);
+    background-color: var(--ep-panel);
+    border-color: var(--ep-line);
+    color: var(--ep-text);
+    padding: 16px;
+    border-radius: 0 0 12px 12px;
+  }
+  #layout #compose-attachments .file-upload,
+  #layout #compose-attachments.file-upload { border-color: var(--ep-line); border-radius: 15px; }
+  #layout #compose-attachments .hint { color: var(--ep-muted); }
+  html .ui-dialog.ui-widget, html .popover:not(#layout-menu), .ui-autocomplete.ui-menu {
+    box-shadow: 0 12px 36px #16103224;
+    border-radius: 14px;
+    border-color: var(--ep-line);
+  }
+  #layout .menu.listing:not(.toolbar) li.selected > a,
+  #layout .contactlist tr.selected td { background: var(--ep-tint); color: var(--ep-brand); }
+  #layout :is(button, a, [role="button"]):focus-visible {
+    outline: 2px solid var(--ep-brand);
+    outline-offset: -2px;
+  }
+  html #layout #messagelist tr.message td.subject:focus-visible { outline: none; }
+  #layout #messagelist tr.focused:not(.selected):has(:focus-visible) {
+    background-color: var(--ep-hover);
+  }
+  #layout #compose-headers .recipient-input :focus { outline: none; }
+  #layout #compose-headers .recipient-input:focus-within {
+    border-color: var(--ep-brand);
+    box-shadow: 0 0 0 3px var(--ep-halo);
+  }
+  #layout #compose-content a { color: var(--ep-brand); }
+  #layout #compose-content a.btn-primary { color: white; }
+  #layout .header #toolbar-list-menu li { border: 0; }
+  #layout-sidebar #mailboxlist li > a .unreadcount { margin-top: 13px; }
+  #layout .searchbar .button.search { color: var(--ep-muted); }
+  #layout #layout-list .listing:not(.messagelist,.toolbar) li > a {
+    line-height: 44px;
+    padding-inline: 16px;
+    color: var(--ep-soft);
+  }
+  html #layout #layout-list .listing:not(.messagelist,.toolbar) li.selected > a {
+    color: var(--ep-brand);
+    background: var(--ep-tint);
+  }
+  #layout .scroller { scrollbar-width: thin; scrollbar-color: var(--ep-line) transparent; }
+
+  @media (max-width: 768px) {
+    #layout #messagelist td.subject[data-initials] { padding-left: 64px; }
+    #layout #compose-content { padding: 3px; }
+    #layout #messagelist tr.message > td { padding-block: 12px; }
+    #layout #layout-list .searchbar { margin: 10px 12px; }
+    #layout #layout-list .searchbar input { font-size: 16px; }
+    #layout .header-title { font-size: 16px; }
+    #message-header .header-links a { line-height: 2.1; }
+    #layout #compose-headers :is(.form-control, .recipient-input, .custom-select) { font-size: 16px; }
+    #layout .floating-action-buttons a { box-shadow: 0 5px 16px var(--ep-halo); }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    #layout :is(.btn, .input-group, .form-control, .searchbar),
+    #layout :is(.header, #taskmenu, #layout-sidebar) a,
+    #layout #messagelist tr.message {
+      transition: background-color var(--ep-ease), color var(--ep-ease),
+        border-color var(--ep-ease), box-shadow var(--ep-ease), transform var(--ep-ease);
+    }
+    #layout #taskmenu .action-buttons a:hover, #layout .btn:enabled:hover { transform: translateY(-2px); }
+    #layout #taskmenu a:active, #layout .btn:enabled:active { transform: scale(.97); }
+    #message-header, #message-content, #login-form, #layout #compose-headers {
+      animation: ep-appear 235ms cubic-bezier(.16,.76,.32,1) both;
+    }
+    #message-content { animation-delay: 35ms; }
+    @keyframes ep-appear { from { opacity: 0; transform: translateY(6px); } }
+  }
 }
 
-#layout-menu #logo {
-  max-width: 44px;
-  max-height: 44px;
-  object-fit: contain;
-}
+/* The mask uses 24 × 56 cells. Keep Elastic's original glyphs in popups,
+   in forced colours and in clients without CSS masking. */
+@media screen and (forced-colors: none) {
+  @supports (mask-image: url("")) {
+    #taskmenu a.compose { --ep-row: 0; }
+    #taskmenu a.mail { --ep-row: 1; }
+    #taskmenu a.contacts { --ep-row: 2; }
+    #taskmenu a.settings { --ep-row: 3; }
+    #taskmenu a.theme.dark { --ep-row: 4; }
+    #taskmenu a.theme.light { --ep-row: 5; }
+    #taskmenu a.about { --ep-row: 6; }
+    #taskmenu a.logout { --ep-row: 7; }
+    #layout .header a.select { --ep-row: 8; }
+    #layout .header a.threads { --ep-row: 9; }
+    #layout .header a.options { --ep-row: 10; }
+    #layout .header a.refresh { --ep-row: 11; }
+    #layout .header a.reply { --ep-row: 12; }
+    #layout .header a.reply-all { --ep-row: 13; }
+    #layout .header a.forward { --ep-row: 14; }
+    #layout .header a.delete, #mailboxlist li.mailbox.trash > a { --ep-row: 15; }
+    #layout .header a.markmessage { --ep-row: 16; }
+    #layout .header a.more { --ep-row: 17; }
+    #mailboxlist li.mailbox.inbox > a { --ep-row: 18; }
+    #mailboxlist li.mailbox.drafts > a { --ep-row: 19; }
+    #mailboxlist li.mailbox.sent > a { --ep-row: 20; }
+    #mailboxlist li.mailbox.junk > a { --ep-row: 21; }
+    #mailboxlist .mailbox > a { --ep-row: 22; }
+    #layout .header a.attach { --ep-row: 23; }
+    #layout .header a.save { --ep-row: 24; }
+    #taskmenu { --ep-unit: 1px; }
+    #mailboxlist { --ep-unit: .78px; }
+    #mailboxlist li.mailbox > a::before { height: 44px; width: 20px; }
+    #layout .header { --ep-unit: .84px; }
 
-#login-form #logo {
-  max-width: 88px;
-  max-height: 88px;
-  object-fit: contain;
-}
-
-html.dark-mode .btn-primary {
-  background-color: var(--epifera-accent);
-  border-color: var(--epifera-accent);
-  color: #14111e;
-}
-
-html.dark-mode .btn-primary:hover {
-  background-color: var(--epifera-accent-hover);
-  border-color: var(--epifera-accent-hover);
-}
-
-html.dark-mode #taskmenu a.selected,
-html.dark-mode #taskmenu a:hover,
-html.dark-mode .listing li.selected > a,
-html.dark-mode .listing tr.selected td {
-  color: var(--epifera-accent-hover);
-}
-
-.form-control:focus {
-  border-color: var(--epifera-accent);
-  box-shadow: 0 0 0 0.2rem var(--epifera-focus);
+    #taskmenu a:is(.compose, .mail, .contacts, .settings, .theme.dark, .theme.light, .about, .logout)::before,
+    #layout .header a:is(.select, .threads, .options, .refresh, .reply, .reply-all, .forward, .delete, .markmessage, .more, .attach, .save)::before,
+    #mailboxlist li.mailbox > a::before {
+      content: "";
+      background: currentColor;
+      mask: url("../images/actions.svg?v=__EPIFERA_UI_REVISION__") no-repeat
+        center calc(50% + (12 - var(--ep-row)) * 56 * var(--ep-unit)) / calc(24 * var(--ep-unit)) auto;
+    }
+  }
 }
