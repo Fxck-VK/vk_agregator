@@ -26,6 +26,7 @@ class PackageTests(unittest.TestCase):
         self.write('deployments/mail/skins/epifera/templates/includes/layout.html', '__EPIFERA_UI_REVISION__')
         self.write('deployments/mail/roundcube.config.php', '<?php // __EPIFERA_UI_REVISION__')
         self.write('deployments/mail/compose.webmail.yaml', 'services: {}')
+        self.write('deployments/mail/epifera_notebook.php', '<?php // test plugin')
         self.write('web/platform/branding/brand.json', json.dumps({
             'name': 'Example Brand', 'logoPath': '/assets/mark.svg',
             'icons': {'shortcut': '/assets/icon.png'},
@@ -100,6 +101,21 @@ class PackageTests(unittest.TestCase):
                 data = bundle.extractfile('skin/images/' + image).read()
                 self.assertEqual(data[:4] + data[8:12], b'RIFFWEBP')
                 self.assertLess(len(data), 350 * 1024)
+
+    def test_notebook_is_a_separate_read_only_roundcube_plugin(self):
+        archive = self.root / 'notebook.tar.gz'
+        self.module.build_package(MODULE_PATH.resolve().parents[2], archive, self.revision)
+        with tarfile.open(archive) as bundle:
+            plugin = 'plugins/epifera_notebook/epifera_notebook.php'
+            self.assertEqual([p for p in bundle.getnames() if p.startswith('plugins/')], [plugin])
+            self.assertIn(b'/plugins/epifera_notebook:/var/www/html/plugins/epifera_notebook:ro',
+                          bundle.extractfile('compose.webmail.yaml').read())
+            self.assertIn(b"'epifera_notebook'", bundle.extractfile('config/epifera.inc.php').read())
+            self.assertFalse(any(p.endswith('.php') and p.startswith('skin/') for p in bundle.getnames()))
+            action = b'plugin.epifera_notebook'
+            self.assertIn(action, bundle.extractfile(plugin).read())
+            self.assertIn(action, bundle.extractfile('skin/office.js').read())
+            self.assertNotIn(action, bundle.extractfile('skin/epifera.js').read())
 
     def test_rejects_brand_path_escape(self):
         self.write('web/platform/branding/brand.json', json.dumps({

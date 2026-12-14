@@ -5,3 +5,4 @@ services:
     volumes:
       - ./ui-current/skin:/var/www/html/skins/epifera:ro
       - ./ui-current/config:/var/roundcube/config:ro
+      - ./ui-current/plugins/epifera_notebook:/var/www/html/plugins/epifera_notebook:ro

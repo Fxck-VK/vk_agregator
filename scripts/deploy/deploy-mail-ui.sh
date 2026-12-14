@@ -28,6 +28,7 @@ import hashlib,json,os,re,sys,tarfile,tempfile
 from pathlib import Path,PurePosixPath
 archive,destination,revision=sys.argv[1:]
 payload={}
+notebook='plugins/epifera_notebook/epifera_notebook.php'
 with tarfile.open(archive) as bundle:
     members=bundle.getmembers()
     if len(members)>2000 or sum(m.size for m in members)>16*1024*1024:
@@ -35,7 +36,7 @@ with tarfile.open(archive) as bundle:
     for member in members:
         name=member.name
         parts=PurePosixPath(name).parts
-        allowed=(name.startswith('skin/') or name in ('config/brand.json','config/epifera.inc.php','compose.webmail.yaml','release.json'))
+        allowed=(name.startswith('skin/') or name in ('config/brand.json','config/epifera.inc.php',notebook,'compose.webmail.yaml','release.json'))
         if not allowed or not member.isfile() or name.startswith('/') or '..' in parts or '\\' in name or name in payload:
             raise ValueError('Unsafe artifact member')
         payload[name]=bundle.extractfile(member).read()
@@ -44,6 +45,9 @@ if manifest['revision']!=revision or set(manifest['files'])!=set(payload)-{'rele
     raise ValueError('Release manifest mismatch')
 required={'skin/meta.json','skin/styles/epifera.css','skin/templates/includes/layout.html','skin/images/brand.svg','skin/images/favicon.png','config/brand.json','config/epifera.inc.php','compose.webmail.yaml'}
 if not required<=payload.keys():raise ValueError('Incomplete UI artifact')
+# Pre-notebook revisions must remain usable for rollback.
+if b'epifera_notebook' in payload['compose.webmail.yaml'] and notebook not in payload:
+    raise ValueError('Missing notebook plugin')
 for name,digest in manifest['files'].items():
     if not re.fullmatch('[0-9a-f]{64}',digest) or hashlib.sha256(payload[name]).hexdigest()!=digest:
         raise ValueError('Artifact file checksum mismatch')
@@ -119,6 +123,9 @@ mv -Tf ".ui-next-$revision" ui-current
 cp "ui-current/compose.webmail.yaml" compose.webmail.yaml
 docker compose -f compose.yaml -f compose.webmail.yaml config --quiet
 docker compose exec -T webmail php -l <ui-current/config/epifera.inc.php
+if [[ -f ui-current/plugins/epifera_notebook/epifera_notebook.php ]]; then
+  docker compose exec -T webmail php -l <ui-current/plugins/epifera_notebook/epifera_notebook.php
+fi
 docker compose -f compose.yaml -f compose.webmail.yaml up -d --no-deps --force-recreate webmail </dev/null
 docker compose exec -T web nginx -t </dev/null
 docker compose exec -T web nginx -s reload </dev/null

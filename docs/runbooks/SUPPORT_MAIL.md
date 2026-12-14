@@ -55,6 +55,18 @@ the canonical website brand JSON, logo and favicon into a public artifact;
 no mailbox data or credentials are read. Roundcube's identity display name is
 user data in its existing SQLite database and is preserved during UI updates.
 
+The desktop Office notebook also ships a read-only Roundcube plugin in this
+artifact. The Compose overlay mounts only `plugins/epifera_notebook` into the
+webmail client. The deploy script checks its PHP syntax before activation.
+Earlier releases without that mount remain valid rollback targets.
+The notebook requests the latest non-deleted INBOX message only on a click
+through Roundcube's authenticated POST handler. The response is private and
+non-cacheable, with envelope fields and up to 1600 characters of plain text.
+Smoke-test on synthetic mail with an unread message and a different folder
+selected. Verify the preview keeps the unread flag, the full view opens the
+same message, and the light/dark desktop and phone layouts make no requests
+for this preview. Never capture live mail content in the release receipt.
+
 `.github/workflows/deploy-mail-ui.yml` runs validation on relevant pull requests
 and on pushes to `dev-deploy`. Only the latter deploy, using the existing
 development environment and `DEV_DEPLOY_*` SSH credentials with pinned host
