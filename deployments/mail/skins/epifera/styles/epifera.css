@@ -541,7 +541,20 @@
   #layout #compose-headers .col-form-label { color: var(--ep-soft); font-weight: 600; }
   #layout #compose-headers :is(.form-control, .recipient-input, .custom-select) { min-height: 40px; }
   #layout #compose-subject { font-size: 16px; font-weight: 600; }
-  #layout #compose-content .editor-toolbar { background-color: var(--ep-field); border-color: var(--ep-line); }
+  /* Keep the plain-text toolbar outside the scrolling textarea. */
+  #layout #composebodycontainer.html-editor:has(> #composebody + .editor-toolbar) {
+    display: flex;
+    flex-direction: column;
+  }
+  #layout #composebodycontainer > #composebody + .editor-toolbar {
+    position: static;
+    order: -1;
+    flex: none;
+    background-color: var(--ep-field);
+    border: 1px solid var(--ep-line);
+    border-bottom: 0;
+    border-radius: 12px 12px 0 0;
+  }
   #layout #compose-content #composebody {
     font: 16px/1.6 var(--ep-font);
     background-color: var(--ep-panel);

@@ -82,6 +82,16 @@ class PackageTests(unittest.TestCase):
                     images.add(name)
             self.assertTrue({'skin/images/epifera.svg', 'skin/images/actions.svg'} <= images)
 
+    def test_plain_compose_toolbar_has_its_own_row_in_packaged_skin(self):
+        archive = self.root / 'compose.tar.gz'
+        self.module.build_package(MODULE_PATH.resolve().parents[2], archive, self.revision)
+        with tarfile.open(archive) as bundle:
+            css = bundle.extractfile('skin/styles/epifera.css').read().decode()
+        # Elastic overlays the toolbar on the textarea unless the skin moves it into flow.
+        pair = r'#composebody\s*\+\s*\.editor-toolbar'
+        self.assertRegex(css, rf':has\(>\s*{pair}\)\s*\{{[^}}]*display:\s*flex;[^}}]*flex-direction:\s*column;')
+        self.assertRegex(css, rf'{pair}\s*\{{[^}}]*position:\s*static;[^}}]*order:\s*-1;')
+
     def test_office_assets_are_optional_versioned_and_lightweight(self):
         archive = self.root / 'office.tar.gz'
         self.module.build_package(MODULE_PATH.resolve().parents[2], archive, self.revision)
