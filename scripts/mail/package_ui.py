@@ -65,6 +65,7 @@ def build_package(root: Path, output: Path, revision: str):
     add('config/brand.json', brand_path)
     add('config/epifera.inc.php', source / 'roundcube.config.php')
     add('plugins/epifera_notebook/epifera_notebook.php', source / 'epifera_notebook.php')
+    add('plugins/epifera_attachments/epifera_attachments.php', source / 'epifera_attachments.php')
     add('compose.webmail.yaml', source / 'compose.webmail.yaml')
     manifest = {'revision': revision, 'files': {
         name: hashlib.sha256(content).hexdigest() for name, content in sorted(files.items())

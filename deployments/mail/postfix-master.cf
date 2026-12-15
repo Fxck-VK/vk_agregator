@@ -1,0 +1,2 @@
+# Public port 25 goes through postscreen. Larger messages are for authenticated submission only.
+smtpd/pass/message_size_limit=26214400

@@ -27,6 +27,7 @@ class PackageTests(unittest.TestCase):
         self.write('deployments/mail/roundcube.config.php', '<?php // __EPIFERA_UI_REVISION__')
         self.write('deployments/mail/compose.webmail.yaml', 'services: {}')
         self.write('deployments/mail/epifera_notebook.php', '<?php // test plugin')
+        self.write('deployments/mail/epifera_attachments.php', '<?php // attachment policy')
         self.write('web/platform/branding/brand.json', json.dumps({
             'name': 'Example Brand', 'logoPath': '/assets/mark.svg',
             'icons': {'shortcut': '/assets/icon.png'},
@@ -117,7 +118,8 @@ class PackageTests(unittest.TestCase):
         self.module.build_package(MODULE_PATH.resolve().parents[2], archive, self.revision)
         with tarfile.open(archive) as bundle:
             plugin = 'plugins/epifera_notebook/epifera_notebook.php'
-            self.assertEqual([p for p in bundle.getnames() if p.startswith('plugins/')], [plugin])
+            self.assertEqual([p for p in bundle.getnames() if p.startswith('plugins/')],
+                             ['plugins/epifera_attachments/epifera_attachments.php', plugin])
             self.assertIn(b'/plugins/epifera_notebook:/var/www/html/plugins/epifera_notebook:ro',
                           bundle.extractfile('compose.webmail.yaml').read())
             self.assertIn(b"'epifera_notebook'", bundle.extractfile('config/epifera.inc.php').read())
@@ -126,6 +128,23 @@ class PackageTests(unittest.TestCase):
             self.assertIn(action, bundle.extractfile(plugin).read())
             self.assertIn(action, bundle.extractfile('skin/office.js').read())
             self.assertNotIn(action, bundle.extractfile('skin/epifera.js').read())
+
+    def test_large_uploads_have_matching_transport_limits_and_volatile_storage(self):
+        source = MODULE_PATH.resolve().parents[2] / 'deployments/mail'
+        expected = {
+            'compose.yaml': ["POSTFIX_MESSAGE_SIZE_LIMIT: '146800640'", 'ROUNDCUBEMAIL_UPLOAD_MAX_FILESIZE: 100M',
+                             'tmpfs:', '/tmp:rw,noexec,nosuid,nodev,size=352m', 'memswap_limit: 512m'],
+            'php-mail.ini': ['upload_max_filesize=100M', 'post_max_size=110M', 'upload_tmp_dir=/tmp'],
+            'nginx-mail.conf': ['client_max_body_size 110m;', 'proxy_request_buffering off;'],
+            'rspamd-options.inc': ['max_message = 146800640;'],
+            'postfix-master.cf': ['smtpd/pass/message_size_limit=26214400'],
+            'roundcube.config.php': ["['max_message_size'] = '140M'", "['plugins'][] = 'epifera_attachments'"],
+            'compose.webmail.yaml': ['/plugins/epifera_attachments:/var/www/html/plugins/epifera_attachments:ro'],
+        }
+        for name, entries in expected.items():
+            contents = (source / name).read_text(encoding='utf-8')
+            for entry in entries:
+                self.assertIn(entry, contents, name)
 
     def test_rejects_brand_path_escape(self):
         self.write('web/platform/branding/brand.json', json.dumps({

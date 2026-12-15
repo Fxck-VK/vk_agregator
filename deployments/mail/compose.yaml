@@ -35,7 +35,8 @@ services:
       ENABLE_QUOTAS: '1'
       PERMIT_DOCKER: none
       SPOOF_PROTECTION: '1'
-      POSTFIX_MESSAGE_SIZE_LIMIT: '26214400'
+      # 140 MiB on the wire allows 100 MiB of MIME/base64 attachments.
+      POSTFIX_MESSAGE_SIZE_LIMIT: '146800640'
       POSTFIX_MAILBOX_SIZE_LIMIT: '536870912'
       LOG_LEVEL: warn
     ports:
@@ -56,7 +57,11 @@ services:
   webmail:
     image: roundcube/roundcubemail:1.7.5-apache@sha256:734d9162c5225f4dcd744948ef915373afae6cece69bc1768b544615123ddc05
     restart: unless-stopped
-    mem_limit: 192m
+    mem_limit: 512m
+    memswap_limit: 512m
+    # PHP uploads and Roundcube's streamed MIME body coexist during SMTP.
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=352m,mode=1777
     pids_limit: 96
     logging: *mail-logging
     env_file: webmail.env
@@ -67,13 +72,13 @@ services:
       ROUNDCUBEMAIL_SMTP_PORT: '465'
       ROUNDCUBEMAIL_USERNAME_DOMAIN: epifera.com
       ROUNDCUBEMAIL_DB_TYPE: sqlite
-      ROUNDCUBEMAIL_UPLOAD_MAX_FILESIZE: 20M
+      ROUNDCUBEMAIL_UPLOAD_MAX_FILESIZE: 100M
       ROUNDCUBEMAIL_PLUGINS: archive,zipdownload
       ROUNDCUBEMAIL_SKIN: elastic
     volumes:
       - ./data/roundcube:/var/roundcube/db
       - ./config/roundcube:/var/roundcube/config:ro
-      - ./config/php-mail.ini:/usr/local/etc/php/conf.d/epifera-mail.ini:ro
+      - ./config/php-mail.ini:/usr/local/etc/php/conf.d/zz-epifera-mail.ini:ro
     networks:
       - mail
 

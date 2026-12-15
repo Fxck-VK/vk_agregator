@@ -16,7 +16,9 @@ on `notify.epifera.com`; do not change those credentials or DNS records.
 - IMAP: `mail.epifera.com:993`, implicit TLS.
 - Authenticated SMTP: `mail.epifera.com:465`, implicit TLS, same credentials.
 - SMTP 25 accepts incoming domain mail without offering AUTH or open relaying.
-- Quota: 512 MiB; maximum SMTP message: 25 MiB.
+- Mailbox quota setting: 512 MiB. Public SMTP 25 accepts 25 MiB per message.
+- Webmail accepts 100 MiB of uploads per message. Authenticated SMTP 465
+  accepts 140 MiB including MIME encoding. Remote recipients set their own limits.
 - `postmaster@epifera.com` and `abuse@epifera.com` alias to support.
 
 The owner-approved local access file is in the ignored `.cache/mail-support/`
@@ -47,6 +49,43 @@ Base server configuration is kept in `deployments/mail/`; provisioning and
 mail-server configuration changes remain explicit operations. Routine UI updates
 use the dedicated **Deploy Mail UI** workflow described below.
 
+## Large attachments and sender copies
+
+The private `webmail.env` key `EPIFERA_TEXT_ONLY_ACCOUNT` selects one full
+authenticated login. A missing or empty value keeps normal copies for everyone.
+For that login, the Roundcube plugin sends the full original over SMTP and
+saves a plain text copy without files or inline images in Drafts and Sent.
+Reopening a saved draft requires reattaching files. The policy does not alter
+incoming mail, previous messages, or copies saved by external IMAP clients.
+Uploads and streamed message bodies use bounded webmail tmpfs. Successful
+submission releases the working files. Abandoned files are eligible for
+Roundcube garbage collection after six hours. Postfix retains its normal
+delivery/retry queue. This is not end-to-end encryption.
+
+For initial setup or a limit change, back up the runtime configuration first.
+Install these files from the same verified revision under the runtime directory
+before publishing the UI. Merge any existing DMS overrides deliberately.
+
+| Source in `deployments/mail/` | Runtime destination |
+|---|---|
+| `compose.yaml` | `compose.yaml` |
+| `php-mail.ini` | `config/php-mail.ini` |
+| `nginx-mail.conf` | `config/nginx/site.conf` |
+| `postfix-master.cf` | `config/dms/postfix-master.cf` |
+| `rspamd-options.inc` | `config/dms/rspamd/override.d/options.inc` |
+
+Check for active uploads and pending deliveries before restarting. Validate
+with `docker compose config --quiet`, then `docker compose up -d --no-deps --force-recreate mailserver`.
+Check health, `postconf message_size_limit`, `postconf -P smtpd/pass/message_size_limit`
+and `rspamadm configdump options` inside mailserver. Check `nginx -t` in web.
+The UI workflow recreates webmail and reloads Nginx. Use a disposable local
+recipient to verify attachment size, checksum, DKIM, both IMAP copies and
+cleanup. Also check a normal account in an isolated stack. In that stack
+run `docker compose exec -T webmail php < scripts/mail/test_attachments.php`
+with the test file from the source checkout. For rollback,
+restore the prior runtime files and environment, recreate mailserver and
+restore the prior UI as below. Older UI versions may retain full copies.
+
 ## Theme publication and rollback
 
 The editable skin is `deployments/mail/skins/epifera/`, extending Elastic. See
@@ -56,8 +95,9 @@ no mailbox data or credentials are read. Roundcube's identity display name is
 user data in its existing SQLite database and is preserved during UI updates.
 
 The desktop Office notebook also ships a read-only Roundcube plugin in this
-artifact. The Compose overlay mounts only `plugins/epifera_notebook` into the
-webmail client. The deploy script checks its PHP syntax before activation.
+artifact. The Compose overlay mounts `plugins/epifera_notebook` and
+`plugins/epifera_attachments` read-only into the webmail client.
+The deploy script checks their PHP syntax before activation.
 Earlier releases without that mount remain valid rollback targets.
 The notebook requests the latest non-deleted INBOX message only on a click
 through Roundcube's authenticated POST handler. The response is private and

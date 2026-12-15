@@ -120,16 +120,16 @@ else:print('skins/epifera/styles/epifera.css?v='+release['revision'])
         self.assertEqual(self.sentinel.read_text(),'preserved mail data')
 
     def test_plugin_is_required_only_for_the_new_overlay(self):
-        for legacy, revision in [(False, '7'*40), (True, '8'*40)]:
+        for missing, revision in [('notebook', '7'*40), ('attachments', '9'*40), (None, '8'*40)]:
             self.release(revision)
             archive = self.runtime / ('incoming/'+revision+'.tar.gz')
             with tarfile.open(archive) as source:
                 files = {path: source.extractfile(path).read() for path in source.getnames()
-                         if not path.startswith('plugins/') and path != 'release.json'}
-            if legacy:
+                         if not path.startswith('plugins/epifera_' + (missing or '')) and path != 'release.json'}
+            if not missing:
                 for path in ['config/epifera.inc.php', 'compose.webmail.yaml']:
                     files[path] = b''.join(line for line in files[path].splitlines(True)
-                                            if b'epifera_notebook' not in line)
+                                            if b'epifera_notebook' not in line and b'epifera_attachments' not in line)
             hashes = {path: hashlib.sha256(data).hexdigest() for path, data in files.items()}
             files['release.json'] = json.dumps({'revision': revision, 'files': hashes}).encode()
             with tarfile.open(archive, 'w:gz') as bundle:
@@ -138,10 +138,10 @@ else:print('skins/epifera/styles/epifera.css?v='+release['revision'])
                     member.size = len(data)
                     bundle.addfile(member, io.BytesIO(data))
             result = self.run_deploy(revision, hashlib.sha256(archive.read_bytes()).hexdigest())
-            if legacy:
+            if not missing:
                 self.assertEqual(result.returncode, 0, result.stderr)
             else:
-                self.assertIn('Missing notebook plugin', result.stderr)
+                self.assertIn(f'Missing {missing} plugin', result.stderr)
                 self.assertFalse((self.runtime/'ui-current').exists())
 
     def test_relative_ssh_script_path_installs_manual_rollback_helper(self):
