@@ -9,7 +9,7 @@ import (
 
 func TestVideoExpansionStaysPendingOutsideDEVWithPricedControls(t *testing.T) {
 	list := WorkspaceCatalog(WorkspaceConfig{IncludePendingMedia: true})
-	for _, id := range []string{"flux_3_video", "pixverse_v6", "vidu_q3", "vidu_q3_mix", "vidu_q3_turbo", "kling_video_o1", "minimax_h3_max", "wan_3_0_prime", "wan_2_7", "gemini_omni_flash_preview"} {
+	for _, id := range []string{"flux_3_video", "pixverse_v6", "vidu_q3", "vidu_q3_mix", "vidu_q3_turbo", "kling_video_o1", "minimax_h3_max", "wan_3_0_prime", "wan_2_7", "gemini_omni_flash_preview", "happywan"} {
 		m := pendingByID(t, list, id)
 		if len(m.Operations) != 1 || m.Operations[0].Enabled || m.Verification != "pending-verification" {
 			t.Fatalf("%s enabled outside DEV", id)
@@ -44,6 +44,14 @@ func TestVideoExpansionCatalogRequiresStorageAndDescribesActualControls(t *testi
 	}
 	for _, uploads := range []bool{false, true} {
 		list := WorkspaceCatalog(WorkspaceConfig{VideoRoutes: runtime.VideoRoutes(), Pricing: prices, IncludePendingMedia: true, ImageReferenceUploads: uploads})
+		happywan := pendingByID(t, list, "happywan")
+		op := happywan.Operations[0]
+		if !op.Enabled || happywan.Verification != "dev-smoke" || op.Inputs.Images.Enabled || op.Inputs.Video.Enabled || op.Video == nil {
+			t.Fatalf("unexpected HappyWan DEV access: %+v", op)
+		}
+		if op.Video.PriceByOption["480p:2"] != 55 || op.Video.PriceByOption["1080p:45"] != 4630 {
+			t.Fatal("HappyWan catalog pricing does not cover the supported duration boundaries")
+		}
 		for _, id := range []string{"vidu_q3", "vidu_q3_mix"} {
 			model := pendingByID(t, list, id)
 			op := model.Operations[0]

@@ -60,7 +60,11 @@ func TestDraftMediaContractsRemainNotReady(t *testing.T) {
 				continue
 			}
 			if providermodels.IsVideoExpansion(candidate.PublicID) && source.ID == candidate.PublicID+"_pricing" {
-				if source.CheckedAt != "2026-10-02" || source.URL != "https://api.apimart.ai/api/pricing/model?model="+url.QueryEscape(candidate.ModelCode) {
+				expectedDate := "2026-10-02"
+				if candidate.PublicID == "happywan" {
+					expectedDate = candidate.CheckedAt
+				}
+				if source.CheckedAt != expectedDate || source.URL != "https://api.apimart.ai/api/pricing/model?model="+url.QueryEscape(candidate.ModelCode) {
 					t.Fatalf("%s invalid tariff evidence", candidate.PublicID)
 				}
 				continue

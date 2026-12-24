@@ -350,6 +350,12 @@
       "reason": "Compatible verified reference rate; otherwise provider floor times3 rounded up to5 stars."
     },
     {
+      "id": "happywan",
+      "kind": "video",
+      "mode": "reference_or_cost",
+      "reason": "Documented APIMart HappyWan Standard output rates; provider floor times3 rounded up to5 stars."
+    },
+    {
       "id": "imagen_4_0",
       "kind": "image",
       "mode": "reference_or_cost",

@@ -29,7 +29,7 @@ describe("model icon registry", () => {
       ["qwen_image_3", "qwen_3_8_max"],
       ["video_kling_v3", "kling_video_o1", "kling_2_6"],
       ["video_minimax_h3", "minimax_h3_max"],
-      ["wan_2_7", "wan_3_0", "z_image_turbo"],
+      ["wan_2_7", "wan_3_0", "happywan", "z_image_turbo"],
       ["suno_v6", "suno_v6_wild", "suno_v6_mini"],
       ["deepseek_v4_pro", "deepseek_r1_250528"],
       ["vidu_q3_pro", "vidu_q3_mix", "vidu_q3_turbo"],
