@@ -8,6 +8,10 @@ import (
 	"testing"
 
 	"vk-ai-aggregator/internal/domain"
+	"vk-ai-aggregator/internal/platform/config"
+	"vk-ai-aggregator/internal/service/pricingcatalog"
+	"vk-ai-aggregator/internal/service/productcatalog"
+	"vk-ai-aggregator/internal/service/providermodels"
 	"vk-ai-aggregator/internal/service/videorouter"
 )
 
@@ -96,6 +100,48 @@ func TestCatalogRejectsProviderModelIDFromClientParams(t *testing.T) {
 	})
 	if !errors.Is(err, videorouter.ErrProviderModelIDNotAllowed) {
 		t.Fatalf("expected ErrProviderModelIDNotAllowed, got %v", err)
+	}
+}
+
+func TestCatalogResolvesHappyWanPublicAliasFromWebChat(t *testing.T) {
+	if err := providermodels.ConfigureDEVSmoke("development", true); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = providermodels.ConfigureDEVSmoke("development", false) })
+	prices, err := pricingcatalog.NewStaticCatalog()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := prices.AddSupplemental(providermodels.RuntimeRegistry().DEVSmokePrices()); err != nil {
+		t.Fatal(err)
+	}
+	catalog, err := productcatalog.VideoRouteCatalogFromConfig(config.Config{
+		Env: "development", FeatureDEVModelSmokeEnabled: true, FeatureVideoRouterEnabled: true,
+		APIMartProviderEnabled: true, APIMartAPIKey: "test-key", APIMartBaseURL: "https://api.example.test",
+	}, prices)
+	if err != nil {
+		t.Fatal(err)
+	}
+	request := videorouter.Request{
+		Source: "web", Operation: domain.OperationVideoGenerate, Modality: domain.ModalityVideo,
+		Params: rawJSON(t, map[string]any{
+			"model_id": "happywan", "video_route_alias": "happywan", "prompt": "A villa at dusk",
+			"resolution": "1080p", "duration_sec": 6, "aspect_ratio": "21:9",
+		}),
+	}
+	resolved, err := catalog.Resolve(context.Background(), request)
+	if err != nil || !resolved.Resolved || resolved.InternalCostCredits != 620 || resolved.Snapshot.ProviderModelID != "happywan" {
+		t.Fatalf("HappyWan public route did not resolve: %+v, %v", resolved, err)
+	}
+	for _, params := range []map[string]any{
+		{"model_id": "happywan"},
+		{"model_id": "happywan", "video_route_alias": "video_mock_text_to_video"},
+		{"model_id": "happywan", "video_route_alias": "happywan", "model_code": "happywan"},
+	} {
+		request.Params = rawJSON(t, params)
+		if err := catalog.Validate(context.Background(), request); !errors.Is(err, videorouter.ErrProviderModelIDNotAllowed) {
+			t.Fatalf("expected provider-native selection to be rejected, got %v for %+v", err, params)
+		}
 	}
 }
 
