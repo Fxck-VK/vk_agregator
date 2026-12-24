@@ -80,7 +80,7 @@ test('every final runtime installs the branch-specific patched musl and utilitie
 test('all final runtimes require the patched BusyBox packages for their Alpine release', () => {
   for (const path of dockerfiles) {
     const source = files.get(path);
-    const revision = path === 'Dockerfile.platform' ? 32 : path === 'Dockerfile.backup' ? 31 : 21;
+    const revision = path === 'Dockerfile.platform' ? 35 : path === 'Dockerfile.backup' ? 34 : 24;
     for (const pkg of ['busybox', 'busybox-binsh', 'ssl_client']) {
       const floor = `'${pkg}>=1.37.0-r${revision}'`;
       assert(source.includes(floor), `${path} must install patched ${pkg}`);
@@ -88,6 +88,16 @@ test('all final runtimes require the patched BusyBox packages for their Alpine r
         assert.throws(() => check({[path]: source.replace(floor, replacement)}), /patched BusyBox/i);
       }
     }
+  }
+});
+
+test('the worker rejects stale or missing SQLite runtime libraries', () => {
+  const path = 'Dockerfile.worker';
+  const source = files.get(path);
+  const floor = "'sqlite-libs>=3.49.2-r2'";
+  assert(source.includes(floor));
+  for (const replacement of ['', "'sqlite-libs>=3.49.2-r1'"]) {
+    assert.throws(() => check({[path]: source.replace(floor, replacement)}), /patched SQLite/i);
   }
 });
 

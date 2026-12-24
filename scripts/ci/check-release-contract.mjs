@@ -47,11 +47,11 @@ export function validateReleaseContract(read, dockerfiles) {
   }
   for (const path of dockerfiles) {
     const runtimeStage = read(path).split(/^FROM\s+/m).at(-1);
-    const busyboxRevision = path === 'Dockerfile.platform' ? 32 : path === 'Dockerfile.backup' ? 31 : 21;
+    const busyboxRevision = path === 'Dockerfile.platform' ? 35 : path === 'Dockerfile.backup' ? 34 : 24;
     for (const pkg of ['busybox', 'busybox-binsh', 'ssl_client']) {
       const constraint = `'${pkg}>=1\\.37\\.0-r${busyboxRevision}'`;
       assert.match(runtimeStage, new RegExp(`^RUN apk add --no-cache [^\\r\\n]*${constraint}`, 'm'),
-        `${path} must install patched BusyBox packages for CVE-2026-140044`);
+        `${path} must install patched BusyBox packages for CVE-2026-124747 and CVE-2026-38754`);
     }
     const fixed = path === 'Dockerfile.platform' ? '1.2.6-r3' : path === 'Dockerfile.backup' ? '1.2.5-r24' : '1.2.5-r13';
     for (const pkg of ['musl', 'musl-utils']) {
@@ -66,6 +66,9 @@ export function validateReleaseContract(read, dockerfiles) {
       }
     }
   }
+  const workerRuntime = read('Dockerfile.worker').split(/^FROM\s+/m).at(-1);
+  assert.match(workerRuntime, /^RUN apk add --no-cache [^\r\n]*'sqlite-libs>=3\.49\.2-r2'/m,
+    'Dockerfile.worker must install patched SQLite runtime libraries (3.49.2-r2 minimum)');
   const backupRuntime = read('Dockerfile.backup').split(/^FROM\s+/m).at(-1);
   for (const pkg of ['postgresql18-client', 'libpq']) {
     const constraint = `'${pkg}>=18\\.7-r0'`;

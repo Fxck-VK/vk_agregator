@@ -580,11 +580,15 @@ packages in the Alpine 3.22 runtime stage.
 [Alpine 3.22 security database](https://secdb.alpinelinux.org/v3.22/main.json)
 
 All seven runtime images explicitly install patched `busybox`, `busybox-binsh`
-and `ssl_client` for CVE-2026-140044. The minimum versions are
-1.37.0-r21 on [Alpine 3.22](https://secdb.alpinelinux.org/v3.22/main.json),
-1.37.0-r31 on [3.23](https://secdb.alpinelinux.org/v3.23/main.json) and
-1.37.0-r32 on [3.24](https://secdb.alpinelinux.org/v3.24/main.json).
+and `ssl_client` for CVE-2026-124747 and CVE-2026-38754. The minimum versions are
+1.37.0-r24 on [Alpine 3.22](https://secdb.alpinelinux.org/v3.22/main.json),
+1.37.0-r34 on [3.23](https://secdb.alpinelinux.org/v3.23/main.json) and
+1.37.0-r35 on [3.24](https://secdb.alpinelinux.org/v3.24/main.json).
 Keep these constraints in the final stage when updating the pinned base images.
+
+The worker requires `sqlite-libs>=3.49.2-r2` for the December SQLite advisories,
+including CVE-2026-11822. The release contract checks the final runtime stage.
+[Alpine 3.22 security database](https://secdb.alpinelinux.org/v3.22/main.json)
 
 Runtime images also explicitly install patched musl and musl-utils for
 CVE-2026-107891: Alpine 3.22 requires `1.2.5-r13`, backup's Alpine 3.23 requires
