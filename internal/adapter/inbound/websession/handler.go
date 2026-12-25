@@ -355,6 +355,8 @@ type Deps struct {
 	ImageJobIdempotency        ImageJobIdempotencyReader
 	ImageJobPrepareLimiter     ImageJobPrepareLimiter
 	ImageJobHistory            ImageJobHistoryReader
+	PresentationHistory        PresentationHistoryReader
+	PresentationChatTurns      PresentationChatTurnReader
 	ImageJobExpiry             ImageJobExpiryReconciler
 	ImageResults               ImageResultReader
 	ImageArtifacts             ImageArtifactReader
@@ -436,6 +438,9 @@ func (h *Handler) Routes() http.Handler {
 	mux.HandleFunc("GET /web/v1/speech-jobs/{jobID}", h.requirePrincipal(h.getSpeechJob))
 	mux.HandleFunc("GET /web/v1/speech-jobs/{jobID}/result", h.requirePrincipal(h.getSpeechJobResult))
 	mux.HandleFunc("GET /web/v1/speech-artifacts/{artifactID}", h.requirePrincipal(h.getSpeechArtifact))
+	mux.HandleFunc("POST /web/v1/audio-download-jobs", h.requireUnsafePrincipal(h.createAudioDownloadJob))
+	mux.HandleFunc("GET /web/v1/audio-download-jobs/{jobID}", h.requirePrincipal(h.getAudioDownloadJob))
+	mux.HandleFunc("GET /web/v1/audio-download-artifacts/{artifactID}", h.requirePrincipal(h.getAudioDownloadArtifact))
 	mux.HandleFunc("GET /web/v1/music-jobs", h.requirePrincipal(h.listMusicJobs))
 	mux.HandleFunc("GET /web/v1/music-jobs/{jobID}", h.requirePrincipal(h.getMusicJob))
 	mux.HandleFunc("GET /web/v1/music-jobs/{jobID}/result", h.requirePrincipal(h.getMusicJobResult))
@@ -468,6 +473,17 @@ func (h *Handler) Routes() http.Handler {
 	mux.HandleFunc("GET /web/v1/input-artifacts/{artifactID}", h.requirePrincipal(h.getConversationInput))
 	mux.HandleFunc("POST /web/v1/conversations", h.requireUnsafePrincipal(h.createConversation))
 	mux.HandleFunc("POST /web/v1/conversations/{conversationID}/messages", h.requireUnsafePrincipal(h.createConversationMessage))
+	mux.HandleFunc("GET /web/v1/presentations/quote", h.requirePrincipal(h.quotePresentation))
+	mux.HandleFunc("GET /web/v1/presentations", h.requirePrincipal(h.listPresentations))
+	mux.HandleFunc("GET /web/v1/presentations/{conversationID}", h.requirePrincipal(h.getPresentation))
+	mux.HandleFunc("POST /web/v1/presentations/{conversationID}/generate", h.requireUnsafePrincipal(h.generatePresentation))
+	mux.HandleFunc("GET /web/v1/presentation-chats/quote", h.requirePrincipal(h.quotePresentationChat))
+	mux.HandleFunc("POST /web/v1/presentation-chats", h.requireUnsafePrincipal(h.createPresentationChat))
+	mux.HandleFunc("GET /web/v1/presentation-chats/{conversationID}", h.requirePrincipal(h.getPresentationChat))
+	mux.HandleFunc("POST /web/v1/presentation-chats/{conversationID}/messages", h.requireUnsafePrincipal(h.createPresentationChatTurn))
+	mux.HandleFunc("GET /web/v1/presentation-chats/{conversationID}/turns/{jobID}", h.requirePrincipal(h.getPresentationChatTurn))
+	mux.HandleFunc("POST /web/v1/presentation-chats/{conversationID}/turns/{jobID}/resume", h.requireUnsafePrincipal(h.resumePresentationChatTurn))
+	mux.HandleFunc("POST /web/v1/presentation-chats/{conversationID}/turns/{jobID}/generate", h.requireUnsafePrincipal(h.generateFromPresentationChat))
 	mux.HandleFunc("PUT /web/v1/conversations/{conversationID}/messages/{messageID}/rating", h.requireUnsafePrincipal(h.rateConversationMessage))
 	mux.HandleFunc("PATCH /web/v1/conversations/{conversationID}", h.requireUnsafePrincipal(h.renameConversation))
 	mux.HandleFunc("DELETE /web/v1/conversations/{conversationID}", h.requireUnsafePrincipal(h.archiveConversation))
@@ -1501,7 +1517,7 @@ func (h *Handler) listConversationMessages(w http.ResponseWriter, r *http.Reques
 		}
 		items = append(items, safeMessage)
 	}
-	writeJSON(w, http.StatusOK, safeConversationMessageList{Items: items, HasMoreBefore: hasMoreBefore})
+	writeJSON(w, http.StatusOK, safeConversationMessageList{Items: items, HasMoreBefore: hasMoreBefore, Kind: publicConversationKind(conversation)})
 }
 
 func (h *Handler) listRecentConversationMessages(ctx context.Context, conversationID uuid.UUID, beforeSeq int64, limit int) ([]*domain.ConversationMessage, bool, error) {
@@ -1560,6 +1576,10 @@ func (h *Handler) createConversation(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) createConversationMessage(w http.ResponseWriter, r *http.Request) {
+	h.createTextOrMediaMessage(w, r, false)
+}
+
+func (h *Handler) createTextOrMediaMessage(w http.ResponseWriter, r *http.Request, presentation bool) {
 	w.Header().Set("Cache-Control", "no-store")
 	principal, ok := PrincipalFromContext(r.Context())
 	if !ok {
@@ -1581,6 +1601,18 @@ func (h *Handler) createConversationMessage(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	req.ModelID = strings.TrimSpace(req.ModelID)
+	if presentation && (req.ModelID == "" || req.ExpectedPresentationCredits <= 0) || !presentation && req.ExpectedPresentationCredits != 0 {
+		writeError(w, http.StatusBadRequest, "invalid presentation price")
+		return
+	}
+	if presentation && !presentationTextModel(req.ModelID) {
+		if req.ModelID == legacyPresentationGeminiLiteModelID {
+			writeError(w, http.StatusConflict, "presentation quote changed")
+			return
+		}
+		writeError(w, http.StatusBadRequest, "invalid presentation model")
+		return
+	}
 	modelID, kind := req.ModelID, "text"
 	if modelID == "" {
 		modelID = providermodels.PublicTextChatGPT
@@ -1623,6 +1655,10 @@ func (h *Handler) createConversationMessage(w http.ResponseWriter, r *http.Reque
 		writeError(w, http.StatusServiceUnavailable, "chat message unavailable")
 		return
 	}
+	if conversation.IsWebPresentationChat() {
+		writeError(w, http.StatusConflict, "use presentation chat workflow")
+		return
+	}
 	allowed, err := h.deps.WebChatMessageLimiter.Allow(r.Context(), "account:"+principal.AccountID.String())
 	if err != nil {
 		writeError(w, http.StatusServiceUnavailable, "chat message unavailable")
@@ -1641,11 +1677,21 @@ func (h *Handler) createConversationMessage(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	model, snapshot, resolveErr := textgeneration.Resolve(req.ModelID, req.Prompt, h.cfg.TextModels, h.deps.ImagePricing)
+	if presentation && resolveErr == nil {
+		snapshot, resolveErr = pricingcatalog.PresentationTextSnapshot(snapshot)
+		if resolveErr == nil && snapshot.InternalCredits != req.ExpectedPresentationCredits {
+			writeError(w, http.StatusConflict, "presentation price changed")
+			return
+		}
+	}
 	if resolveErr != nil {
 		writeError(w, http.StatusServiceUnavailable, "text model unavailable")
 		return
 	}
 	orchestrationKey := "web-chat:" + principal.AccountID.String() + ":" + idempotencyKey.String()
+	if presentation {
+		orchestrationKey = domain.WebPresentationJobKeyPrefix(principal.AccountID) + idempotencyKey.String()
+	}
 	params, err := json.Marshal(webChatJobParams{
 		Prompt:             req.Prompt,
 		ModelID:            model.ModelID,
@@ -1673,7 +1719,7 @@ func (h *Handler) createConversationMessage(w http.ResponseWriter, r *http.Reque
 		CorrelationID:              orchestrationKey,
 		Params:                     params,
 		PricingSnapshot:            snapshot,
-		ConversationTitleRequested: conversation.TitleOrigin == domain.ConversationTitleOriginAutoPending,
+		ConversationTitleRequested: !presentation && conversation.TitleOrigin == domain.ConversationTitleOriginAutoPending,
 	})
 	switch {
 	case errors.Is(err, domain.ErrConflict):
@@ -2028,6 +2074,7 @@ type safeConversationList struct {
 }
 
 type safeConversation struct {
+	Kind         string    `json:"kind,omitempty"`
 	FirstModelID string    `json:"first_model_id,omitempty"`
 	ID           uuid.UUID `json:"id"`
 	Title        string    `json:"title"`
@@ -2036,6 +2083,7 @@ type safeConversation struct {
 }
 
 type safeConversationMessageList struct {
+	Kind          string                    `json:"kind,omitempty"`
 	Items         []safeConversationMessage `json:"items"`
 	HasMoreBefore *bool                     `json:"has_more_before,omitempty"`
 }
@@ -2062,13 +2110,14 @@ type safeWebChatJob struct {
 }
 
 type webChatJobParams struct {
-	Prompt             string                    `json:"prompt"`
-	ModelID            string                    `json:"model_id"`
-	ModelName          string                    `json:"model_name"`
-	Provider           domain.ProviderName       `json:"provider"`
-	ModelCode          string                    `json:"model_code"`
-	ConversationID     string                    `json:"conversation_id"`
-	ConversationSource domain.ConversationSource `json:"conversation_source"`
+	PresentationCredits int64                     `json:"presentation_credits,omitempty"`
+	Prompt              string                    `json:"prompt"`
+	ModelID             string                    `json:"model_id"`
+	ModelName           string                    `json:"model_name"`
+	Provider            domain.ProviderName       `json:"provider"`
+	ModelCode           string                    `json:"model_code"`
+	ConversationID      string                    `json:"conversation_id"`
+	ConversationSource  domain.ConversationSource `json:"conversation_source"`
 }
 
 type safeImageModelList struct {
@@ -2154,6 +2203,7 @@ type safeImageJob struct {
 
 func newSafeConversation(conversation domain.Conversation) safeConversation {
 	return safeConversation{
+		Kind:         publicConversationKind(&conversation),
 		FirstModelID: conversation.FirstModelID,
 		ID:           conversation.ID,
 		Title:        conversation.Title,

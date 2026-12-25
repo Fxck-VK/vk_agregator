@@ -100,6 +100,9 @@ func buildDEVSmokeRegistry() Registry {
 				durations = integerRange(*v.Duration.MinSeconds, *v.Duration.MaxSeconds)
 			}
 			spec := domain.VideoRouteSpec{Alias: domain.VideoRouteAlias(c.PublicID), Provider: c.Provider, ProviderModelID: c.ModelCode, ModelClass: c.PublicID, InputModes: []domain.VideoInputMode{domain.VideoInputText}, AllowedDurationsSec: durations, AllowedResolutions: append([]string(nil), v.Resolutions...), AllowedAspectRatios: append([]string(nil), v.AspectRatios...), PriceMultiplier: 3, ProviderCostMicrosByResolutionDuration: map[string]map[int]int64{}}
+			if c.PublicID == "happywan" {
+				spec.AllowedAspectRatios = append([]string(nil), c.Capabilities.Application.Video.AspectRatios...)
+			}
 			if IsVideoExpansion(c.PublicID) {
 				resolution, seconds := VideoCandidateDefaults(c.PublicID)
 				spec.AllowedResolutions = candidateDefaultFirst(spec.AllowedResolutions, resolution)

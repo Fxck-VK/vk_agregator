@@ -17,7 +17,7 @@ import (
 )
 
 func TestVideoExpansionSubmitAndPollAreRetrySafe(t *testing.T) {
-	for _, model := range []string{"flux-3-video", "pixverse-v6", "viduq3", "viduq3-mix", "viduq3-turbo", "kling-video-o1", "MiniMax-H3-Max", "wan3.0-video-prime", "wan2.7", "gemini-omni-flash-preview"} {
+	for _, model := range []string{"flux-3-video", "pixverse-v6", "viduq3", "viduq3-mix", "viduq3-turbo", "kling-video-o1", "MiniMax-H3-Max", "wan3.0-video-prime", "wan2.7", "gemini-omni-flash-preview", "happywan"} {
 		t.Run(model, func(t *testing.T) {
 			calls := 0
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -192,6 +192,7 @@ func TestVideoExpansionDocumentedWireRequests(t *testing.T) {
 		{"wan3.0-video-prime", "1080P", "size", 5},
 		{"wan2.7", "1080P", "size", 5},
 		{"gemini-omni-flash-preview", "720p", "aspect_ratio", 0},
+		{"happywan", "720P", "aspect_ratio", 5},
 	} {
 		t.Run(tc.model, func(t *testing.T) {
 			req := expansionVideoRequest(tc.model)
@@ -223,6 +224,41 @@ func TestVideoExpansionDocumentedWireRequests(t *testing.T) {
 			}
 			if tc.model == "MiniMax-H3-Max" && (body["audio"] != nil || body["mode"] != nil || body["watermark"] != nil) {
 				t.Fatal("undocumented or resolution-dependent parameters sent")
+			}
+		})
+	}
+}
+
+func TestHappyWanTextOnlyBoundaries(t *testing.T) {
+	req := expansionVideoRequest("happywan")
+	req.DurationSec, req.Resolution, req.AspectRatio = 45, "1080p", "21:9"
+	body, err := buildNextVisualBody(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := decodeNextVisualBody(t, body); got["audio"] != false || got["duration"] != float64(45) || got["aspect_ratio"] != "21:9" {
+		t.Fatalf("unexpected HappyWan output options: %#v", got)
+	}
+
+	for _, tc := range []struct {
+		name   string
+		change func(*domain.ProviderRequest)
+	}{
+		{"below minimum", func(r *domain.ProviderRequest) { r.DurationSec = 1 }},
+		{"above maximum", func(r *domain.ProviderRequest) { r.DurationSec = 46 }},
+		{"automatic duration", func(r *domain.ProviderRequest) { r.DurationSec = -1 }},
+		{"Prime resolution", func(r *domain.ProviderRequest) { r.Resolution = "4k" }},
+		{"blank prompt", func(r *domain.ProviderRequest) { r.Prompt = " " }},
+		{"audio", func(r *domain.ProviderRequest) { r.VideoAudio = true }},
+		{"frame", func(r *domain.ProviderRequest) {
+			r.VideoMedia = &domain.VideoMediaRequest{StartFrame: &domain.VideoFrame{URL: "https://cdn.example/input.png"}}
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			invalid := req
+			tc.change(&invalid)
+			if _, err := buildNextVisualBody(invalid); err == nil {
+				t.Fatal("unsupported HappyWan options accepted")
 			}
 		})
 	}

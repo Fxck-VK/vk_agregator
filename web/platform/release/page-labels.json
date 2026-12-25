@@ -3,6 +3,10 @@
     "title": "Платформа — рабочее пространство",
     "group": "Платформа"
   },
+  "/app/audio-download": {
+    "title": "Скачать MP3",
+    "group": "Платформа"
+  },
   "/app/chats": {
     "title": "Чаты",
     "group": "Платформа"
@@ -37,6 +41,10 @@
   },
   "/app/speech": {
     "title": "Речь и аудио",
+    "group": "Платформа"
+  },
+  "/app/presentations": {
+    "title": "Презентации",
     "group": "Платформа"
   },
   "/app/ui-states": {
@@ -81,6 +89,9 @@
     "title": "Вариант главной",
     "group": "Разработка",
     "note": "Варианты original, friend и third."
+  },
+  "/workflows/presentations": {
+    "title": "Мастерская презентаций"
   },
   "/login-v2": {
     "title": "Прежний адрес входа",

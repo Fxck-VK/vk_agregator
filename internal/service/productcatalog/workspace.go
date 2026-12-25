@@ -323,7 +323,7 @@ func videoExpansionOutputMetadata(id string, variant *WorkspaceVideoVariant) {
 	case "gemini_omni_flash_preview", "minimax_h3_max":
 		audio := true
 		variant.Audio = &audio
-	case "flux_3_video", "pixverse_v6", "vidu_q3_turbo", "wan_3_0_prime":
+	case "flux_3_video", "pixverse_v6", "vidu_q3_turbo", "wan_3_0_prime", "happywan":
 		audio := false
 		variant.Audio = &audio
 	}

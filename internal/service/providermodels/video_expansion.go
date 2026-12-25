@@ -12,7 +12,7 @@ const videoExpansionCheckedAt = "2026-09-30"
 // Only the generation pages selected by the user establish these API facts.
 // Native formats/limits that those pages do not specify remain unknown.
 func videoExpansionCandidates() []MediaCandidate {
-	out := []MediaCandidate{}
+	out := []MediaCandidate{happyWanCandidate()}
 	for _, s := range []struct {
 		id, name, native, page   string
 		min, max, images, videos int
@@ -72,6 +72,43 @@ func videoExpansionCandidates() []MediaCandidate {
 	return out
 }
 
+func happyWanCandidate() MediaCandidate {
+	video := VideoCapabilities{
+		Images: noInput(), Videos: noInput(), AllowedImageCounts: []int{0},
+		Duration: DurationCapability{
+			Mode: videoDurationSelected, MinSeconds: integer(2), MaxSeconds: integer(45),
+			AllowedSeconds: intSequence(2, 45),
+		},
+		Resolutions:  []string{"480p", "720p", "1080p"},
+		AspectRatios: []string{"16:9", "9:16", "1:1", "4:3", "3:4", "21:9"},
+		Audio:        VideoAudioCapability{Mode: videoAudioSilent},
+		StartFrame:   frameUnsupported, EndFrame: frameUnsupported,
+	}
+	api := video
+	api.AspectRatios = append(slices.Clone(video.AspectRatios), "adaptive")
+	api.Images = inputCapability(Supported, integer(50), "jpg", "jpeg", "png", "bmp", "webp", "heic", "heif", "tiff", "gif")
+	api.AllowedImageCounts = intSequence(0, 50)
+	api.Videos = inputCapability(Supported, integer(10), "mp4", "mov")
+	api.StartFrame, api.EndFrame = frameOptional, frameOptional
+	api.Audio = VideoAudioCapability{Mode: videoAudioOptional, Selectable: true}
+	return MediaCandidate{
+		PublicID: "happywan", Name: "HappyWan Standard", Kind: "video",
+		Provider: domain.ProviderAPIMart, ModelCode: "happywan",
+		Documentation: "https://docs.apimart.ai/en/api-reference/videos/happywan/generation",
+		CheckedAt:     "2026-12-25",
+		Capabilities: ModelCapabilities{
+			SchemaVersion: 1,
+			API: CapabilityProfile{Video: &api, Notes: []string{
+				"Для генерации по тексту нужен промпт до 20 000 символов. Результат в MP4.",
+				"Первый и последний кадры, смешанные референсы, редактирование и продление описаны APIMart как отдельные режимы.",
+			}},
+			Application: CapabilityProfile{Video: &video, Notes: []string{
+				"Ручная проверка на DEV поддерживает генерацию по тексту с выбранной длительностью и без звука.",
+			}},
+		},
+	}
+}
+
 func VideoCandidateRequiresImages(id string) bool { return id == "vidu_q3" || id == "vidu_q3_mix" }
 
 func IsVideoExpansion(id string) bool { _, ok := videoExpansionCandidateByID(id); return ok }
@@ -103,6 +140,8 @@ func VideoCandidateDefaults(id string) (string, int) {
 func videoExpansionFacts(c MediaCandidate) []MediaCandidateOperationFact {
 	ids := []string{"text_to_video", "frame_video"}
 	switch c.PublicID {
+	case "happywan":
+		ids = []string{"text_to_video"}
 	case "vidu_q3", "vidu_q3_mix":
 		ids = []string{"reference_image_to_video"}
 	case "pixverse_v6":
@@ -133,6 +172,9 @@ func videoExpansionDraftOperation(c MediaCandidate, fact MediaCandidateOperation
 	inputs := explicitUnsupportedInputs()
 	start, end := frameUnsupported, frameUnsupported
 	ratios := api.AspectRatios
+	if c.PublicID == "happywan" {
+		ratios = c.Capabilities.Application.Video.AspectRatios
+	}
 	durations := api.Duration.AllowedSeconds
 	if api.Duration.Mode == videoDurationAutomatic {
 		durations = intSequence(*api.Duration.MinSeconds, *api.Duration.MaxSeconds)
@@ -206,7 +248,17 @@ func videoExpansionDraftOperation(c MediaCandidate, fact MediaCandidateOperation
 			}
 		}
 	}
-	return modelcontract.Operation{ID: fact.ID, Kind: "video", Inputs: inputs, Video: &modelcontract.VideoOutput{Variants: variants, StartImage: start, EndImage: end}}
+	video := &modelcontract.VideoOutput{Variants: variants, StartImage: start, EndImage: end}
+	if c.PublicID == "happywan" {
+		resolution, duration := VideoCandidateDefaults(c.PublicID)
+		for i, variant := range variants {
+			if variant.Resolution == resolution && variant.DurationSec == duration && variant.AspectRatio == "16:9" && !variant.Audio {
+				video.DefaultVariant = i
+				break
+			}
+		}
+	}
+	return modelcontract.Operation{ID: fact.ID, Kind: "video", Inputs: inputs, Video: video}
 }
 
 // Catalog callers can show researched limits even when no safe quote exists.

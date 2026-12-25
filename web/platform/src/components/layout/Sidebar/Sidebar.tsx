@@ -5,6 +5,7 @@ import { BrandLogo } from "@/components/brand/BrandLogo/BrandLogo";
 
 import { useDictionary } from "@/i18n/LocaleProvider";
 import { useReleaseView } from "@/features/release/ReleaseViewProvider";
+import { presentationWorkspacePath } from "@/features/presentations/route";
 
 
 import Image from "next/image";
@@ -27,6 +28,7 @@ import { FileIcon } from "@/components/icons/FileIcon";
 import { GridIcon } from "@/components/icons/GridIcon";
 import { ImageIcon } from "@/components/icons/ImageIcon";
 import { MenuIcon } from "@/components/icons/MenuIcon";
+import { MonitorIcon } from "@/components/icons/MonitorIcon";
 import { MusicIcon } from "@/components/icons/MusicIcon";
 import { Button } from "@/components/ui/Button/Button";
 import { TooltipBubble } from "@/components/ui/Tooltip/Tooltip";
@@ -54,6 +56,7 @@ export const getWorkspaceNavigationItems = (t: Dictionary) => [
   { href: "/app/files", icon: "file", label: t.navigation.files, prefetch: true },
   { href: "/app/models", icon: "grid", label: t.navigation.models, prefetch: true },
   { href: "/app/music", icon: "music", label: t.navigation.audio, prefetch: true },
+  { href: presentationWorkspacePath, icon: "monitor", label: t.navigation.presentations, prefetch: true },
   { href: "/app/inspiration", icon: "image", label: t.navigation.inspiration, prefetch: true },
 ] as const;
 
@@ -65,6 +68,7 @@ const workspaceNavigationIcons = {
   grid: GridIcon,
   image: ImageIcon,
   music: MusicIcon,
+  monitor: MonitorIcon,
 } as const;
 
 type SidebarProps = {
@@ -77,7 +81,11 @@ type SidebarProps = {
 export function Sidebar({ account, conversations, isDesktopCollapsed = false, onDesktopToggle }: SidebarProps) {
   const t = useDictionary();
   const { allowsPath } = useReleaseView();
-  const navigationItems = getWorkspaceNavigationItems(t).filter(item => allowsPath(item.href));
+  const navigationItems = getWorkspaceNavigationItems(t)
+    .map(item => item.href === "/app/music" && !allowsPath(item.href)
+      ? { ...item, href: "/app/audio-download" }
+      : item)
+    .filter(item => allowsPath(item.href));
   const pathname = usePathname();
   const [isNarrowViewport, setIsNarrowViewport] = useState<boolean | null>(null);
   const [isOpen, setIsOpen] = useState(false);
@@ -447,7 +455,7 @@ export function Sidebar({ account, conversations, isDesktopCollapsed = false, on
                 return (
                   <li key={item.href}>
                     <Link
-                      aria-current={pathname === item.href || (item.href === "/app/music" && pathname === "/app/speech") ? "page" : undefined}
+                      aria-current={pathname === item.href || (item.href === "/app/music" && (pathname === "/app/speech" || pathname === "/app/audio-download")) ? "page" : undefined}
                       data-sidebar-tooltip={item.label}
                       href={item.href}
                       id={item.href === "/app/chats" ? "sidebar-new-chat" : undefined}

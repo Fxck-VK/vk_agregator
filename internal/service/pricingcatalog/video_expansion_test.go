@@ -18,6 +18,9 @@ func TestVideoExpansionRetailQuotes(t *testing.T) {
 		{"wan_3_0_prime", "1080p", 5, 1028575, 620},
 		{"wan_2_7", "1080p", 5, 548000, 330},
 		{"gemini_omni_flash_preview", "720p", 10, 880000, 530},
+		{"happywan", "480p", 2, 85714, 55},
+		{"happywan", "720p", 5, 428575, 260},
+		{"happywan", "1080p", 45, 7714305, 4630},
 	} {
 		q, err := MediaVideoCandidateQuote(tc.model, "", tc.resolution, tc.seconds)
 		if err != nil || q.Floor.Amount != tc.usdMicros || q.InternalCredits != tc.credits || !q.Valid() {

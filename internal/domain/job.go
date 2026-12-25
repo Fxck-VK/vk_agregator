@@ -55,6 +55,8 @@ const (
 	OperationAudioSTT OperationType = "audio_stt"
 	// OperationAudioMusic generates or transforms music through a typed action.
 	OperationAudioMusic OperationType = "audio_music"
+	// OperationAudioDownload extracts MP3 audio from a supported public media URL.
+	OperationAudioDownload OperationType = "audio_download"
 	// OperationImageUpscale increases the resolution of an image.
 	OperationImageUpscale OperationType = "image_upscale"
 )
@@ -71,6 +73,7 @@ func (o OperationType) Valid() bool {
 		OperationAudioTTS,
 		OperationAudioSTT,
 		OperationAudioMusic,
+		OperationAudioDownload,
 		OperationImageUpscale:
 		return true
 	default:
@@ -149,14 +152,14 @@ var jobTransitions = map[JobStatus][]JobStatus{
 	JobStatusRejected:            {JobStatusRefunded},
 	JobStatusAwaitingPayment:     {JobStatusCreditsReserved, JobStatusCancelled, JobStatusExpired},
 	JobStatusCreditsReserved:     {JobStatusQueued, JobStatusCancelled, JobStatusRefunded},
-	JobStatusQueued:              {JobStatusDispatchingProvider, JobStatusCancelled, JobStatusExpired},
+	JobStatusQueued:              {JobStatusDispatchingProvider, JobStatusPostprocessing, JobStatusCancelled, JobStatusExpired},
 	JobStatusDispatchingProvider: {JobStatusProviderSubmitted, JobStatusFailedRetryable, JobStatusFailedTerminal},
 	JobStatusProviderSubmitted:   {JobStatusProviderPending, JobStatusProviderProcessing, JobStatusProviderSucceeded, JobStatusProviderFailed},
 	JobStatusProviderPending:     {JobStatusProviderProcessing, JobStatusProviderSucceeded, JobStatusProviderFailed, JobStatusCancelled},
 	JobStatusProviderProcessing:  {JobStatusProviderSucceeded, JobStatusProviderFailed, JobStatusCancelled},
 	JobStatusProviderSucceeded:   {JobStatusPostprocessing, JobStatusResultReady, JobStatusFailedRetryable, JobStatusRejected},
 	JobStatusProviderFailed:      {JobStatusFailedRetryable, JobStatusFailedTerminal, JobStatusRefunded},
-	JobStatusPostprocessing:      {JobStatusResultReady, JobStatusFailedRetryable, JobStatusFailedTerminal},
+	JobStatusPostprocessing:      {JobStatusResultReady, JobStatusFailedRetryable, JobStatusFailedTerminal, JobStatusRejected},
 	JobStatusResultReady:         {JobStatusDelivering, JobStatusSucceeded, JobStatusFailedRetryable},
 	JobStatusDelivering:          {JobStatusSucceeded, JobStatusFailedRetryable, JobStatusFailedTerminal},
 	JobStatusSucceeded:           {},
@@ -315,6 +318,24 @@ type Job struct {
 	UpdatedAt time.Time `json:"updated_at"`
 	// ExpiresAt is the deadline after which the job is expired.
 	ExpiresAt *time.Time `json:"expires_at,omitempty"`
+}
+
+// IsWebPresentation identifies text jobs admitted by the Web presentation route.
+// The server constructs this namespace, including the authenticated account ID.
+func (j *Job) IsWebPresentation() bool {
+	return j.isWebPresentationJob(WebPresentationJobKeyPrefix)
+}
+
+// IsWebPresentationIntake identifies the separate conversational brief jobs.
+func (j *Job) IsWebPresentationIntake() bool {
+	return j.isWebPresentationJob(WebPresentationIntakeJobKeyPrefix)
+}
+
+func (j *Job) isWebPresentationJob(prefix func(uuid.UUID) string) bool {
+	return j != nil && j.AccountID != uuid.Nil && j.Source == "web" &&
+		j.ResultMode == ResultModeAccountHistory && j.ChannelContext != nil && j.ChannelContext.Channel == ChannelWeb &&
+		j.OperationType == OperationTextGenerate && j.Modality == ModalityText &&
+		validUUIDSuffix(j.IdempotencyKey, prefix(j.AccountID))
 }
 
 // PricingSnapshotCredits returns the immutable charge from a persisted pricing

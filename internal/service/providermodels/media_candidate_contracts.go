@@ -446,7 +446,11 @@ func mediaCandidateSources(candidate MediaCandidate, facts []MediaCandidateOpera
 		addURL("candidate_documentation", candidate.Documentation)
 	}
 	if IsVideoExpansion(candidate.PublicID) {
-		sources = append(sources, modelcontract.Source{ID: candidate.PublicID + "_pricing", URL: "https://api.apimart.ai/api/pricing/model?model=" + url.QueryEscape(candidate.ModelCode), CheckedAt: "2026-10-02"})
+		checkedAt := "2026-10-02"
+		if candidate.PublicID == "happywan" {
+			checkedAt = candidate.CheckedAt
+		}
+		sources = append(sources, modelcontract.Source{ID: candidate.PublicID + "_pricing", URL: "https://api.apimart.ai/api/pricing/model?model=" + url.QueryEscape(candidate.ModelCode), CheckedAt: checkedAt})
 	}
 	return sources
 }

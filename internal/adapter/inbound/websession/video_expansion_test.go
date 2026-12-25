@@ -38,6 +38,43 @@ func configureVideoExpansionTest(t *testing.T, h *Handler) {
 	h.cfg.VideoRoutes, h.deps.ImagePricing = runtime.VideoRoutes(), prices
 }
 
+func TestHappyWanWebQueuesOnlyPricedTextVideo(t *testing.T) {
+	h, conversations, sessions, jobs, _ := newWebConversationMessageTestHandler(t)
+	configureVideoExpansionTest(t, h)
+	owner := uuid.New()
+	conversation := seedWebMessageConversation(t, conversations, owner, domain.ConversationSourceWeb)
+	jobs.job = &domain.Job{ID: uuid.New(), Status: domain.JobStatusQueued}
+	send := func(seconds int, resolution, ratio string, refs []uuid.UUID) *httptest.ResponseRecorder {
+		payload, err := json.Marshal(map[string]any{
+			"prompt": "A paper boat on a pond", "model_id": "happywan",
+			"duration_sec": seconds, "resolution": resolution, "aspect_ratio": ratio,
+			"reference_artifact_ids": refs,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		rec := httptest.NewRecorder()
+		h.Routes().ServeHTTP(rec, safeWebConversationMessageRequest(t, sessions, owner, conversation.ID, uuid.New(), string(payload)))
+		return rec
+	}
+	if rec := send(46, "480p", "16:9", nil); rec.Code != 400 {
+		t.Fatalf("out-of-range duration status: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := send(2, "480p", "16:9", []uuid.UUID{uuid.New()}); rec.Code != 400 {
+		t.Fatalf("unsupported attachment status: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := send(2, "480p", "16:9", nil); rec.Code != 201 {
+		t.Fatalf("HappyWan text submission: %d %s", rec.Code, rec.Body.String())
+	}
+	if len(jobs.inputs) != 1 {
+		t.Fatalf("queued %d jobs, want 1", len(jobs.inputs))
+	}
+	quote := jobs.inputs[0].PricingSnapshot
+	if quote.Key.VideoRouteAlias != "happywan" || quote.Key.DurationSec != 2 || quote.Key.Resolution != "480p" || quote.InternalCredits != 55 {
+		t.Fatalf("unexpected HappyWan job quote: %+v", quote)
+	}
+}
+
 func TestViduWebReferencesAndGeminiAutomaticQuote(t *testing.T) {
 	h, conversations, sessions, jobs, _ := newWebConversationMessageTestHandler(t)
 	configureVideoExpansionTest(t, h)

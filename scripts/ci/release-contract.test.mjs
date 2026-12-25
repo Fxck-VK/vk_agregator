@@ -24,18 +24,18 @@ test('current source agrees across publication, verifier, Compose and DEV', () =
 });
 
 test('Go module and every Go image builder reject the vulnerable HTTP server toolchain', () => {
-  for (const version of ['1.26.10', '1.27.0', '1.27.3']) {
-    assert.throws(() => check({'go.mod': files.get('go.mod').replace(/^go \S+/m, `go ${version}`)}), /patched Go toolchain/i);
+  for (const version of ['1.26.10', '1.26.11', '1.27.0', '1.27.3', '1.27.4']) {
+    assert.throws(() => check({'go.mod': files.get('go.mod').replace(/^go \S+/m, `go ${version}`)}), /go\.mod must require a patched Go toolchain/i);
   }
   for (const path of dockerfiles.filter(path => path !== 'Dockerfile.platform')) {
     const source = files.get(path);
     assert.throws(() => check({[path]: source.replace(/golang:\d+\.\d+\.\d+-alpine@sha256:[a-f0-9]{64}/,
-      'golang:1.26.10-alpine@sha256:9ce231b28998b32e116927c61aa5c406183061d4f3f2d61b292c88e7f6bdf7ca')}), /patched Go toolchain/i);
+      'golang:1.26.11-alpine@sha256:ae52b5bc6ed045a9ed26ab03dc19327a802a9cc9aa8b27ed57f5c6b60579b0bb')}), /patched Go toolchain/i);
   }
 });
 
-test('the reviewed dependency baseline rejects x/net before its HTML denial-of-service fix', () => {
-  for (const version of ['0.61.0', '0.60.0']) {
+test('the reviewed dependency baseline rejects x/net before its HTTP/2 fixes', () => {
+  for (const version of ['0.63.0', '0.62.0', '0.61.0', '0.60.0']) {
     const downgraded = files.get('go.mod').replace(/golang\.org\/x\/net v\d+\.\d+\.\d+/, `golang.org/x/net v${version}`);
     assert.throws(() => check({'go.mod': downgraded}), /patched x\/net/i);
   }
@@ -72,6 +72,45 @@ test('every final runtime installs the branch-specific patched musl and utilitie
       assert(source.includes(floor), `${path} must install patched ${pkg}`);
       for (const replacement of ['', `'${pkg}>=1.2.5-r12'`]) {
         assert.throws(() => check({[path]: source.replace(floor, replacement)}), /patched musl/i);
+      }
+    }
+  }
+});
+
+test('all final runtimes require the patched BusyBox packages for their Alpine release', () => {
+  for (const path of dockerfiles) {
+    const source = files.get(path);
+    const revision = path === 'Dockerfile.platform' ? 35 : path === 'Dockerfile.backup' ? 34 : 24;
+    for (const pkg of ['busybox', 'busybox-binsh', 'ssl_client']) {
+      const floor = `'${pkg}>=1.37.0-r${revision}'`;
+      assert(source.includes(floor), `${path} must install patched ${pkg}`);
+      for (const replacement of ['', `'${pkg}>=1.37.0-r${revision - 1}'`]) {
+        assert.throws(() => check({[path]: source.replace(floor, replacement)}), /patched BusyBox/i);
+      }
+    }
+  }
+});
+
+test('the worker rejects stale or missing SQLite runtime libraries', () => {
+  const path = 'Dockerfile.worker';
+  const source = files.get(path);
+  const floor = "'sqlite-libs>=3.49.2-r2'";
+  assert(source.includes(floor));
+  for (const replacement of ['', "'sqlite-libs>=3.49.2-r1'"]) {
+    assert.throws(() => check({[path]: source.replace(floor, replacement)}), /patched SQLite/i);
+  }
+});
+
+test('Alpine 3.22 final runtimes reject stale or missing OpenSSL package floors', () => {
+  const affected = dockerfiles.filter(path => /^alpine:3\.22@/.test(files.get(path).split(/^FROM\s+/m).at(-1)));
+  assert.equal(affected.length, 5);
+  for (const path of affected) {
+    for (const pkg of ['libcrypto3', 'libssl3']) {
+      const source = files.get(path);
+      const floor = new RegExp(`'${pkg}>=[^']+'`);
+      assert.match(source, floor, 'mutation must target the installed package floor');
+      for (const replacement of ['', `'${pkg}>=3.5.9-r0'`, `'${pkg}>=3.5.9-r1'`]) {
+        assert.throws(() => check({[path]: source.replace(floor, replacement)}), /patched OpenSSL/i);
       }
     }
   }

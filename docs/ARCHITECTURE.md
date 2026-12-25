@@ -21,6 +21,14 @@ real-money credentials. NPD manual receipt mode omits the provider fiscal receip
 body while keeping verified buyer contact, identity, idempotency and ledger
 checks. Operator NPD receipt issuance remains external/manual. No schema change.
 # Current implementation addendum: app surfaces and backend core
+
+The DEV presentation studio submits one account-owned web text Job per deck through
+the presentation quote and generate routes. The worker saves the moderated answer
+for that job before finalization. A retry after an interrupted history write uses
+the durable provider result. The owner-only presentation read matches the original
+job and exposes its status and saved answer. The studio can reopen a run by URL,
+edit the assembled slides and export an editable PowerPoint in the browser.
+Importing an outline into the studio does not create a job.
 T01 uses the refined landing-variants/third renderer as the canonical homepage.
 The original public-home stays isolated in its guarded comparison route; the incoming homepage from ba2001cd
 uses isolated feature styles and frozen Russian data. Server-only comparison
@@ -3352,6 +3360,31 @@ not an inferred APIMart audio tariff. Unknown provider cost is explicit in
 CostEstimate; it is not a free routing quote and cannot bypass video spend caps.
 GPT-4o Mini TTS stays disabled; static/production admission stays unchanged.
 See runbooks/MODEL_CATALOG.md for application limits and remaining rollout gates.
+
+## MP3 downloads from links
+
+The website workspace submits account-owned `audio_download` jobs to
+`POST /web/v1/audio-download-jobs`. The web session checks Origin, CSRF,
+idempotency and the account rate limit. Jobs reserve and capture zero stars.
+Only links to supported YouTube videos and SoundCloud tracks are accepted.
+
+A dedicated Redis stream and worker use yt-dlp, Node.js and ffmpeg to convert
+one source per job, with a source duration of at most 20 minutes and an output
+of at most 20 MiB. Production requires the OpenAI artifact scanner; the
+worker stores the MP3 privately, records the moderation verdict and finalizes
+the job through the account-history outbox. The website polls
+`GET /web/v1/audio-download-jobs/{id}` and downloads through
+`GET /web/v1/audio-download-artifacts/{id}`. Both reads require the owning
+session; download also requires a successful job and an approved MP3 artifact.
+
+The downloader returns bounded source title/artist metadata with the MP3.
+The worker checkpoints a normalized `download_filename` in job parameters
+before artifact storage, so recovery retains the display name. The owned
+download endpoint uses that filename in Content-Disposition. SoundCloud
+names contain the track title and artist (uploader when artist is missing);
+YouTube names contain the video title. Both end in ` epifera.com.mp3`.
+Legacy jobs without source metadata use `audio epifera.com.mp3`.
+
 ## Platform localization ownership (2026-09-16)
 
 `web/platform/src/i18n` owns UI dictionaries, formatting and locale resolution. All UI URLs use `/ru` or `/en`; `src/proxy.ts` validates the prefix, overwrites the page-locale request header and rewrites to the shared internal App Router tree. Server dictionaries use this header; the root client boundary follows URL/history. Shared Link/router adapters own localized navigation. The stable route tree preserves draft, model and File/blob state during locale switches. The `neirohub-locale` cookie remembers preference only for legacy unprefixed redirects; it never overrides a localized URL and is not account identity or authorization. There is no mutable process-global language.

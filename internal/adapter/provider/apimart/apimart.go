@@ -113,6 +113,7 @@ func (p *Provider) Capabilities(ctx context.Context) ([]domain.Capability, error
 		{Operation: domain.OperationVideoGenerate, Modality: domain.ModalityVideo, ModelCode: ModelKlingVideoO1, SupportsPolling: true, MaxDurationSec: 10},
 		{Operation: domain.OperationVideoGenerate, Modality: domain.ModalityVideo, ModelCode: ModelMiniMaxH3Max, SupportsPolling: true, MaxDurationSec: 15},
 		{Operation: domain.OperationVideoGenerate, Modality: domain.ModalityVideo, ModelCode: ModelWan30Prime, SupportsPolling: true, MaxDurationSec: 30},
+		{Operation: domain.OperationVideoGenerate, Modality: domain.ModalityVideo, ModelCode: ModelHappyWan, SupportsPolling: true, MaxDurationSec: 45},
 		{Operation: domain.OperationVideoGenerate, Modality: domain.ModalityVideo, ModelCode: ModelWan27, SupportsPolling: true, MaxDurationSec: 15},
 		{Operation: domain.OperationVideoGenerate, Modality: domain.ModalityVideo, ModelCode: ModelGeminiOmniPreview, SupportsPolling: true, MaxDurationSec: 10},
 		{Operation: domain.OperationImageGenerate, Modality: domain.ModalityImage, ModelCode: ModelSeedream50Flash, SupportsPolling: true},

@@ -26,11 +26,11 @@ export function validateReleaseContract(read, dockerfiles) {
   const goVersion = read('go.mod').match(/^go (\d+\.\d+\.\d+)\s*$/m)?.[1];
   const versionParts = goVersion?.split('.').map(Number);
   const [major, minor, patch] = versionParts ?? [];
-  assert(major > 1 || major === 1 && (minor > 27 || minor === 27 && patch >= 4 || minor === 26 && patch >= 11),
-    'go.mod must require a patched Go toolchain (1.26.11 or 1.27.4 minimum for GO-2026-6859)');
+  assert(major > 1 || major === 1 && (minor > 27 || minor === 27 && patch >= 5 || minor === 26 && patch >= 12),
+    'go.mod must require a patched Go toolchain (1.26.12 or 1.27.5 minimum for GO-2026-7052)');
   const netVersion = read('go.mod').match(/^\s*golang\.org\/x\/net v(\d+)\.(\d+)\.\d+(?:\s|$)/m);
-  assert(netVersion && (Number(netVersion[1]) > 0 || Number(netVersion[2]) >= 62),
-    'go.mod must pin patched x/net v0.62.0 or newer for CVE-2026-78661');
+  assert(netVersion && (Number(netVersion[1]) > 0 || Number(netVersion[2]) >= 64),
+    'go.mod must pin patched x/net v0.64.0 or newer for GO-2026-7052');
   const compressVersion = read('go.mod').match(/^\s*github\.com\/klauspost\/compress v(\d+)\.(\d+)\.(\d+)(?:\s|$)/m);
   assert(compressVersion && (Number(compressVersion[1]) > 1 || Number(compressVersion[1]) === 1
     && (Number(compressVersion[2]) > 20 || Number(compressVersion[2]) === 20 && Number(compressVersion[3]) >= 2)),
@@ -47,13 +47,28 @@ export function validateReleaseContract(read, dockerfiles) {
   }
   for (const path of dockerfiles) {
     const runtimeStage = read(path).split(/^FROM\s+/m).at(-1);
+    const busyboxRevision = path === 'Dockerfile.platform' ? 35 : path === 'Dockerfile.backup' ? 34 : 24;
+    for (const pkg of ['busybox', 'busybox-binsh', 'ssl_client']) {
+      const constraint = `'${pkg}>=1\\.37\\.0-r${busyboxRevision}'`;
+      assert.match(runtimeStage, new RegExp(`^RUN apk add --no-cache [^\\r\\n]*${constraint}`, 'm'),
+        `${path} must install patched BusyBox packages for CVE-2026-124747 and CVE-2026-38754`);
+    }
     const fixed = path === 'Dockerfile.platform' ? '1.2.6-r3' : path === 'Dockerfile.backup' ? '1.2.5-r24' : '1.2.5-r13';
     for (const pkg of ['musl', 'musl-utils']) {
       const constraint = `'${pkg}>=${fixed.replaceAll('.', '\\.')}'`;
       assert.match(runtimeStage, new RegExp(`^RUN apk add --no-cache [^\\r\\n]*${constraint}`, 'm'),
         `${path} must install patched musl and utilities for CVE-2026-107891`);
     }
+    if (/^alpine:3\.22@/.test(runtimeStage)) {
+      for (const pkg of ['libcrypto3', 'libssl3']) {
+        assert.match(runtimeStage, new RegExp(`^RUN apk add --no-cache [^\\r\\n]*'${pkg}>=3\\.5\\.9-r2'`, 'm'),
+          `${path} must install patched OpenSSL for CVE-2026-124709 and CVE-2026-107493`);
+      }
+    }
   }
+  const workerRuntime = read('Dockerfile.worker').split(/^FROM\s+/m).at(-1);
+  assert.match(workerRuntime, /^RUN apk add --no-cache [^\r\n]*'sqlite-libs>=3\.49\.2-r2'/m,
+    'Dockerfile.worker must install patched SQLite runtime libraries (3.49.2-r2 minimum)');
   const backupRuntime = read('Dockerfile.backup').split(/^FROM\s+/m).at(-1);
   for (const pkg of ['postgresql18-client', 'libpq']) {
     const constraint = `'${pkg}>=18\\.7-r0'`;

@@ -631,3 +631,23 @@ CSRF, invalid input, immutable quotes and recovery without a second paid submit
 or charge. Remaining admission work is separately authorized live-output/input
 and actual billing verification; `live-output` stays `not_run`. No paid calls
 or deployment were performed for this change.
+## HappyWan Standard через APIMart
+
+Контракт и тарифы проверены 2026-12-25. Для генерации по тексту идентификатор
+провайдера `happywan`, отправка через `POST /v1/videos/generations`, результат
+через `GET /v1/tasks/{id}`.
+[API APIMart](https://docs.apimart.ai/en/api-reference/videos/happywan/generation)
+
+Маршрут ручной проверки на DEV принимает промпт до 20 000 символов, длительность
+от 2 до 45 целых секунд, разрешение 480p, 720p или 1080p и фиксированное
+соотношение сторон. Запрос отправляется с `audio: false`. Стоимость берётся
+из тарифа генерации без входного видео. Минимальный запуск на 2 секунды в 480p
+стоит 55 звёзд по политике Epifera и до $0,10 по публичной цене провайдера.
+[Тарифы APIMart](https://apimart.ai/model/happywan)
+
+После пополнения баланса 2026-12-25 один запрос через адаптер Epifera
+на ключе DEV завершился успешно. APIMart вернул MP4 (H.264, 854 × 480,
+24 кадра/с, 2,042 секунды, без звуковой дорожки). Файл декодирован целиком.
+Списание по ключу совпало со стоимостью задачи ($0,085714) и уложилось
+в согласованный лимит $0,10. Остальные параметры и запуск через сайт DEV
+живым тестом в этом прогоне не проверялись.

@@ -150,6 +150,10 @@ func pendingVideoExpansionOperation(c providermodels.MediaCandidate) WorkspaceOp
 	api := c.Capabilities.API.Video
 	resolution, seconds := providermodels.VideoCandidateDefaults(c.PublicID)
 	video := WorkspaceVideo{AllowedResolutions: append([]string(nil), api.Resolutions...), AllowedAspectRatios: append([]string(nil), api.AspectRatios...), AllowedDurationsSec: providermodels.VideoCandidateDurations(c), DefaultResolution: resolution, DefaultDurationSec: seconds, DefaultAspectRatio: "16:9", StartImage: "unsupported", EndImage: "unsupported", PriceByOption: map[string]int64{}, Variants: []WorkspaceVideoVariant{}}
+	if c.PublicID == "happywan" {
+		video.AllowedAspectRatios = append([]string(nil), c.Capabilities.Application.Video.AspectRatios...)
+		video.MinPromptChars, video.MaxPromptChars = providermodels.MediaPromptLimits(c.PublicID)
+	}
 	video.AutomaticDuration = api.Duration.Mode == "automatic"
 	for _, res := range video.AllowedResolutions {
 		for _, duration := range video.AllowedDurationsSec {

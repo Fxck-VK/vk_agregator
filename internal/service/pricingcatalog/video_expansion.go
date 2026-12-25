@@ -36,6 +36,10 @@ func videoExpansionQuote(model, mode, resolution string, seconds int) (PricingSn
 	case "wan_3_0_prime":
 		minSeconds, maxSeconds = 2, 30
 		rates = map[string]int64{"480p": 51429, "720p": 102857, "1080p": 205715}
+	case "happywan":
+		// Official APIMart Gold output rates checked 2026-12-25.
+		minSeconds, maxSeconds = 2, 45
+		rates = map[string]int64{"480p": 42857, "720p": 85715, "1080p": 171429}
 	case "wan_2_7":
 		minSeconds, maxSeconds = 2, 15
 		// The base paid_price is 720p; the explicit 1080P tier overrides it.

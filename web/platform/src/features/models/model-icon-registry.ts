@@ -124,6 +124,7 @@ export const modelIconRegistry: Readonly<Record<string, string>> = Object.freeze
   wan_3_0: assetPaths.images.models.alibaba,
   wan_3_0_prime: assetPaths.images.models.alibaba,
   wan_2_7: assetPaths.images.models.alibaba,
+  happywan: assetPaths.images.models.alibaba,
   z_image_turbo: assetPaths.images.models.alibaba,
 
   pixverse_v6: assetPaths.images.models.pixverse,

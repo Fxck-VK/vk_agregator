@@ -149,6 +149,18 @@ The user runs paid smoke manually. Deploy and infrastructure checks submit no
 generations. Setting the flag false hides new selections and blocks candidate
 execution; drain or resolve active smoke jobs before switching it off.
 
+## MP3 downloads from links
+
+Rebuild the worker image when bringing this feature into DEV. The image
+includes yt-dlp, Node.js and ffmpeg, and the worker consumes
+`stream:jobs:audio_download`. Production requires `ARTIFACT_SCANNER=openai`
+and the existing OpenAI credentials for audio scanning.
+
+For a manual smoke test, sign in to the website, open `/ru/app/audio-download`
+and submit one short, authorized public source from YouTube and SoundCloud.
+Verify that each finished job downloads a playable MP3, the account's star
+balance stays the same, and a separate account cannot read the job or file.
+
 ## Platform language URLs
 
 The platform serves existing UI pages under `/ru` and `/en`. Legacy page URLs
@@ -527,15 +539,16 @@ pwsh -NoProfile -File scripts/ci/dev-deploy-preflight.ps1
 ```
 
 Use a patched Go toolchain. For the current release baseline, set
-`$env:GOTOOLCHAIN = 'go1.26.11'` in this shell when a newer but unpatched Go
+`$env:GOTOOLCHAIN = 'go1.26.12'` in this shell when a newer but unpatched Go
 installation would otherwise take precedence over `go.mod`.
-The November 12 security baseline uses Go 1.26.11 and `golang.org/x/net` v0.62.0.
-This fixes [GO-2026-6859](https://pkg.go.dev/vuln/GO-2026-6859), found by the
-mandatory preflight before source tests. All Go build images use the same pinned
-Go release and immutable digest; the release contract rejects compiler downgrades
+The December baseline uses Go 1.26.12 and `golang.org/x/net` v0.64.0 for
+[GO-2026-7052](https://pkg.go.dev/vuln/GO-2026-7052) and
+[GO-2026-7051](https://pkg.go.dev/vuln/GO-2026-7051).
+All Go build images use the same pinned Go release and immutable digest.
+The release contract rejects compiler downgrades
 and mismatched builders. The native Linux guard mounts `go.mod` read-only too.
-The x/net update fixes CVE-2026-78661 in HTML parsing; its required x/crypto,
-x/sync, x/sys and x/text updates are retained with verified `go.sum` entries.
+The x/net update also requires x/crypto, x/sync, x/sys and x/text updates
+with verified `go.sum` entries.
 Trivy scans all resolved dependencies, including paths not reached by govulncheck.
 See the [Go release history](https://go.dev/doc/devel/release#go1.26.11).
 
@@ -545,11 +558,37 @@ Its crafted zstd frame can panic the decoder. A successful symbol-reachability
 scan does not waive dependency/image scanning. The shared release contract
 rejects vulnerable module versions and retains every existing security gate.
 
+Both web builds pin the checked-in Picomatch backport for
+[GHSA-fc5q-39xc-vjpf](https://github.com/advisories/GHSA-fc5q-39xc-vjpf).
+It rejects unbounded repeated extglobs at the parser boundary. The local
+archive is a development dependency with an integrity hash in each lockfile.
+See [the backport notes](../../web/vendor/picomatch/EPIFERA-BACKPORT.md) for the
+source baseline, archive verification and compatibility checks. Next.js
+and its ESLint configuration use 16.4.6, which includes the
+[November security fixes](https://github.com/vercel/next.js/releases/tag/v16.4.5).
+
 All seven runtime Dockerfiles explicitly install `zlib>=1.3.2-r1` for
 [CVE-2026-85091](https://security.alpinelinux.org/vuln/CVE-2026-85091).
 The early infrastructure policy checks that the final stage's `apk add`
 instruction retains this floor. Existing pinned base digests, OpenSSL floors,
 immutable image vulnerability scans, signatures and provenance remain required.
+
+The five Alpine 3.22 runtime images install `libcrypto3` and `libssl3` at
+`3.5.9-r2` or newer. The immutable image scan exposed a cached APK layer with
+`3.5.9-r0`. The release contract rejects missing or downgraded floors for both
+packages in the Alpine 3.22 runtime stage.
+[Alpine 3.22 security database](https://secdb.alpinelinux.org/v3.22/main.json)
+
+All seven runtime images explicitly install patched `busybox`, `busybox-binsh`
+and `ssl_client` for CVE-2026-124747 and CVE-2026-38754. The minimum versions are
+1.37.0-r24 on [Alpine 3.22](https://secdb.alpinelinux.org/v3.22/main.json),
+1.37.0-r34 on [3.23](https://secdb.alpinelinux.org/v3.23/main.json) and
+1.37.0-r35 on [3.24](https://secdb.alpinelinux.org/v3.24/main.json).
+Keep these constraints in the final stage when updating the pinned base images.
+
+The worker requires `sqlite-libs>=3.49.2-r2` for the December SQLite advisories,
+including CVE-2026-11822. The release contract checks the final runtime stage.
+[Alpine 3.22 security database](https://secdb.alpinelinux.org/v3.22/main.json)
 
 Runtime images also explicitly install patched musl and musl-utils for
 CVE-2026-107891: Alpine 3.22 requires `1.2.5-r13`, backup's Alpine 3.23 requires

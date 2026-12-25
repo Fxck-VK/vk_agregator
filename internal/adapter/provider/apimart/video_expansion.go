@@ -47,6 +47,7 @@ const (
 	ModelWan30Prime        = "wan3.0-video-prime"
 	ModelWan27             = "wan2.7"
 	ModelGeminiOmniPreview = "gemini-omni-flash-preview"
+	ModelHappyWan          = "happywan"
 )
 
 type expansionVideoSpec struct {
@@ -125,6 +126,11 @@ func videoExpansionSpec(model string) (expansionVideoSpec, bool) {
 		s.max = 10
 		s.resolutions = []string{"720p"}
 		s.ratios = []string{"16:9", "9:16"}
+	case ModelHappyWan:
+		s.id = "happywan"
+		s.min, s.max = 2, 45
+		s.resolutions = []string{"480p", "720p", "1080p"}
+		s.ratios = append(s.ratios, "21:9")
 	default:
 		return expansionVideoSpec{}, false
 	}
@@ -163,6 +169,9 @@ func buildVideoExpansionBody(req domain.ProviderRequest) ([]byte, error) {
 	}
 	if req.VideoAudio && !s.audio {
 		return nil, nextVisualInvalid("audio switch is not supported by this video API")
+	}
+	if req.ModelCode == ModelHappyWan && (req.VideoMedia != nil || len(req.InputURLs) > 0) {
+		return nil, nextVisualInvalid("HappyWan accepts text only")
 	}
 	duration, resolution := videoExpansionOptions(req, s)
 	if duration < s.min || duration > s.max || (req.ModelCode == ModelKlingVideoO1 && duration != 5 && duration != 10) || (req.ModelCode == ModelGeminiOmniPreview && duration != 10) {
@@ -272,6 +281,10 @@ func buildVideoExpansionBody(req domain.ProviderRequest) ([]byte, error) {
 		}
 	case ModelGeminiOmniPreview:
 		body["aspect_ratio"] = ratio
+	case ModelHappyWan:
+		body["resolution"] = strings.ToUpper(resolution)
+		body["aspect_ratio"] = ratio
+		body["audio"] = false
 	}
 	if req.NegativePrompt != "" {
 		limit := 0

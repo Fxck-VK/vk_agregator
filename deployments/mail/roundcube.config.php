@@ -1,8 +1,12 @@
 <?php
 $brand = json_decode(file_get_contents(__DIR__ . '/brand.json'), true, 512, JSON_THROW_ON_ERROR);
-$config['product_name'] = $brand['name'] . ' — почта поддержки';
+$config['product_name'] = $brand['name'] . ' — почта';
 $config['skin_logo'] = 'skins/epifera/images/brand.svg?v=__EPIFERA_UI_REVISION__';
 $config['dont_override'] = ['skin'];
+$config['plugins'][] = 'epifera_notebook';
+$config['plugins'][] = 'epifera_attachments';
+$config['max_message_size'] = '140M';
+$config['temp_dir_ttl'] = '6h';
 $config['support_url'] = 'https://epifera.com/';
 $config['use_https'] = true;
 $config['session_lifetime'] = 30;

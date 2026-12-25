@@ -7,9 +7,8 @@ import (
 	"vk-ai-aggregator/internal/domain"
 )
 
-// MediaPromptLimits describes the request bounds of the attached provider,
-// checked against PoYo's Seedream 4.5, Runway Gen-4.5 and Seedance Fast schemas
-// on 2026-10-03. Zero means no additional model-specific product bound.
+// MediaPromptLimits describes the documented request bounds of the attached
+// provider. Zero means no additional model-specific product bound.
 func MediaPromptLimits(id string) (minimum, maximum int) {
 	switch id {
 	case PublicImageSeedream45:
@@ -18,6 +17,8 @@ func MediaPromptLimits(id string) (minimum, maximum int) {
 		return 1, 1800
 	case string(domain.VideoRouteSeedance20Fast):
 		return 3, 2000
+	case "happywan":
+		return 1, 20000
 	default:
 		return 0, 0
 	}

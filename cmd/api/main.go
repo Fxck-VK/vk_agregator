@@ -452,6 +452,8 @@ func main() {
 		ImageJobIdempotency:    core.Jobs,
 		ImageJobPrepareLimiter: webImagePrepareLimiter,
 		ImageJobHistory:        core.Jobs,
+		PresentationHistory:    postgres.NewPresentationHistoryRepository(pool),
+		PresentationChatTurns:  postgres.NewJobRepository(pool),
 		ImageJobExpiry:         webImagePreparedExpiry,
 		ImageResults:           webResults,
 		ImageArtifacts:         core.Artifacts,
@@ -725,7 +727,7 @@ func isMediaCapacityOperation(op domain.OperationType, modality domain.Modality)
 	}
 	switch op {
 	case domain.OperationImageGenerate, domain.OperationImageEdit, domain.OperationImageUpscale,
-		domain.OperationVideoGenerate, domain.OperationVideoImageToVideo, domain.OperationVideoExtend:
+		domain.OperationVideoGenerate, domain.OperationVideoImageToVideo, domain.OperationVideoExtend, domain.OperationAudioDownload:
 		return true
 	default:
 		return false

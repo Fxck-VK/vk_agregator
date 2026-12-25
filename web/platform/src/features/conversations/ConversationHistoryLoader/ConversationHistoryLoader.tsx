@@ -9,6 +9,9 @@ import { z } from "zod";
 
 import { ConversationHistory } from "@/features/conversations/ConversationHistory/ConversationHistory";
 import { useRevalidateWorkspaceConversationList } from "@/features/conversations/WorkspaceConversationList/WorkspaceConversationList";
+import { PresentationChat } from "@/features/presentations/PresentationChat";
+import { presentationWorkspacePath } from "@/features/presentations/route";
+import { useReleaseView } from "@/features/release/ReleaseViewProvider";
 import {
   conversationHistoryPageLimit,
   type ConversationHistoryData,
@@ -32,15 +35,18 @@ type LoaderState = {
 export function ConversationHistoryLoader({
   conversationId,
   initialRefresh = false,
+  presentationJobId,
 }: {
   conversationId: string;
   initialRefresh?: boolean;
+  presentationJobId?: string;
 }): ReactNode {
   return (
     <ConversationHistoryLoaderContent
       key={conversationId}
       conversationId={conversationId}
       initialRefresh={initialRefresh}
+      presentationJobId={presentationJobId}
     />
   );
 }
@@ -48,11 +54,14 @@ export function ConversationHistoryLoader({
 function ConversationHistoryLoaderContent({
   conversationId,
   initialRefresh,
+  presentationJobId,
 }: {
   conversationId: string;
   initialRefresh: boolean;
+  presentationJobId?: string;
 }): ReactNode {
   const t = useDictionary();
+  const release = useReleaseView();
   useRevalidateWorkspaceConversationList();
   const cache = useWorkspaceDataCache();
   const [initialHistory] = useState<ConversationHistoryData>(
@@ -130,6 +139,7 @@ function ConversationHistoryLoaderContent({
 
         const history: ConversationHistoryData = {
           kind: "ready",
+          ...(page.kind ? { conversationKind: page.kind } : {}),
           conversationId: parsedConversationID.data,
           messages: page.items,
           hasMoreBefore: page.has_more_before,
@@ -166,6 +176,12 @@ function ConversationHistoryLoaderContent({
     setRequestRevision((current) => current + 1);
   };
 
+  if (state.history.kind === "ready" && state.history.conversationKind === "presentation") {
+    return release.allowsPath(presentationWorkspacePath)
+      ? <PresentationChat key={conversationId} conversationId={conversationId} initialMessages={state.history.messages} />
+      : <ConversationHistory conversationId={conversationId} history={{ kind: "not_found" }} />;
+  }
+
   return (
     <>
       <SessionProgressBar
@@ -178,6 +194,7 @@ function ConversationHistoryLoaderContent({
         conversationId={conversationId}
         history={state.history}
         initialRefresh={initialRefresh}
+        presentationJobId={presentationJobId}
         onRetry={retryHistoryLoad}
       />
     </>

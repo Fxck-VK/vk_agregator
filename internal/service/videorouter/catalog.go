@@ -428,8 +428,12 @@ func (c *Catalog) hasProviderNativeSelection(params requestParams, strict bool) 
 	if _, ok := c.modelIDs[normalize(params.ModelCode)]; ok {
 		return true
 	}
-	if _, ok := c.modelIDs[normalize(params.ModelID)]; ok {
-		return true
+	modelID := normalize(params.ModelID)
+	if providerRoute, ok := c.modelIDs[modelID]; ok {
+		// A public alias can have the same spelling as its provider model ID.
+		// Require an explicit selection of that same route before accepting it.
+		publicRoute := domain.VideoRouteAlias(strings.TrimSpace(params.routeAlias()))
+		return !strict || providerRoute != publicRoute || modelID != string(publicRoute)
 	}
 	return false
 }
