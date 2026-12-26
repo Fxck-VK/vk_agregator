@@ -144,7 +144,7 @@
   opacity: .82;
 }
 
-.sheet h3 {
+.sheet .slideHeading {
   margin: 0;
   color: inherit;
   font-family: inherit;
@@ -153,7 +153,7 @@
   letter-spacing: -.037em;
 }
 
-.sheet[data-photo="true"] h3 { font-size: clamp(12px, 5cqi, 42px); }
+.sheet[data-photo="true"] .slideHeading { font-size: clamp(12px, 5cqi, 42px); }
 
 .sheet ul {
   margin: .85em 0 0;
@@ -164,7 +164,7 @@
 
 .sheet li:only-child { margin-left: -1.1em; list-style: none; }
 .sheet li + li { margin-top: .34em; }
-.sheet[data-dense="true"] h3 { font-size: clamp(10px, 3.8cqi, 32px); }
+.sheet[data-dense="true"] .slideHeading { font-size: clamp(10px, 3.8cqi, 32px); }
 .sheet[data-dense="true"] ul { font-size: clamp(7px, 2.05cqi, 18px); line-height: 1.22; }
 
 .pager {
@@ -313,8 +313,8 @@
     print-color-adjust: exact;
   }
   .printDeck .sheet:last-child { break-after: auto; }
-  .printDeck .sheet h3 { font-size: 30pt; }
+  .printDeck .sheet .slideHeading { font-size: 30pt; }
   .printDeck .sheet ul { font-size: 18pt; }
-  .printDeck .sheet[data-dense="true"] h3 { font-size: 21pt; }
+  .printDeck .sheet[data-dense="true"] .slideHeading { font-size: 21pt; }
   .printDeck .sheet[data-dense="true"] ul { font-size: 12pt; }
 }

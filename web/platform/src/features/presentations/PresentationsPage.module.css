@@ -140,6 +140,9 @@
 .selectTrigger svg { flex: none; }
 .selectOptions { display: grid; gap: 4px; padding: 4px; }
 .selectOptions button { min-block-size: 42px; text-align: start; }
+
+.composerChip svg { flex: none; inline-size: 1rem; block-size: 1rem; }
+.composerChip[aria-expanded="true"] svg { rotate: 180deg; }
 .price { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 12px; padding: 12px 0; border-block: 1px solid var(--landing-line-light); font-size: 14px; }
 .price small { grid-column: 1 / -1; color: var(--landing-muted-light); }
 

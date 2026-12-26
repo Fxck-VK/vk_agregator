@@ -17,7 +17,6 @@ import { Button } from "@/components/ui/Button/Button";
 import { MasonryGrid } from "@/components/ui/MasonryGrid/MasonryGrid";
 import { ModalBackdrop } from "@/components/ui/ModalBackdrop/ModalBackdrop";
 import { ModalCloseButton } from "@/components/ui/ModalCloseButton/ModalCloseButton";
-import { ModeSwitchPanel } from "@/components/ui/ModeSwitchPanel/ModeSwitchPanel";
 import { ScrollArea } from "@/components/ui/ScrollArea/ScrollArea";
 import { FileCard, type FileResultState } from "@/features/files/FileCard/FileCard";
 import {
@@ -30,20 +29,17 @@ import type { ImageJob, ImageJobResult } from "@/lib/web-api/contracts";
 
 import styles from "./ChatFilePicker.module.css";
 
-export type ChatFileSource = "all" | "generated" | "uploaded";
-
 export type ChatMediaAttachment = {
   file?: File;
   id: string;
   mimeType: string;
   name: string;
   previewUrl?: string;
-  source: Exclude<ChatFileSource, "all">;
+  source: "generated" | "uploaded";
 };
 
 type ChatFilePickerProps = {
   accept: string;
-  initialSource: Exclude<ChatFileSource, "all">;
   onClose: () => void;
   onSelect: (attachment: ChatMediaAttachment) => void;
 };
@@ -59,10 +55,9 @@ export function attachmentFromFile(file: File): ChatMediaAttachment {
   };
 }
 
-export function ChatFilePicker({ accept, initialSource, onClose, onSelect }: Readonly<ChatFilePickerProps>) {
+export function ChatFilePicker({ accept, onClose, onSelect }: Readonly<ChatFilePickerProps>) {
   const t = useDictionary();
   const cache = useOptionalWorkspaceDataCache();
-  const [source, setSource] = useState<ChatFileSource>(initialSource);
   const [jobs, setJobs] = useState<ImageJob[]>(() => cache?.getImageFilesFirstPage()?.items ?? []);
   const [resultsByJobID, setResultsByJobID] = useState<Record<string, ImageJobResult>>(() => cache?.getImageResults() ?? {});
   const [resultStatesByJobID, setResultStatesByJobID] = useState<Record<string, FileResultState>>({});
@@ -73,7 +68,6 @@ export function ChatFilePicker({ accept, initialSource, onClose, onSelect }: Rea
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const previewQueueRef = useRef<ReturnType<typeof createImageFilePreviewQueue> | null>(null);
   const titleID = useId();
-  const panelID = useId();
 
   const requestClose = () => {
     onClose();
@@ -88,10 +82,6 @@ export function ChatFilePicker({ accept, initialSource, onClose, onSelect }: Rea
   }, []);
 
   useEffect(() => {
-    if (source === "uploaded") {
-      return;
-    }
-
     let active = true;
     void fetchImageFilesPage()
       .then((page) => {
@@ -114,7 +104,7 @@ export function ChatFilePicker({ accept, initialSource, onClose, onSelect }: Rea
     return () => {
       active = false;
     };
-  }, [cache, source, attempt]);
+  }, [cache, attempt]);
 
   const createPreviewQueue = useCallback(() => createImageFilePreviewQueue({
       fetchResult: fetchImageFileResult,
@@ -155,16 +145,7 @@ export function ChatFilePicker({ accept, initialSource, onClose, onSelect }: Rea
     }
     event.target.value = "";
   };
-  const selectSource = (nextSource: ChatFileSource) => {
-    if (nextSource !== "uploaded") {
-      setIsLoading(jobs.length === 0);
-      setLoadFailed(false);
-    }
-    setSource(nextSource);
-  };
-
   const generatedJobs = jobs.filter((job) => job.status === "succeeded");
-  const showGenerated = source === "all" || source === "generated";
   const content = (
     <ModalBackdrop onClose={requestClose}>
       {(requestAnimatedClose) => <section
@@ -198,35 +179,13 @@ export function ChatFilePicker({ accept, initialSource, onClose, onSelect }: Rea
           />
         </header>
 
-        <div className={styles.tabs}>
-          <ModeSwitchPanel
-            activeID={source}
-            ariaLabel={t.conversations.mediaLibraryTabs}
-            items={([
-              ["all", t.conversations.mediaLibraryAll],
-              ["generated", t.conversations.mediaLibraryGenerated],
-              ["uploaded", t.conversations.mediaLibraryUploaded],
-            ] as const).map(([id, label]) => ({
-              id, label, ariaControls: panelID, elementID: `${panelID}-${id}`,
-            }))}
-            onChange={selectSource}
-            semantics="tabs"
-          />
-        </div>
-
-        <ScrollArea
-          aria-labelledby={`${panelID}-${source}`}
-          className={styles.panel}
-          id={panelID}
-          role="tabpanel"
-          trackPlacement="outside"
-        >
-          {showGenerated && isLoading && jobs.length === 0 ? <SkeletonGrid count={3} label={t.files.loading} /> : null}
-          {showGenerated && loadFailed ? <StateNotice kind="error" action={{ label: t.files.retry, onClick: () => { setLoadFailed(false); setIsLoading(true); setAttempt(value => value + 1); } }}>{t.files.loadFailure}</StateNotice> : null}
-          {showGenerated && !isLoading && !loadFailed && generatedJobs.length === 0 ? (
+        <ScrollArea className={styles.panel} trackPlacement="outside">
+          {isLoading && jobs.length === 0 ? <SkeletonGrid count={3} label={t.files.loading} /> : null}
+          {loadFailed ? <StateNotice kind="error" action={{ label: t.files.retry, onClick: () => { setLoadFailed(false); setIsLoading(true); setAttempt(value => value + 1); } }}>{t.files.loadFailure}</StateNotice> : null}
+          {!isLoading && !loadFailed && generatedJobs.length === 0 ? (
             <StateNotice>{t.conversations.mediaLibraryEmptyGenerated}</StateNotice>
           ) : null}
-          {showGenerated && generatedJobs.length > 0 ? (
+          {generatedJobs.length > 0 ? (
             <MasonryGrid>
               {generatedJobs.map((job) => (
                 <li key={job.id}>
@@ -246,9 +205,6 @@ export function ChatFilePicker({ accept, initialSource, onClose, onSelect }: Rea
               ))}
             </MasonryGrid>
           ) : null}
-          {source === "uploaded" ? (
-            <StateNotice>{t.conversations.mediaLibraryEmptyUploaded}</StateNotice>
-          ) : null}
         </ScrollArea>
 
         <footer className={styles.footer}>
@@ -259,7 +215,7 @@ export function ChatFilePicker({ accept, initialSource, onClose, onSelect }: Rea
             {t.conversations.mediaLibraryUpload}
           </Button>
           <input
-        accept={accept}
+            accept={accept}
             aria-label={t.conversations.mediaLibraryUpload}
             className={styles.fileInput}
             onChange={selectFile}

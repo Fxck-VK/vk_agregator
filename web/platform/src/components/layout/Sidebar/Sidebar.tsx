@@ -10,7 +10,7 @@ import { presentationWorkspacePath } from "@/features/presentations/route";
 
 import Image from "next/image";
 import Link from "@/i18n/Link";
-import { usePathname } from "@/i18n/navigation";
+import { usePathname, useSearchParams } from "@/i18n/navigation";
 import {
   type FocusEvent as ReactFocusEvent,
   type MouseEvent as ReactMouseEvent,
@@ -29,9 +29,9 @@ import { FileIcon } from "@/components/icons/FileIcon";
 import { GridIcon } from "@/components/icons/GridIcon";
 import { ImageIcon } from "@/components/icons/ImageIcon";
 import { MenuIcon } from "@/components/icons/MenuIcon";
-import { MonitorIcon } from "@/components/icons/MonitorIcon";
 import { MusicIcon } from "@/components/icons/MusicIcon";
-import { MegaphoneIcon } from "@/components/icons/MegaphoneIcon";
+import { SoundWavesIcon } from "@/components/icons/SoundWavesIcon";
+import { WorkflowIcon } from "@/components/icons/WorkflowIcon";
 import { Button } from "@/components/ui/Button/Button";
 import { TooltipBubble } from "@/components/ui/Tooltip/Tooltip";
 import { SidebarConversationsActivityProvider } from "@/features/conversations/SidebarConversations/SidebarConversationsActivity";
@@ -59,7 +59,7 @@ export const getWorkspaceNavigationItems = (t: Dictionary) => [
   { href: "/app/models", icon: "grid", label: t.navigation.models, prefetch: true },
   { href: "/app/music", icon: "music", label: t.navigation.audio, prefetch: true },
   { href: "/app/inspiration", icon: "image", label: t.navigation.inspiration, prefetch: true },
-  { href: "/app/workflows", icon: "monitor", label: t.navigation.workflows, prefetch: true },
+  { href: "/app/workflows", icon: "workflow", label: t.navigation.workflows, prefetch: true },
 ] as const;
 
 export const workspaceNavigationItems = getWorkspaceNavigationItems(getDictionary("ru"));
@@ -73,8 +73,8 @@ const workspaceNavigationIcons = {
   grid: GridIcon,
   image: ImageIcon,
   music: MusicIcon,
-  monitor: MonitorIcon,
-  speech: MegaphoneIcon,
+  speech: SoundWavesIcon,
+  workflow: WorkflowIcon,
 } as const;
 
 type SidebarProps = {
@@ -89,12 +89,17 @@ export function Sidebar({ account, conversations, isDesktopCollapsed = false, on
   const msg = useMessages();
   const { allowsPath } = useReleaseView();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const fromWorkflows = pathname === "/app/audio-download"
+    && searchParams?.get("from") === "workflows"
+    && allowsPath("/app/workflows");
+  const activePath = fromWorkflows ? "/app/workflows" : pathname;
   const audioItems = [
     { href: "/app/music", icon: "music", label: t.navigation.music, prefetch: true },
     { href: "/app/speech", icon: "speech", label: t.navigation.speech, prefetch: true },
     { href: "/app/audio-download", icon: "download", label: msg("audioDownload.title"), prefetch: true },
   ] as const;
-  const isAudioSection = audioItems.some(({ href }) => pathname === href || pathname?.startsWith(href + "/"));
+  const isAudioSection = audioItems.some(({ href }) => activePath === href || activePath?.startsWith(href + "/"));
   const availableAudioItems = audioItems.filter(item => allowsPath(item.href));
   const navigationItems = isAudioSection ? availableAudioItems : getWorkspaceNavigationItems(t)
     .map(item => item.href === "/app/music" && availableAudioItems[0] ? { ...item, href: availableAudioItems[0].href } : item)
@@ -478,8 +483,8 @@ export function Sidebar({ account, conversations, isDesktopCollapsed = false, on
             <ul className={styles.navigationList}>
               {navigationItems.map((item) => {
                 const Icon = workspaceNavigationIcons[item.icon];
-                const active = pathname === item.href || pathname?.startsWith(item.href + "/")
-                  || (item.href === "/app/workflows" && pathname === presentationWorkspacePath);
+                const active = activePath === item.href || activePath?.startsWith(item.href + "/")
+                  || (item.href === "/app/workflows" && activePath === presentationWorkspacePath);
 
                 return (
                   <li key={item.href}>

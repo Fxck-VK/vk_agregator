@@ -1,6 +1,7 @@
 .preview { margin-block-start: 18px; }
 .preview .launch { display: inline-flex; align-items: center; gap: 10px; min-block-size: 42px; padding-inline: 17px; border-radius: 8px; background: var(--landing-ink); color: var(--landing-white); }
 .preview .launch:hover { background: var(--landing-panel); }
+.outlineLaunch { display: inline-flex; align-items: center; min-block-size: 2.75rem; }
 .dialog[data-wide][role="dialog"] { inline-size: min(100%, 1320px, calc((100dvh - 245px) * 16 / 9)); }
 .dialog .player { --color-text: var(--landing-ink); --color-border: var(--landing-line-light); --panel-surface-background: var(--landing-white); }
 .player { display: grid; gap: 14px; }

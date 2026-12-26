@@ -83,7 +83,6 @@ export function ImageGenerationComposer({
         mediaLabel={msg("imageGenerationComposer.uploadMedia")}
         mediaLibraryEnabled={access === "authenticated"}
         generatedMediaHref={access === "guest" ? "/login" : undefined}
-        uploadedMediaHref={access === "guest" ? "/login" : undefined}
         note={priceNote ?? (price === null
           ? t.imageGeneration.priceUnavailable
           : <CreditAmount prefix={`${t.imageGeneration.priceLabel}:`} value={price} />)}

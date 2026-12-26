@@ -6,7 +6,13 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const releaseView = vi.hoisted(() => ({ view: "dev" }));
-afterEach(() => { releaseView.view = "dev"; vi.mocked(usePathname).mockReturnValue("/app"); cleanup(); vi.unstubAllGlobals(); });
+afterEach(() => {
+  releaseView.view = "dev";
+  vi.mocked(usePathname).mockReturnValue("/app");
+  vi.mocked(useSearchParams).mockReset();
+  cleanup();
+  vi.unstubAllGlobals();
+});
 vi.mock("@/features/release/ReleaseViewProvider", () => ({ useReleaseView: () => ({
   ...releaseView,
   allowsPath: (href: string) => releaseView.view === "dev" || !["/app/music", "/app/speech", "/app/presentations", "/app/workflows"].includes(href),
@@ -24,6 +30,7 @@ it("keeps Audio linked to MP3 downloads when music and speech are unavailable", 
 
 vi.mock("next/navigation", () => ({
   usePathname: vi.fn(() => "/app"),
+  useSearchParams: vi.fn(),
   useRouter: vi.fn(),
 }));
 
@@ -31,7 +38,7 @@ vi.mock("@/lib/web-api/browser", () => ({
   webBrowserMutation: vi.fn(),
 }));
 
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { ru } from "@/i18n/ru";
 import { SidebarConversations } from "@/features/conversations/SidebarConversations/SidebarConversations";
@@ -144,7 +151,7 @@ describe("Sidebar", () => {
       { href: "/app/models", icon: "grid", label: ru.navigation.models, prefetch: true },
       { href: "/app/music", icon: "music", label: "Аудио", prefetch: true },
       { href: "/app/inspiration", icon: "image", label: ru.navigation.inspiration, prefetch: true },
-      { href: "/app/workflows", icon: "monitor", label: "Воркфлоу", prefetch: true },
+      { href: "/app/workflows", icon: "workflow", label: "Воркфлоу", prefetch: true },
     ]);
   });
 
@@ -174,7 +181,7 @@ describe("Sidebar", () => {
       "grid",
       "music",
       "image",
-      "monitor",
+      "workflow",
     ]);
   });
 
@@ -185,6 +192,18 @@ describe("Sidebar", () => {
     const link = screen.getByRole("link", { name: "Воркфлоу" });
     expect(link).toHaveAttribute("href", "/ru/app/workflows");
     expect(link).toHaveAttribute("aria-current", "page");
+  });
+
+  it("keeps the workspace navigation and chats when opening MP3 from Воркфлоу", () => {
+    mockWideViewport();
+    vi.mocked(usePathname).mockReturnValue("/app/audio-download");
+    vi.mocked(useSearchParams).mockReturnValue(new URLSearchParams("from=workflows") as ReturnType<typeof useSearchParams>);
+    render(<Sidebar conversations={<p>Список чатов</p>} />);
+
+    expect(screen.getByRole("link", { current: "page" })).toHaveAccessibleName("Воркфлоу");
+    expect(screen.getByRole("link", { name: "Аудио" })).toHaveAttribute("href", "/ru/app/music");
+    expect(screen.getByText("Список чатов")).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Вернуться в Epifera" })).not.toBeInTheDocument();
   });
 
   it.each(["/app/music", "/app/speech", "/app/audio-download"])("shows the audio section menu and a return link on %s", pathname => {
@@ -198,6 +217,7 @@ describe("Sidebar", () => {
     expect(links[0]).toHaveAttribute("href", "/ru/app");
     expect(links[1]).toHaveAttribute("href", "/ru/app/music");
     expect(links[2]).toHaveAttribute("href", "/ru/app/speech");
+    expect(links[2].querySelector('[data-icon="sound-waves"]')).toHaveAttribute("aria-hidden", "true");
     expect(links[3]).toHaveAttribute("href", "/ru/app/audio-download");
     expect(links.filter(link => link.hasAttribute("aria-current"))).toEqual([
       links.find(link => link.getAttribute("href") === `/ru${pathname}`),

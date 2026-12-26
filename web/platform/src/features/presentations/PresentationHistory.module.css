@@ -6,42 +6,43 @@
 
 .list {
   display: grid;
-  gap: .5rem;
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.row {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 1rem;
-  min-block-size: 4.5rem;
-  padding: .75rem 1rem;
-  border: 1px solid var(--color-border);
-  border-radius: 1rem;
-  background: var(--color-surface-raised);
-  color: var(--color-text);
+.link {
+  display: block;
   text-decoration: none;
 }
 
-.row:hover,
-.row:focus-visible {
-  border-color: var(--color-text-muted);
+.link:focus-visible {
+  outline: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, auto) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+
+.link .row[data-interactive="true"]:not(:disabled):hover {
+  transform: none;
 }
 
 .icon {
   display: grid;
   place-items: center;
-  inline-size: 2.25rem;
-  block-size: 2.25rem;
-  border-radius: .625rem;
-  background: var(--color-border);
-  color: var(--color-text);
+  inline-size: 2rem;
+  block-size: 2rem;
+  border: 0.0625rem solid var(--color-border);
+  border-radius: var(--radius-sm);
 }
 
-.icon svg {
+.icon > span {
   inline-size: 1.15rem;
   block-size: 1.15rem;
 }
@@ -63,45 +64,32 @@
 }
 
 .status {
-  border-radius: 2rem;
-  padding: .33rem .65rem;
-  background: #3c3155;
-  color: #f4e9ff;
+  color: var(--color-text-muted);
   font-size: .8125rem;
   line-height: 1.25;
-  text-align: center;
+  text-align: end;
 }
 
 .status[data-tone="ready"] {
-  background: #21493a;
-  color: #d0f9e5;
+  color: var(--color-text);
 }
 
 .status[data-tone="failed"] {
-  background: #512d38;
-  color: #ffe0e8;
+  color: var(--color-danger);
 }
 
 .chevron {
+  inline-size: .75rem;
+  block-size: .75rem;
   color: var(--color-text-muted);
-  font-size: 1.55rem;
-  line-height: 1;
+  transform: rotate(-90deg);
 }
 
-.actions,
 .pagination {
   display: flex;
   flex-wrap: wrap;
   gap: .5rem;
-  justify-content: space-between;
-}
-
-.feedback {
-  margin: 0;
-  padding: 1rem;
-  border: 1px solid var(--color-border);
-  border-radius: .875rem;
-  color: var(--color-text-muted);
+  justify-content: flex-end;
 }
 
 @media (max-width: 38rem) {
@@ -119,5 +107,6 @@
     grid-column: 2;
     grid-row: 2;
     justify-self: start;
+    text-align: start;
   }
 }

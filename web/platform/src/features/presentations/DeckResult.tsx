@@ -1,23 +1,21 @@
 "use client";
 
-import NextImage from "next/image";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { LandingArrow } from "@/components/public/landing/LandingPrimitives";
 import { LandingDialog } from "@/components/public/landing/LandingDialog";
 import { Button } from "@/components/ui/Button/Button";
-import { HomePicture } from "@/features/landing-variants/third/HomeMedia";
-import { homePhotoSource } from "@/features/landing-variants/third/photos";
-import { presentationDeckCopy, type PresentationStyle } from "@/i18n/presentation-deck";
+import { presentationDeckCopy } from "@/i18n/presentation-deck";
 import { browserSessionSnapshot } from "@/lib/web-api/browser-session-state";
 import { type DeckAppearance, resolveDeckAppearance } from "./deck-appearance";
-import { downloadFile, type Brief, type DeckSlide } from "./deck-content";
-import { powerpoint } from "./deck-powerpoint";
+import type { Brief, DeckSlide } from "./deck-content";
+import { downloadDeck } from "./deck-download";
 import { DeckAppearanceSettings } from "./PresentationSettings";
-import { prepareSlideImage, renderSlideImage, slideImageBytes, slideImageTypes, slideImageUploadLimit } from "./slide-image";
-import { defaultSlideImageFrame, slideImageFrameCSS, type SlideImageFrame } from "./slide-image-frame";
+import { prepareSlideImage, slideImageTypes, slideImageUploadLimit } from "./slide-image";
+import { defaultSlideImageFrame, type SlideImageFrame } from "./slide-image-frame";
 import { SlideImageFrameEditor } from "./SlideImageFrameEditor";
+import { DeckSlideView, slideNumber } from "./DeckSlideView";
 import styles from "./DeckResult.module.css";
 
 const copy = presentationDeckCopy.result;
@@ -30,44 +28,8 @@ type SlideDraft = {
   body: string;
 };
 
-function slideNumber(index: number) {
-  return String(index + 1).padStart(2, "0");
-}
-
 function slidePoints(body: string) {
   return body.split("\n").map(line => line.trim().replace(/^[-*•]\s+/, "")).filter(Boolean);
-}
-
-function Slide({ slide, index, total, style, appearance, revealed, choosingImage = false }: {
-  slide: DeckSlide; index: number; total: number; style: PresentationStyle; appearance: DeckAppearance; revealed?: number; choosingImage?: boolean;
-}) {
-  const cover = index === 0;
-  const photo = cover || Boolean(slide.image);
-  const frame = slide.imageFrame;
-  const { background, text, fontFamily } = resolveDeckAppearance(appearance, style, cover);
-  const textLength = slide.title.length + slide.points.reduce((length, point) => length + point.length, 0);
-  const split = photo || choosingImage;
-  const dense = textLength > (split ? 220 : 450) || slide.title.length > 90;
-  return (
-    <article className={styles.sheet} data-cover={cover} data-photo={split} data-style={style} data-dense={dense}
-      style={{ backgroundColor: background, color: text, fontFamily }}>
-      {photo && !choosingImage && (
-        <div className={styles.slidePhoto} data-custom-frame={frame ? true : undefined} style={frame ? slideImageFrameCSS(frame) : undefined}>
-          {slide.image
-            ? <NextImage src={slide.image} fill unoptimized alt="" />
-            : <HomePicture photo="workflowStart" original sizes="(max-width: 680px) 40vw, 460px" />}
-        </div>
-      )}
-      <div className={styles.slideContent}>
-        <span className={styles.folio}>{style} · {slideNumber(index)} / {slideNumber(total - 1)}</span>
-        <h3>{slide.title || copy.titleLabel}</h3>
-        {slide.points.length > 0 && <ul>{slide.points.map((point, i) => {
-          const visible = revealed === undefined ? undefined : i < revealed;
-          return <li key={i} data-reveal={visible} aria-hidden={visible === false || undefined}>{point}</li>;
-        })}</ul>}
-      </div>
-    </article>
-  );
 }
 
 type PlayerFrame = { index: number; step: number };
@@ -132,11 +94,11 @@ function DeckPlayer({ slides, initialIndex, brief, appearance, onAppearanceChang
       <div className={styles.playerStage} data-transition={previous ? appearance.transition : "none"} data-direction={direction === -1 ? "back" : "forward"}>
         {previous && appearance.transition !== "none" && (
           <div key={`previous:${previous.index}`} className={styles.previousFrame} aria-hidden="true">
-            <Slide slide={slides[previous.index]} index={previous.index} total={slides.length} style={brief.style} appearance={appearance} revealed={animated ? previous.step : undefined} />
+            <DeckSlideView slide={slides[previous.index]} index={previous.index} total={slides.length} style={brief.style} appearance={appearance} revealed={animated ? previous.step : undefined} />
           </div>
         )}
         <div key={index} className={styles.currentFrame} data-current-slide>
-          <Slide slide={slides[index]} index={index} total={slides.length} style={brief.style} appearance={appearance} revealed={animated ? step : undefined} />
+          <DeckSlideView slide={slides[index]} index={index} total={slides.length} style={brief.style} appearance={appearance} revealed={animated ? step : undefined} />
         </div>
       </div>
       <div className={styles.playerControls}>
@@ -313,13 +275,8 @@ export function DeckResult({ slides, brief, appearance, canGenerateImage = false
     if (exporting) return;
     setExporting(true);
     try {
-      const images = slides.map(slide => slide.image ? slideImageBytes(slide.image) : undefined);
-      if (!images[0]) {
-        const cover = await renderSlideImage(homePhotoSource("workflowStart")).catch(() => undefined);
-        if (cover) images[0] = new Uint8Array(await cover.arrayBuffer());
-      }
-      downloadFile(powerpoint(slides, brief.style, images, appearance), "epifera-slides.pptx");
-      setNotice(images[0] ? copy.exportReady : copy.exportReadyWithoutPhoto);
+      const hasCover = await downloadDeck(slides, brief.style, appearance);
+      setNotice(hasCover ? copy.exportReady : copy.exportReadyWithoutPhoto);
     } catch {
       setNotice(copy.exportFailed);
     } finally {
@@ -363,8 +320,8 @@ export function DeckResult({ slides, brief, appearance, canGenerateImage = false
             {choosingImage ? <SlideImageFrameEditor value={imagePlacement.frame}
               onChange={frame => setImagePlacement({ frame })} onCancel={closeImagePlacement}
               onNext={() => setImagePlacement({ frame: imagePlacement.frame, prompt: copy.imagePrompt(brief.topic, current.title) })}>
-              <Slide slide={preview} index={previewIndex} total={previewTotal} style={brief.style} appearance={appearance} choosingImage />
-            </SlideImageFrameEditor> : <Slide slide={preview} index={previewIndex} total={previewTotal} style={brief.style} appearance={appearance} />}
+              <DeckSlideView slide={preview} index={previewIndex} total={previewTotal} style={brief.style} appearance={appearance} choosingImage />
+            </SlideImageFrameEditor> : <DeckSlideView slide={preview} index={previewIndex} total={previewTotal} style={brief.style} appearance={appearance} />}
             {!editing && !show && !imagePlacement && navigation}
           </div>
           {draft ? (
@@ -420,7 +377,7 @@ export function DeckResult({ slides, brief, appearance, canGenerateImage = false
         onAppearanceChange={changeAppearance} onClose={shownIndex => { setSelected(shownIndex); setShow(false); }} />}
       {typeof document !== "undefined" && createPortal(
         <div className={styles.printDeck} aria-hidden="true">
-          {slides.map((slide, i) => <Slide key={i} slide={slide} index={i} total={slides.length} style={brief.style} appearance={appearance} />)}
+          {slides.map((slide, i) => <DeckSlideView key={i} slide={slide} index={i} total={slides.length} style={brief.style} appearance={appearance} />)}
         </div>, document.body,
       )}
     </div>

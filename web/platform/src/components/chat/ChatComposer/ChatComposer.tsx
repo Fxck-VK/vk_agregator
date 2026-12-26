@@ -6,11 +6,7 @@ import { useMessages } from "@/i18n/LocaleProvider";
 
 import { useCallback, useMemo, useRef, useState, type ChangeEventHandler, type ReactNode } from "react";
 
-import {
-  attachmentFromFile,
-  ChatFilePicker,
-  type ChatFileSource,
-} from "@/components/chat/ChatFilePicker/ChatFilePicker";
+import { attachmentFromFile, ChatFilePicker } from "@/components/chat/ChatFilePicker/ChatFilePicker";
 import { ChatMediaMenu, type ChatMediaMenuLabels } from "@/components/chat/ChatMediaMenu/ChatMediaMenu";
 import { ChatSubmitButton } from "@/components/chat/ChatSubmitButton/ChatSubmitButton";
 import { ChatTextInput } from "@/components/chat/ChatTextInput/ChatTextInput";
@@ -40,14 +36,13 @@ type ChatComposerProps = {
   mediaMenuLabels?: Omit<ChatMediaMenuLabels, "trigger">;
   note?: ReactNode;
   onChooseGeneratedMedia?: () => void;
-  onChooseUploadedMedia?: () => void;
   onChange: ChangeEventHandler<HTMLTextAreaElement>;
   onFilesSelected?: (files: File[]) => void;
   onSend: () => void;
   placeholder: string;
   submitLabel: string;
+  submitDirection?: "up" | "right";
   submitOnEnter?: boolean;
-  uploadedMediaHref?: string;
   value: string;
   variant: ChatComposerVariant;
   wrapLeadingControls?: boolean;
@@ -69,14 +64,13 @@ export function ChatComposer({
   mediaMenuLabels,
   note,
   onChooseGeneratedMedia,
-  onChooseUploadedMedia,
   onChange,
   onFilesSelected,
   onSend,
   placeholder,
   submitLabel,
+  submitDirection,
   submitOnEnter = true,
-  uploadedMediaHref,
   value,
   variant,
   wrapLeadingControls = false,
@@ -88,8 +82,8 @@ export function ChatComposer({
   const attachmentState = attachmentController ?? fallbackAttachments;
   const attachmentsEnabled = attachmentState.enabled;
   const { items: attachments, add, remove, retry, error, blocked } = attachmentState;
-  const [pickerSource, setPickerSource] = useState<Exclude<ChatFileSource, "all"> | null>(null);
-  if (!attachmentsEnabled && pickerSource !== null) setPickerSource(null);
+  const [isPickerOpen, setIsPickerOpen] = useState(false);
+  if (!attachmentsEnabled && isPickerOpen) setIsPickerOpen(false);
   const inputSurfaceRef = useRef<HTMLDivElement>(null);
   const leadingControlsRef = useRef<HTMLDivElement>(null);
   const additionalControlsRef = useRef<HTMLDivElement>(null);
@@ -108,12 +102,8 @@ export function ChatComposer({
   const send = () => {
     if (canSubmit && !disabled && !blocked) onSend();
   };
-  const openUploadedPicker = () => {
-    setPickerSource("uploaded");
-    onChooseUploadedMedia?.();
-  };
   const openGeneratedPicker = () => {
-    setPickerSource("generated");
+    setIsPickerOpen(true);
     onChooseGeneratedMedia?.();
   };
 
@@ -158,7 +148,7 @@ export function ChatComposer({
             value={value}
           />
         </label>
-        <div className={styles.controls}>
+        <div className={styles.controls} data-ui="chat-composer-controls">
           <div aria-label={msg("chatComposer.mediaAndSettings")} className={styles.leadingControls} ref={leadingControlsRef} role="group">
             {attachmentsEnabled && <ChatMediaMenu
               accept={attachmentState.accept}
@@ -167,15 +157,12 @@ export function ChatComposer({
               generatedHref={generatedMediaHref}
               labels={{
                 chooseGenerated: mediaMenuLabels?.chooseGenerated ?? msg("chatComposer.chooseFromGeneratedFiles"),
-                chooseUploaded: mediaMenuLabels?.chooseUploaded ?? msg("chatComposer.chooseFromUploads"),
                 menu: mediaMenuLabels?.menu ?? mediaLabel,
                 trigger: mediaLabel,
                 uploadFile: mediaMenuLabels?.uploadFile ?? msg("chatComposer.uploadFile"),
               }}
               onChooseGenerated={mediaLibraryEnabled ? openGeneratedPicker : onChooseGeneratedMedia}
-              onChooseUploaded={mediaLibraryEnabled ? openUploadedPicker : onChooseUploadedMedia}
               onFilesSelected={selectNativeFile}
-              uploadedHref={uploadedMediaHref}
             />}
             {leadingControls}
           </div>
@@ -185,6 +172,7 @@ export function ChatComposer({
               {(!hideSubmitWhenEmpty || value.trim().length > 0) && <ChatSubmitButton
                 disabled={!canSubmit || disabled || blocked}
                 label={submitLabel}
+                direction={submitDirection}
                 onClick={send}
                 type="button"
               />}
@@ -202,17 +190,16 @@ export function ChatComposer({
       /> : null}
       {attachmentState.networkNotice ? <ChatUploadNetworkNotice anchorRef={inputSurfaceRef} onClose={attachmentState.dismissNetworkNotice} /> : null}
       {attachmentState.duplicateNotice ? <ChatAttachmentNotice onClose={attachmentState.dismissDuplicateNotice} /> : null}
-      {pickerSource === null || !attachmentsEnabled || disabled ? null : (
+      {isPickerOpen && attachmentsEnabled && !disabled ? (
         <ChatFilePicker
           accept={attachmentState.accept}
-          initialSource={pickerSource}
-          onClose={() => setPickerSource(null)}
+          onClose={() => setIsPickerOpen(false)}
           onSelect={(selectedAttachment) => {
             add([selectedAttachment]);
-            setPickerSource(null);
+            setIsPickerOpen(false);
           }}
         />
-      )}
+      ) : null}
     </>
   );
 }

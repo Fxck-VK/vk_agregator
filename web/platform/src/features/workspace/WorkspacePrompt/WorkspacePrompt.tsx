@@ -314,7 +314,6 @@ export function WorkspacePrompt({ access = "authenticated", variant = "workspace
         mediaLibraryEnabled={access === "authenticated"}
         mediaMenuLabels={{
           chooseGenerated: t.conversations.composerMediaChooseGenerated,
-          chooseUploaded: t.conversations.composerMediaChooseUploaded,
           menu: t.conversations.composerMediaMenu,
           uploadFile: t.conversations.composerMediaUploadFile,
         }}
@@ -331,7 +330,6 @@ export function WorkspacePrompt({ access = "authenticated", variant = "workspace
         variant={variant}
         wrapLeadingControls={isHero || selectedModel !== undefined}
         generatedMediaHref={access === "guest" ? "/login" : "/app/files?category=images"}
-        uploadedMediaHref={access === "guest" ? "/login" : "/app/files?category=uploads"}
       />
       {motion.controls}
       <ReferenceQuoteNotice message={referenceQuote.error} onRetry={referenceQuote.retry} />

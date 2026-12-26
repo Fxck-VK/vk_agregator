@@ -1,35 +1,47 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { ChatComposer } from "@/components/chat/ChatComposer/ChatComposer";
 import { InputSurface } from "@/components/ui/InputSurface/InputSurface";
 import { Button } from "@/components/ui/Button/Button";
+import { LoadingIndicator, StateNotice } from "@/components/ui/AsyncState/AsyncState";
+import { PopoverPanel } from "@/components/ui/PopoverPanel/PopoverPanel";
 import { LandingArrow } from "@/components/public/landing/LandingPrimitives";
+import { WorkspaceStartContent } from "@/components/layout/WorkspaceStartScreen/WorkspaceStartScreen";
 import { HomePicture } from "@/features/landing-variants/third/HomeMedia";
 import { presentationStyles } from "@/i18n/presentation-deck";
 import { presentationPageCopy, presentationStudioCopy as labels } from "@/i18n/presentation-studio";
+import { useMessages } from "@/i18n/LocaleProvider";
 import { useRouter, useSearchParams } from "@/i18n/navigation";
 import Link from "@/i18n/Link";
 import { webBrowserFetch } from "@/lib/web-api/browser";
 import { parseAccountProfile } from "@/lib/web-api/contracts";
 import { PresentationExample } from "./PresentationExample";
+import { PresentationFieldButton, PresentationSelect } from "./PresentationSelect";
 import { DeckRequest } from "./DeckRequest";
 import { DeckResult } from "./DeckResult";
 import { defaultDeckAppearance, type DeckAppearance } from "./deck-appearance";
 import { downloadFile, emptyBrief, presentationPrompt, readDeck, type Brief, type DeckSlide } from "./deck-content";
 import { getDeckAppearance, getDeckDraft, parseDeckRun, readDeckBrief, replaceDeckRun, saveDeckAppearance, saveDeckDraft, type DeckRun } from "./deck-run";
+import { presentationHistoryExample } from "./presentation-history.preview";
+import { presentationRunPath } from "./route";
 import styles from "./Studio.module.css";
 
 const scenarios = Object.values(presentationStyles);
+const styleOptions = scenarios.map(value => ({ value, label: value }));
+const slideCountOptions = (["5", "10"] as const).map(value => ({ value, label: labels.slideCount(Number(value)) }));
 // In-memory handoff across the server-verified guest → account remount in this tab.
 let loginDraft: { accountId: string; brief: Brief } | null = null;
 
-export function PresentationStudio({ accountId, local, localApiUnavailable = false, initialRun }: {
+export function PresentationStudio({ accountId, local, localApiUnavailable = false, initialRun, workspace = false }: {
   accountId?: string;
   local: boolean;
   localApiUnavailable?: boolean;
   initialRun?: DeckRun;
+  workspace?: boolean;
 }) {
   const router = useRouter();
+  const msg = useMessages();
   const searchParams = useSearchParams();
   const [brief, setBrief] = useState<Brief>(() => loginDraft && loginDraft.accountId === accountId ? loginDraft.brief : emptyBrief);
   // Browser Back can restore the cached form props after the job URL was set through history.replaceState.
@@ -42,27 +54,56 @@ export function PresentationStudio({ accountId, local, localApiUnavailable = fal
   const [slides, setSlides] = useState<DeckSlide[]>([]);
   const [appearance, setAppearance] = useState(defaultDeckAppearance);
   const [busy, setBusy] = useState(false);
+  const [generationProgress, setGenerationProgress] = useState("");
   const [editing, setEditing] = useState(false);
   const [notice, setNotice] = useState("");
   const [problem, setProblem] = useState("");
   const [copyFallback, setCopyFallback] = useState(false);
+  const [audienceOpen, setAudienceOpen] = useState(false);
+  const audienceTrigger = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const promptField = useRef<HTMLTextAreaElement>(null);
   const previousStep = useRef(step);
   const prompt = presentationPrompt(brief);
+  const generatingExample = workspace && localApiUnavailable && step === 1 && !run;
+  const emptyPreview = searchParams?.get("preview") === "empty";
+  const progress = generatingExample ? labels.previewGenerating : generationProgress;
+  const isGenerating = step === 1 && Boolean(progress);
+
   useEffect(() => {
-    if (previousStep.current !== step) heading.current?.focus();
+    if (!generatingExample) return;
+    const timer = window.setTimeout(() => {
+      const path = emptyPreview
+        ? presentationHistoryExample.path + "&preview=empty"
+        : presentationHistoryExample.path;
+      router.replace(path);
+    }, 2400);
+    return () => window.clearTimeout(timer);
+  }, [emptyPreview, generatingExample, router]);
+  useEffect(() => {
+    if (previousStep.current !== step) {
+      heading.current?.focus({ preventScroll: workspace });
+      if (workspace) heading.current?.closest("main[data-scroll-area-viewport]")?.scrollTo({ top: 0 });
+    }
     previousStep.current = step;
-  }, [step]);
+  }, [step, workspace]);
 
   function update<K extends keyof Brief>(key: K, value: Brief[K]) {
     setBrief(current => ({ ...current, [key]: value }));
     setProblem("");
   }
-  function advance(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!brief.topic.trim()) { setProblem(labels.topicRequired); event.currentTarget.querySelector("textarea")?.focus(); return; }
+  function advance() {
+    setAudienceOpen(false);
     setStep(1); setNotice(""); setProblem("");
+  }
+  function submitBrief(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!brief.topic.trim()) {
+      setProblem(labels.topicRequired);
+      event.currentTarget.querySelector("textarea")?.focus();
+      return;
+    }
+    advance();
   }
   const rememberRun = useCallback((next: DeckRun) => {
     setRun(next);
@@ -85,17 +126,23 @@ export function PresentationStudio({ accountId, local, localApiUnavailable = fal
   }
 
   const receive = useCallback((input: string, original?: string, resultJob?: string) => {
-    setSource(input);
+    if (!workspace) setSource(input);
     setBusy(false);
+    setGenerationProgress("");
     setNotice("");
     const recovered = original ? readDeckBrief(original) : undefined;
     const count = recovered?.count ?? brief.count;
     if (recovered) setBrief(recovered);
-    if (run && resultJob && run.job !== resultJob) rememberRun({ conversation: run.conversation, job: resultJob });
     const job = resultJob ?? run?.job;
     try {
       const draft = original !== undefined && accountId && job ? getDeckDraft(accountId, job) : undefined;
       const next = draft ?? readDeck(input, count);
+      if (workspace) {
+        if (run && job) router.replace(presentationRunPath(run.conversation, job, true));
+        else setProblem(labels.workspaceParseError);
+        return;
+      }
+      if (run && resultJob && run.job !== resultJob) rememberRun({ conversation: run.conversation, job: resultJob });
       if (original === undefined && accountId && job) saveDeckDraft(accountId, job, next);
       setSlides(next);
       setAppearance(accountId && job ? getDeckAppearance(accountId, job) ?? defaultDeckAppearance : defaultDeckAppearance);
@@ -103,10 +150,13 @@ export function PresentationStudio({ accountId, local, localApiUnavailable = fal
       setEditing(false);
       setProblem("");
     } catch (error) {
-      setEditing(true);
-      setProblem(error instanceof Error ? error.message : labels.outlineInvalid);
+      if (workspace) setProblem(labels.workspaceParseError);
+      else {
+        setEditing(true);
+        setProblem(error instanceof Error ? error.message : labels.outlineInvalid);
+      }
     }
-  }, [accountId, brief.count, rememberRun, run]);
+  }, [accountId, brief.count, rememberRun, router, run, workspace]);
   async function copy() {
     try { await navigator.clipboard.writeText(prompt); setNotice(labels.promptCopied); }
     catch { setCopyFallback(true); setNotice(labels.copyPromptManually); }
@@ -125,6 +175,7 @@ export function PresentationStudio({ accountId, local, localApiUnavailable = fal
     if (run) replaceDeckRun();
     setRun(undefined);
     setBusy(false);
+    setGenerationProgress("");
     setSource("");
     setStep(0);
     setNotice("");
@@ -138,26 +189,79 @@ export function PresentationStudio({ accountId, local, localApiUnavailable = fal
     setSlides([]);
   }
 
-  return <section className={styles.studio} aria-label={labels.label}>
-    <ol className={styles.steps} aria-label={labels.stepsLabel}>{labels.steps.map((label, i) =>
-      <li key={label} aria-current={i === step ? "step" : undefined} data-done={i < step}><span aria-hidden="true">{i < step ? "✓" : i + 1}</span>{label}</li>)}</ol>
-    {step === 2 ? <div ref={heading} tabIndex={-1} role="group" aria-label={labels.resultLabel}><DeckResult slides={slides} brief={brief} appearance={appearance} onAppearanceChange={changeAppearance} canGenerateImage={Boolean(accountId)} onChange={changeSlides} onNew={startOver} /></div> :
-      <div className={styles.workbench}>
+  const steps = <ol className={styles.steps} aria-label={labels.stepsLabel}>{labels.steps.map((label, i) =>
+    <li key={label} aria-current={i === step ? "step" : undefined} data-done={i < step}>
+      <span className={styles.stepBadge} aria-hidden="true" title={workspace && i === 1 && isGenerating ? progress : undefined}>
+        {workspace && i === 1 && isGenerating ? <LoadingIndicator label="" /> : i < step ? "✓" : i + 1}
+      </span>
+      {label}
+    </li>)}</ol>;
+  const topicField = <textarea id="deck-topic" rows={3} value={brief.topic} required maxLength={240}
+    placeholder={labels.topicPlaceholder} onChange={e => update("topic", e.target.value)} />;
+  const briefOptions = <div className={styles.options}>
+    <fieldset><legend>{labels.countLabel}</legend><div className={styles.choices}>{([5, 10] as const).map(n =>
+      <label key={n}><input type="radio" name="count" value={n} checked={brief.count === n} onChange={() => update("count", n)} /><span>{n}</span></label>)}</div></fieldset>
+    <fieldset><legend>{labels.styleLabel}</legend><div className={styles.choices}>{scenarios.map(style =>
+      <label key={style}><input type="radio" name="style" checked={brief.style === style} onChange={() => update("style", style)} /><span>{style}</span></label>)}</div></fieldset>
+  </div>;
+  const audienceFields = <>
+    <label>{labels.audienceLabel}<input maxLength={160} value={brief.audience} onChange={e => update("audience", e.target.value)} placeholder={labels.audiencePlaceholder} /></label>
+    <label>{labels.notesLabel}<textarea rows={3} maxLength={1800} value={brief.notes} onChange={e => update("notes", e.target.value)} placeholder={labels.notesPlaceholder} /></label>
+  </>;
+
+  return <section className={workspace ? `${styles.studio} ${styles.workspaceStudio}` : styles.studio}
+    data-presentation-surface={workspace ? "workspace" : undefined} aria-label={labels.label}>
+    {workspace ? <div className={styles.workspaceSteps}>
+      {steps}
+      {step < 2 && !isGenerating && (accountId || local) && <PresentationExample outline />}
+    </div> : steps}
+    {workspace && <span className={styles.sr} role="status">{step === 1 ? progress : ""}</span>}
+    {step === 2 ? <div ref={heading} tabIndex={-1} role="group" aria-label={labels.resultLabel}>
+      <DeckResult slides={slides} brief={brief}
+        appearance={appearance} onAppearanceChange={changeAppearance}
+        canGenerateImage={Boolean(accountId)} onChange={changeSlides} onNew={startOver} />
+    </div> : workspace && step === 1 ? <div className={styles.generationBody} ref={heading} tabIndex={-1} role="group" aria-label={labels.steps[1]}>
+      {problem ? <StateNotice inline kind="error" action={{ label: labels.back, onClick: backToBrief }}>{problem}</StateNotice> :
+        generatingExample ? null :
+        accountId ? <>
+          {!run && !busy && <button className={styles.back} onClick={backToBrief}>{labels.back}</button>}
+          <DeckRequest accountId={accountId} prompt={prompt} run={run} onRun={rememberRun} onPrompt={restoreBrief}
+            onResult={receive} onBusy={setBusy} onRestart={backToBrief} onProgress={setGenerationProgress} />
+        </> : <StateNotice inline kind="error" action={{ label: labels.back, onClick: backToBrief }}>
+          {labels.workspaceUnavailable}
+        </StateNotice>}
+    </div> :
+      <div className={styles.workbench} data-brief={workspace && step === 0 || undefined}>
         <div className={styles.composer}>
-          <h2 tabIndex={-1} ref={heading}>{step === 0 ? labels.topicHeading : editing ? labels.editingHeading : labels.prepareHeading}</h2>
-          {step === 0 ? <form onSubmit={advance} className={styles.form}>
-            <label htmlFor="deck-topic" className={styles.sr}>{labels.topicLabel}</label>
-            <InputSurface className={styles.topic}><textarea id="deck-topic" rows={3} value={brief.topic} required maxLength={240} placeholder={labels.topicPlaceholder} onChange={e => update("topic", e.target.value)} /></InputSurface>
-            <div className={styles.options}>
-              <fieldset><legend>{labels.countLabel}</legend><div className={styles.choices}>{([5, 10] as const).map(n =>
-                <label key={n}><input type="radio" name="count" value={n} checked={brief.count === n} onChange={() => update("count", n)} /><span>{n}</span></label>)}</div></fieldset>
-              <fieldset><legend>{labels.styleLabel}</legend><div className={styles.choices}>{scenarios.map(style =>
-                <label key={style}><input type="radio" name="style" checked={brief.style === style} onChange={() => update("style", style)} /><span>{style}</span></label>)}</div></fieldset>
+          {(!workspace || step !== 0) && <h2 tabIndex={-1} ref={heading}>{step === 0 ? labels.topicHeading : editing ? labels.editingHeading : labels.prepareHeading}</h2>}
+          {step === 0 ? workspace ? <WorkspaceStartContent title={labels.topicHeading} as="h2" headingRef={heading}>
+            <div className={styles.briefComposer}>
+            <ChatComposer label={labels.topicLabel} mediaLabel={msg("chatComposer.uploadFile")}
+              value={brief.topic} placeholder={labels.topicPlaceholder}
+              onChange={event => update("topic", event.target.value.slice(0, 240))}
+              disabled={false} canSubmit={Boolean(brief.topic.trim())} onSend={advance}
+              submitLabel={labels.continue} submitDirection="right"
+              variant="conversation" wrapLeadingControls leadingControls={<>
+                <PresentationSelect label={labels.countLabel} value={brief.count === 5 ? "5" : "10"} options={slideCountOptions}
+                  onChange={value => update("count", value === "5" ? 5 : 10)} inComposer />
+                <PresentationSelect label={labels.styleLabel} value={brief.style} options={styleOptions}
+                  onChange={value => update("style", value)} inComposer />
+                <PresentationFieldButton trigger={audienceTrigger} open={audienceOpen}
+                  onToggle={() => setAudienceOpen(current => !current)}>{labels.audienceAndNotes}</PresentationFieldButton>
+                <PopoverPanel label={labels.audienceAndNotes} anchorRef={audienceTrigger} isOpen={audienceOpen}
+                  onClose={() => setAudienceOpen(false)} width={400} observeContentSize>
+                  <div className={styles.audiencePanel}>{audienceFields}</div>
+                </PopoverPanel>
+              </>} />
             </div>
-            <details className={styles.details}><summary>{labels.audienceAndNotes}</summary><div className={styles.more}>
-              <label>{labels.audienceLabel}<input maxLength={160} value={brief.audience} onChange={e => update("audience", e.target.value)} placeholder={labels.audiencePlaceholder} /></label>
-              <label>{labels.notesLabel}<textarea rows={3} maxLength={1800} value={brief.notes} onChange={e => update("notes", e.target.value)} placeholder={labels.notesPlaceholder} /></label>
-            </div></details>
+          </WorkspaceStartContent> : <form onSubmit={submitBrief} className={styles.form}>
+            <label htmlFor="deck-topic" className={styles.sr}>{labels.topicLabel}</label>
+            <InputSurface className={styles.topic}>{topicField}</InputSurface>
+            {briefOptions}
+            <details className={styles.details}>
+              <summary>{labels.audienceAndNotes}</summary>
+              <div className={styles.more}>{audienceFields}</div>
+            </details>
             {problem && <p className={styles.error} role="alert">{problem}</p>}
             <Button className={styles.primary} type="submit">{labels.continue} <LandingArrow /></Button>
           </form> : <>
@@ -183,7 +287,7 @@ export function PresentationStudio({ accountId, local, localApiUnavailable = fal
             {notice && <p className={styles.feedback} role="status">{notice}</p>}
           </>}
         </div>
-        <aside className={styles.preview} aria-label={labels.previewLabel}>
+        {!workspace && <aside className={styles.preview} aria-label={labels.previewLabel}>
           <div className={styles.previewHead}><span>{brief.topic.trim() ? labels.coverSketch : labels.exampleDesign}</span><span>16:9</span></div>
           <div className={styles.canvas}>
             <div className={styles.cover} data-style={brief.style}>
@@ -191,8 +295,10 @@ export function PresentationStudio({ accountId, local, localApiUnavailable = fal
               <div className={styles.coverText}><span>{brief.style === presentationStyles.educational ? labels.educationalDeck : labels.businessDeck}</span><strong>{brief.topic.trim() || labels.exampleTopic}</strong><i aria-hidden="true" /></div>
             </div>
           </div>
-          <div className={styles.previewFoot}><span>{labels.slideCount(brief.count)}</span>{(accountId || local) && <PresentationExample />}</div>
-        </aside>
+          <div className={styles.previewFoot}><span>{labels.slideCount(brief.count)}</span>
+            {(accountId || local) && <PresentationExample />}
+          </div>
+        </aside>}
       </div>}
   </section>;
 }

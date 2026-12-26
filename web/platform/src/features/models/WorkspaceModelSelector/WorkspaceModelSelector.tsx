@@ -27,6 +27,8 @@ export function WorkspaceModelSelector() {
   const requestedModelId = searchParams.get("model");
   const workspaceSelection = useWorkspaceModelSelection();
   const imageEditor = pathname === "/app/image" ? workspaceSelection?.imageEditorSelection : null;
+  const registeredAudioEditor = workspaceSelection?.audioEditorSelection;
+  const audioEditor = registeredAudioEditor?.pathname === pathname ? registeredAudioEditor : null;
   const conversationModel = workspaceSelection?.conversationModel;
   const conversationModelId = conversationModel && pathname === `/app/chat/${conversationModel.conversationId}`
     ? conversationModel.modelId
@@ -35,14 +37,22 @@ export function WorkspaceModelSelector() {
   const setWorkspaceModelId = workspaceSelection?.setSelectedModelId;
   const { catalog, status, failed, retry, enabled } = useGenerationCatalog();
   const newChatModelId = pathname === "/app/chats" ? resolveNewChatModel(catalog, requestedModelId)?.id : undefined;
-  const models = imageEditor?.models ?? catalog?.items ?? [];
+  const catalogModels = catalog?.items ?? [];
+  const localAudioModels = new Map(audioEditor?.models.map(model => [model.id, model]));
+  const models = imageEditor?.models ?? (audioEditor ? [
+    ...catalogModels,
+    ...audioEditor.models.filter(model => !catalogModels.some(option => option.id === model.id)),
+  ].map(model => {
+    const localModel = localAudioModels.get(model.id);
+    return localModel ? { ...model, name: localModel.name, disabled: audioEditor.disabled || localModel.disabled } : model;
+  }) : catalogModels);
   const [selectedModelId, setSelectedModelId] = useState("");
 
   const presentationAvailable = !imageEditor && release.allowsPath(presentationWorkspacePath);
   const presentationSelected = presentationAvailable && (conversationModelId === presentationChatModelId
     || (pathname === "/app/chats" && requestedModelId === presentationChatModelId));
   const activeSelectedModelId = presentationSelected ? presentationChatModelId
-    : [imageEditor?.selectedModelId, conversationModelId, newChatModelId, requestedModelId, workspaceSelectedModelId, selectedModelId]
+    : [imageEditor?.selectedModelId, audioEditor?.selectedModelId, conversationModelId, newChatModelId, requestedModelId, workspaceSelectedModelId, selectedModelId]
       .find((id) => models.some((model) => model.id === id)) ?? models[0]?.id ?? "";
 
   const selectModel = (model: ModelSelectorModel) => {
@@ -52,6 +62,10 @@ export function WorkspaceModelSelector() {
     }
     if (imageEditor) {
       imageEditor.selectModel(model.id);
+      return;
+    }
+    if (audioEditor && localAudioModels.has(model.id)) {
+      audioEditor.selectModel(model.id);
       return;
     }
     setSelectedModelId(model.id);
@@ -71,7 +85,7 @@ export function WorkspaceModelSelector() {
         models={models}
         onSelect={selectModel}
         selectedModelId={activeSelectedModelId}
-        status={imageEditor?.status ?? status}
+        status={imageEditor?.status ?? (audioEditor ? "ready" : status)}
         triggerAriaLabel={(name) => t.modelSelector.triggerLabel(name)}
       />
       {failed && !imageEditor ? <RetryAction iconOnly label={`${t.modelsCatalog.loadFailure} ${t.files.retry}`} onClick={retry} /> : null}

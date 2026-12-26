@@ -79,7 +79,6 @@ export function ProfileWorkspace({ methods = defaultAuthMethods, preview = false
             </section>
 
             <ProfileLoginMethods identityRefs={profile.identity_refs} />
-            {legalMetadata?<LegalConsentPreferences metadata={legalMetadata} accountId={profile.account_id} preview={preview}/>:null}
 
             <section aria-labelledby="profile-billing-title" className={styles.section}>
               <h2 id="profile-billing-title">{t.profile.billingTitle}</h2>
@@ -87,7 +86,15 @@ export function ProfileWorkspace({ methods = defaultAuthMethods, preview = false
             </section>
           </>
         ) : activeTab === "security" ? (
-          <AccountSecurity key={profile.account_id} profile={profile} methods={methods} preview={preview} oauthStatus={oauthStatus} />
+          <>
+            <AccountSecurity key={profile.account_id} profile={profile} methods={methods} preview={preview} oauthStatus={oauthStatus} />
+            {legalMetadata ? (
+              <details className={styles.legalDisclosure}>
+                <summary>{t.legal.emailPreferences}</summary>
+                <LegalConsentPreferences metadata={legalMetadata} accountId={profile.account_id} preview={preview} />
+              </details>
+            ) : null}
+          </>
         ) : (
           <ProfileReferralProgram key={profile.account_id} accountId={profile.account_id} preview={preview} />
         )}

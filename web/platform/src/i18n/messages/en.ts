@@ -125,7 +125,6 @@ export const messagesEn = {
   "chatComposer.processingFile": "Processing file…",
   "chatComposer.mediaAndSettings": "Media and settings",
   "chatComposer.chooseFromGeneratedFiles": "Choose from generated files",
-  "chatComposer.chooseFromUploads": "Choose from uploads",
   "chatComposer.uploadFile": "Upload file",
   "chatTextInput.collapseInput": "Collapse input",
   "chatTextInput.expandInput": "Expand input",

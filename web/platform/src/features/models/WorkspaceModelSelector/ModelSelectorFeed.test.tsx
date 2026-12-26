@@ -77,8 +77,7 @@ it("accepts ordered model ID selections, removes duplicates and unavailable IDs,
   expect(within(dialog).getAllByRole("listitem").map((item) => item.querySelector("button")?.textContent)).toEqual(
     [6, 5, 4, 3, 2].map((index) => expect.stringContaining(`Image ${index}`)),
   );
-  expect(within(screen.getByRole("toolbar")).getAllByRole("button")).toHaveLength(1);
-  expect(within(screen.getByRole("toolbar")).getByRole("button")).toHaveAttribute("aria-pressed", "true");
+  expect(within(dialog).queryByRole("toolbar")).not.toBeInTheDocument();
 });
 
 it("uses server category memberships as authoritative when they are present", () => {

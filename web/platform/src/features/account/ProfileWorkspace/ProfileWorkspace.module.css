@@ -22,6 +22,12 @@
   gap: var(--space-6);
 }
 
+.legalDisclosure summary {
+  inline-size: fit-content;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
 .section {
   display: grid;
   gap: var(--space-3);

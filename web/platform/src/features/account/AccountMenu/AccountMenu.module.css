@@ -73,6 +73,7 @@
 }
 
 .menu {
+  --panel-surface-background: var(--floating-panel-background, var(--color-background));
   position: absolute;
   z-index: 2;
   inset-inline: 0;

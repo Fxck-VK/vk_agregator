@@ -22,7 +22,6 @@ import { FileTypeTabs, type FileCategory } from "@/features/files/FileTypeTabs/F
 import { useWorkspaceDataCache } from "@/features/workspace/WorkspaceDataCache/WorkspaceDataCache";
 import { recordWorkspaceDataLoad } from "@/features/workspace/WorkspaceNavigationMetrics/workspace-navigation-metrics";
 import { isTerminalImageJobStatus, nextImageJobPollDelay } from "@/features/image-generation/ImageJobTracker/image-job-polling";
-import type { Dictionary } from "@/i18n/dictionary";
 import type { ImageJob, ImageJobResult } from "@/lib/web-api/contracts";
 import { startGenerationPolling } from "@/lib/generation-polling";
 
@@ -209,17 +208,6 @@ function RetryJobPoller({ jobID, onJobUpdate }: Readonly<RetryJobPollerProps>) {
 
 function isImageCategory(category: FileCategory): category is "all" | "images" {
   return category === "all" || category === "images";
-}
-
-function futureCategoryDescription(category: Exclude<FileCategory, "all" | "images" | "video" | "music">, t: Dictionary): string {
-  switch (category) {
-    case "reports":
-      return t.files.emptyReportsDescription;
-    case "presentations":
-      return t.files.emptyPresentationsDescription;
-    case "uploads":
-      return t.files.emptyUploadsDescription;
-  }
 }
 
 type FilesWorkspaceProps = {
@@ -601,9 +589,9 @@ export function FilesWorkspace({ initialCategory = "all" }: Readonly<FilesWorksp
           id="files-panel"
           role="tabpanel"
         >
-          {!hasImageCategory && fileCategory !== "video" && fileCategory !== "music" ? (
+          {fileCategory === "presentations" ? (
             <FilesEmptyState
-              description={futureCategoryDescription(fileCategory, t)}
+              description={t.files.emptyPresentationsDescription}
               title={t.files.emptyLibraryTitle}
             />
           ) : null}

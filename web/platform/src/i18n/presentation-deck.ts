@@ -90,7 +90,7 @@ export const presentationDeckCopy = {
     saveSlide: "Сохранить слайд",
     cancel: "Отмена",
     exportPending: "Сохраняем…",
-    downloadPowerPoint: "Скачать PowerPoint",
+    downloadPowerPoint: "Скачать в PowerPoint",
     startShow: "Начать показ",
     previousStep: "Предыдущий шаг",
     nextStep: "Следующий шаг",

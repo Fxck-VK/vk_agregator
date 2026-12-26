@@ -12,7 +12,6 @@ import styles from "./ChatMediaMenu.module.css";
 
 export type ChatMediaMenuLabels = {
   chooseGenerated: string;
-  chooseUploaded: string;
   menu: string;
   trigger: string;
   uploadFile: string;
@@ -25,9 +24,7 @@ type ChatMediaMenuProps = {
   generatedHref?: string;
   labels: ChatMediaMenuLabels;
   onChooseGenerated?: () => void;
-  onChooseUploaded?: () => void;
   onFilesSelected?: (files: File[]) => void;
-  uploadedHref?: string;
 };
 
 const menuItemClassName = `${selectableStyles.control} ${styles.item}`;
@@ -39,9 +36,7 @@ export function ChatMediaMenu({
   generatedHref = "/app/files?category=images",
   labels,
   onChooseGenerated,
-  onChooseUploaded,
   onFilesSelected,
-  uploadedHref = "/app/files?category=uploads",
 }: Readonly<ChatMediaMenuProps>) {
   const [isOpen, setIsOpen] = useState(false);
   const menuID = useId();
@@ -58,10 +53,6 @@ export function ChatMediaMenu({
       onFilesSelected?.(files);
     }
     event.target.value = "";
-  };
-  const chooseUploaded = () => {
-    setIsOpen(false);
-    onChooseUploaded?.();
   };
   const chooseGenerated = () => {
     setIsOpen(false);
@@ -108,15 +99,6 @@ export function ChatMediaMenu({
           <button className={menuItemClassName} onClick={chooseFile} role="menuitem" type="button">
             {labels.uploadFile}
           </button>
-          {onChooseUploaded === undefined ? (
-            <Link className={menuItemClassName} href={uploadedHref} onClick={() => setIsOpen(false)} role="menuitem">
-              {labels.chooseUploaded}
-            </Link>
-          ) : (
-            <button className={menuItemClassName} onClick={chooseUploaded} role="menuitem" type="button">
-              {labels.chooseUploaded}
-            </button>
-          )}
           {onChooseGenerated === undefined ? (
             <Link className={menuItemClassName} href={generatedHref} onClick={() => setIsOpen(false)} role="menuitem">
               {labels.chooseGenerated}

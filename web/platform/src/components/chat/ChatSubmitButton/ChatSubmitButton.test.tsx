@@ -21,8 +21,14 @@ describe("ChatSubmitButton", () => {
       "/assets/icons/ui/send-message-white.svg",
     );
     expect(screen.getByText("Отправить", { selector: '[role="tooltip"]' })).toBeInTheDocument();
+    expect(button).not.toHaveAttribute("data-direction");
 
     rerender(<ChatSubmitButton disabled label="Отправить" />);
     expect(screen.getByRole("button", { name: "Отправить" })).toBeDisabled();
+
+    rerender(<ChatSubmitButton disabled={false} label="Продолжить" type="button" direction="right" />);
+    const next = screen.getByRole("button", { name: "Продолжить" });
+    expect(next).toHaveAttribute("data-direction", "right");
+    expect(next).toHaveAttribute("type", "button");
   });
 });

@@ -4,6 +4,7 @@ export type DevelopmentPageChoice = {
   id: string;
   title: string;
   description?: string;
+  localOnly?: boolean;
   value: string;
   options: readonly { id: string; label: string }[];
   onChange: (value: string) => void;

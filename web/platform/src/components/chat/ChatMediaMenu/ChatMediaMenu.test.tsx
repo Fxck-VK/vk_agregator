@@ -5,7 +5,6 @@ import { ChatMediaMenu } from "./ChatMediaMenu";
 
 const labels = {
   chooseGenerated: "Выбрать из сгенерированных",
-  chooseUploaded: "Выбрать из загруженных",
   menu: "Добавить медиа",
   trigger: "Загрузить медиа",
   uploadFile: "Загрузить файл",
@@ -32,10 +31,7 @@ describe("ChatMediaMenu", () => {
     expect(trigger).toHaveAttribute("aria-controls", menu.id);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: labels.uploadFile })).toBeVisible();
-    expect(screen.getByRole("menuitem", { name: labels.chooseUploaded })).toHaveAttribute(
-      "href",
-      "/ru/app/files?category=uploads",
-    );
+    expect(screen.getAllByRole("menuitem")).toHaveLength(2);
     expect(screen.getByRole("menuitem", { name: labels.chooseGenerated })).toHaveAttribute(
       "href",
       "/ru/app/files?category=images",
@@ -57,25 +53,19 @@ describe("ChatMediaMenu", () => {
     expect(screen.queryByRole("menu", { name: labels.menu })).not.toBeInTheDocument();
   });
 
-  it("calls the library actions and closes the menu", () => {
+  it("opens generated files and closes the menu", () => {
     const onChooseGenerated = vi.fn();
-    const onChooseUploaded = vi.fn();
     render(
       <ChatMediaMenu accept="image/png,.png,image/jpeg,.jpg,.jpeg"
         labels={labels}
         onChooseGenerated={onChooseGenerated}
-        onChooseUploaded={onChooseUploaded}
       />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: labels.trigger }));
-    fireEvent.click(screen.getByRole("menuitem", { name: labels.chooseUploaded }));
-    expect(onChooseUploaded).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole("menu", { name: labels.menu })).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: labels.trigger }));
     fireEvent.click(screen.getByRole("menuitem", { name: labels.chooseGenerated }));
     expect(onChooseGenerated).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("menu", { name: labels.menu })).not.toBeInTheDocument();
   });
 
   it("closes on Escape and outside click", () => {

@@ -25,7 +25,7 @@ import {
   recoverPresentationChatAttempt, resumePresentationChatTurn, sendPresentationChatTurn, startPresentationFromChat,
   type PresentationChatQuote, type PresentationChatTurn, type PresentationDeckPrice,
 } from "./presentation-chat-api";
-import { presentationChatModelId, presentationChatPath, presentationWorkspacePath } from "./route";
+import { presentationChatModelId, presentationChatPath, presentationRunPath } from "./route";
 import styles from "./PresentationChat.module.css";
 
 type Props = { conversationId?: string; initialMessages?: ConversationMessage[] };
@@ -276,7 +276,8 @@ function PresentationChatContent({ accountId, conversationId, initialMessages }:
     ? { model_id: generated.model_id, credits: generated.presentation_credits } : undefined;
   const launchRetry = turn && !requote && !generated?.unavailable
     ? { label: copy.retryGeneration, onClick: () => void launch(turn, launchFailure?.approvedQuote ?? childPrice) } : undefined;
-  const resultHref = generated && !generated.unavailable && `${presentationWorkspacePath}?run=${generated.conversation_id}&job=${generated.job_id}`;
+  const resultHref = generated && !generated.unavailable
+    && presentationRunPath(generated.conversation_id, generated.job_id, generated.status === "succeeded");
 
   return <section aria-label={copy.title} className={historyStyles.content} ref={attachScrollRegion}>
     <div className={`${historyStyles.history} ${styles.history}`}>

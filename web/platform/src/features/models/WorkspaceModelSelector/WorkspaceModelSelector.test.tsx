@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
@@ -37,9 +38,11 @@ import { makeModelCatalogFixture } from "@/test/model-catalog";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import {
+  useAudioEditorModelSelection,
   useWorkspaceModelSelection,
   WorkspaceModelSelectionProvider,
 } from "../WorkspaceModelSelection/WorkspaceModelSelection";
+import type { ModelSelectorModel } from "./ModelSelector";
 import { WorkspaceModelSelector } from "./WorkspaceModelSelector";
 
 const catalogue: ImageModelList = {
@@ -124,6 +127,17 @@ function SelectionControl() {
   );
 }
 
+const speechModels: readonly ModelSelectorModel[] = [
+  { id: "gpt_4o_mini_tts", name: "GPT-4o Mini TTS", category: "audio", categories: ["video-audio"] },
+  { id: "whisper_1", name: "Whisper 1", category: "audio", categories: ["video-audio"] },
+];
+
+function SpeechEditor({ disabled = false }: { disabled?: boolean }) {
+  const [selectedModelId, selectModel] = useState(speechModels[0].id);
+  useAudioEditorModelSelection({ pathname: "/app/speech", models: speechModels, selectedModelId, selectModel, disabled });
+  return <button onClick={() => selectModel("gpt_4o_mini_tts")} type="button">Speech editor: {selectedModelId}</button>;
+}
+
 function categoryOptions(name = "Популярные") {
   return within(screen.getByRole("region", { name }));
 }
@@ -164,6 +178,32 @@ describe("WorkspaceModelSelector", () => {
   afterEach(() => {
     cleanup();
     window.sessionStorage.clear();
+  });
+
+  it("uses the current audio editor selection in the header and leaves other catalog models openable", async () => {
+    vi.mocked(usePathname).mockReturnValue("/app/speech");
+    const workspace = (disabled?: boolean) => <WorkspaceModelSelectionProvider>
+      <header><WorkspaceModelSelector /></header>
+      <SpeechEditor disabled={disabled} />
+    </WorkspaceModelSelectionProvider>;
+    const view = render(workspace());
+    const header = within(screen.getByRole("banner"));
+    fireEvent.click(await header.findByRole("button", { name: /GPT-4o Mini TTS/ }));
+    fireEvent.click(categoryOptions("Аудио").getByRole("button", { name: /Whisper 1/ }));
+    expect(await header.findByRole("button", { name: /Whisper 1/ })).toBeVisible();
+    expect(push).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: /Speech editor: whisper_1/ }));
+    fireEvent.click(await header.findByRole("button", { name: /GPT-4o Mini TTS/ }));
+    view.rerender(workspace(true));
+    expect(categoryOptions("Аудио").getByRole("button", { name: /Whisper 1/ })).toBeDisabled();
+    fireEvent.click(categoryOptions("Изображения").getByRole("button", { name: /GPT Image 2/ }));
+    expect(push).toHaveBeenCalledExactlyOnceWith("/ru/app/chats?model=gpt-image-2");
+
+    vi.mocked(usePathname).mockReturnValue("/app");
+    view.rerender(workspace());
+    expect(await header.findByRole("button", { name: /GPT Image 2/ })).toBeVisible();
+    expect(header.queryByRole("button", { name: /GPT-4o Mini TTS/ })).not.toBeInTheDocument();
   });
 
   it("reflects composer changes in the header without navigating, even with an old URL model", async () => {

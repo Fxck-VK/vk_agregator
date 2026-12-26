@@ -67,7 +67,7 @@ export function WorkspaceHeader({ balance, trailingAction }: WorkspaceHeaderProp
     <>
       <header aria-label={title} className={styles.header} data-testid="workspace-header" data-music-header={isMusic || undefined}>
         <div className={styles.leading}>
-          {pathname === presentationWorkspacePath ? null : <WorkspaceModelSelector />}
+          <WorkspaceModelSelector />
         </div>
         <div className={styles.trailing}>
           {isMusic ? (

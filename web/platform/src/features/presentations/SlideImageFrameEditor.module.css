@@ -13,5 +13,5 @@
 .handle[data-frame-mode="se"] { bottom: 0; right: 0; transform: translate(50%, 50%); cursor: nwse-resize; }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(5.5rem, 100%), 1fr)); gap: 0.5rem; margin-top: 0.5rem; }
 .fields label { display: grid; min-width: 0; gap: 0.25rem; font-size: 0.8125rem; }
-.fields input { box-sizing: border-box; min-width: 0; width: 100%; min-height: 2.25rem; padding: 0.25rem 0.5rem; border: 1px solid var(--studio-line); border-radius: 0.375rem; background: #fff; color: #352944; font: inherit; }
+.fields input { box-sizing: border-box; min-width: 0; width: 100%; min-height: 2.25rem; padding: 0.25rem 0.5rem; border: 1px solid var(--studio-line); border-radius: 0.375rem; background: var(--slide-frame-field-background, #fff); color: var(--slide-frame-field-text, #352944); font: inherit; }
 .actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }

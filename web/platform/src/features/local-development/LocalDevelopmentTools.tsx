@@ -29,7 +29,8 @@ export function LocalDevelopmentTools({ seed }: { seed?: LocalConversationSeed }
   useEffect(() => { currentMessages.current = msg; }, [msg]);
   const scenarios = useSyncExternalStore(scenarioStore.subscribe, scenarioStore.getSnapshot, scenarioStore.getServerSnapshot);
   const registeredChoice = useSyncExternalStore(pageChoiceStore.subscribe, pageChoiceStore.getSnapshot, pageChoiceStore.getServerSnapshot);
-  const pageChoice = release.view === "dev" ? registeredChoice : null;
+  const pageChoice = release.view === "dev" && !registeredChoice?.localOnly ? registeredChoice : null;
+  const localPageChoice = release.view === "dev" && release.localSimulation && registeredChoice?.localOnly ? registeredChoice : null;
   const hydrated = useSyncExternalStore(subscribeToHydration, () => true, () => false);
   const anchor = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
@@ -63,7 +64,8 @@ export function LocalDevelopmentTools({ seed }: { seed?: LocalConversationSeed }
         </Button>
       </Tooltip>
     </div>
-    <PopoverPanel anchorRef={anchor} isOpen={open} onClose={() => setOpen(false)} label={msg("localDevelopment.title")} width={390} align="end" portalLayer={180}>
+    <PopoverPanel anchorRef={anchor} isOpen={open} onClose={() => setOpen(false)} label={msg("localDevelopment.title")}
+      width={390} align="end" portalLayer={180} observeContentSize>
       <div className={styles.content}>
         <header className={styles.header}>
           <strong>{msg("localDevelopment.title")}</strong>
@@ -78,19 +80,28 @@ export function LocalDevelopmentTools({ seed }: { seed?: LocalConversationSeed }
           <details><summary>{launcherLabel}</summary><ReleaseReadinessPanel /></details>
         </> : <ReleaseReadinessPanel />}
         {release.localSimulation ? <details><summary>{msg("localDevelopment.title")}</summary>
-        <p>{msg("localDevelopment.description")}</p>
-        <Link href="/app/ui-states" onClick={() => setOpen(false)}>{msg("localDevelopment.states")}</Link>
-        <Button variant="outline" aria-pressed={scenarios.enabled} onClick={() => scenarioStore.update({ ...scenarios, enabled: !scenarios.enabled })}>
-          {msg(scenarios.enabled ? "localDevelopment.disable" : "localDevelopment.enable")}
-        </Button>
-        <strong>{msg("localDevelopment.upload")}</strong>
-        <ModeSwitchPanel fullWidth activeID={scenarios.upload} ariaLabel={msg("localDevelopment.upload")} items={uploadChoices} onChange={upload => scenarioStore.update({ ...scenarios, enabled: true, upload })} />
-        <strong>{msg("localDevelopment.quote")}</strong>
-        <ModeSwitchPanel fullWidth activeID={scenarios.quote} ariaLabel={msg("localDevelopment.quote")} items={choices.filter(item => item.id !== "slow") as { id: "success" | "error"; label: string }[]} onChange={quote => scenarioStore.update({ ...scenarios, enabled: true, quote })} />
-        <strong>{msg("localDevelopment.message")}</strong>
-        <ModeSwitchPanel fullWidth activeID={scenarios.message} ariaLabel={msg("localDevelopment.message")} items={choices} onChange={message => scenarioStore.update({ ...scenarios, enabled: true, message })} />
-        <p>{msg("localDevelopment.instructions")}</p>
-        <p className={styles.note}>{msg("localDevelopment.scope")}</p>
+          <div className={styles.scenarios}>
+            {localPageChoice ? <section className={styles.pageChoice} aria-label={localPageChoice.title} data-ui="development-page-choice">
+              <strong>{localPageChoice.title}</strong>
+              <ModeSwitchPanel fullWidth density="compact" className={styles.localPageModes} activeID={localPageChoice.value} ariaLabel={localPageChoice.title}
+                items={localPageChoice.options} onChange={localPageChoice.onChange} />
+            </section> : null}
+            <p>{msg("localDevelopment.description")}</p>
+            <div className={styles.scenarioActions}>
+              <Link href="/app/ui-states" onClick={() => setOpen(false)}>{msg("localDevelopment.states")}</Link>
+              <Button variant="outline" aria-pressed={scenarios.enabled} onClick={() => scenarioStore.update({ ...scenarios, enabled: !scenarios.enabled })}>
+                {msg(scenarios.enabled ? "localDevelopment.disable" : "localDevelopment.enable")}
+              </Button>
+            </div>
+            <strong>{msg("localDevelopment.upload")}</strong>
+            <ModeSwitchPanel fullWidth activeID={scenarios.upload} ariaLabel={msg("localDevelopment.upload")} items={uploadChoices} onChange={upload => scenarioStore.update({ ...scenarios, enabled: true, upload })} />
+            <strong>{msg("localDevelopment.quote")}</strong>
+            <ModeSwitchPanel fullWidth activeID={scenarios.quote} ariaLabel={msg("localDevelopment.quote")} items={choices.filter(item => item.id !== "slow") as { id: "success" | "error"; label: string }[]} onChange={quote => scenarioStore.update({ ...scenarios, enabled: true, quote })} />
+            <strong>{msg("localDevelopment.message")}</strong>
+            <ModeSwitchPanel fullWidth activeID={scenarios.message} ariaLabel={msg("localDevelopment.message")} items={choices} onChange={message => scenarioStore.update({ ...scenarios, enabled: true, message })} />
+            <p>{msg("localDevelopment.instructions")}</p>
+            <p className={styles.note}>{msg("localDevelopment.scope")}</p>
+          </div>
         </details> : null}
       </div>
     </PopoverPanel>

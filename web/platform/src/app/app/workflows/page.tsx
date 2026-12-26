@@ -23,6 +23,7 @@ export default async function WorkflowsPage() {
   ]);
   const msg = getTranslator(locale);
   const price = release.localSimulation ? previewPrices.textOnly : quote?.credits;
+  const audioDownloadTitle = msg("audioDownload.title");
 
   return (
     <WorkspacePageFrame>
@@ -41,6 +42,16 @@ export default async function WorkflowsPage() {
             </span>}
             label={t.navigation.presentations}
             title={t.navigation.presentations}
+          />
+          <CatalogCard
+            description={msg("audioDownload.description")}
+            heading="h2"
+            href="/app/audio-download?from=workflows"
+            icon={<span aria-hidden="true" className={styles.icon}>
+              <AssetIcon iconName="download" source="/assets/icons/ui/download-white.svg" />
+            </span>}
+            label={audioDownloadTitle}
+            title={audioDownloadTitle}
           />
         </div>
       </section>

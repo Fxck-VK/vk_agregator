@@ -94,6 +94,15 @@ not replace a wide-viewport check.
 This is the required verification procedure, not a statement that the existing
 24 templates have already passed the complete matrix.
 
+## Shared Workspace Header
+
+Keep the shared `WorkspaceModelSelector` in the leading (left) slot of
+`WorkspaceHeader` on every signed-in workspace page, including workflow
+catalogues, presentation lists, creation and ready viewers. Keep it accessible
+at mobile widths. Page-specific tools may add their own controls. Do not hide
+or replace the shared selector by route unless the user explicitly requests it.
+Keep the regression check in `WorkspaceHeader.test.tsx` when editing the header.
+
 ## UI Reuse Workflow
 
 Preserve the user's existing visual design when implementing billing, business

@@ -32,9 +32,12 @@
   visibility: hidden;
   opacity: 0;
 }
-.content { display: grid; gap: 0.875rem; padding: 1rem; background: var(--color-panel); border-radius: var(--radius-sm); }
+.content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.875rem; padding: 1rem; background: var(--color-panel); border-radius: var(--radius-sm); }
 .header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .content p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
 .content > button { cursor: pointer; }
 .note { color: var(--color-text-muted); }
 .pageChoice { display: grid; gap: .75rem; min-inline-size: 0; }
+.localPageModes[data-density="compact"] button { padding-inline: var(--space-1); }
+.scenarios { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); margin-block-start: var(--space-3); }
+.scenarioActions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }

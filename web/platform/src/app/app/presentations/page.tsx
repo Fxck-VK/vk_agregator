@@ -9,5 +9,8 @@ export default async function Page({ searchParams }: {
   const release = await getRequestReleaseState();
   if (release.view !== "dev") notFound();
   const query = await searchParams;
-  return <PresentationWorkspace run={parseDeckRun(query)} newPresentation={query.new === "1"} preview={release.localSimulation} />;
+  return <PresentationWorkspace run={parseDeckRun(query)} newPresentation={query.new === "1"}
+    viewPresentation={query.view === "1"}
+    preview={release.localSimulation} emptyPreview={release.localSimulation && query.preview === "empty"}
+    openExample={release.localSimulation && query.example === "1"} />;
 }

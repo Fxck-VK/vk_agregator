@@ -74,7 +74,7 @@ describe("ChatFilePicker", () => {
       { ...imageResult.artifacts[0], mime_type: "image/jpeg" },
       { ...imageResult.artifacts[0], id: "33333333-3333-4333-8333-333333333333" },
     ] });
-    await act(async () => { render(<ChatFilePicker accept="image/png,.png" initialSource="generated" onClose={vi.fn()} onSelect={onSelect} />); });
+    await act(async () => { render(<ChatFilePicker accept="image/png,.png" onClose={vi.fn()} onSelect={onSelect} />); });
     const choose = await screen.findAllByRole("button", { name: "Прикрепить «Город после дождя»" });
     expect(choose).toHaveLength(1);
     fireEvent.click(choose[0]);
@@ -87,11 +87,11 @@ describe("ChatFilePicker", () => {
     vi.mocked(fetchImageFileResult).mockReturnValueOnce(preview.promise);
     const onSelect = vi.fn();
     await act(async () => {
-      render(<ChatFilePicker accept="image/png,.png,image/jpeg,.jpg,.jpeg" initialSource="generated" onClose={vi.fn()} onSelect={onSelect} />);
+      render(<ChatFilePicker accept="image/png,.png,image/jpeg,.jpg,.jpeg" onClose={vi.fn()} onSelect={onSelect} />);
     });
 
     expect(screen.getByRole("dialog", { name: "Мои файлы" })).toBeVisible();
-    expect(screen.getByRole("tab", { name: "Сгенерированные" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
     expect(screen.getByRole("progressbar", { name: ru.files.previewLoading })).toBeVisible();
     expect(screen.queryByRole("button", { name: /Прикрепить/ })).not.toBeInTheDocument();
     expect(onSelect).not.toHaveBeenCalled();
@@ -120,7 +120,7 @@ describe("ChatFilePicker", () => {
       .mockReturnValueOnce(retriedPreview.promise);
     const onSelect = vi.fn();
     await act(async () => {
-      render(<ChatFilePicker accept="image/png,.png,image/jpeg,.jpg,.jpeg" initialSource="generated" onClose={vi.fn()} onSelect={onSelect} />);
+      render(<ChatFilePicker accept="image/png,.png,image/jpeg,.jpg,.jpeg" onClose={vi.fn()} onSelect={onSelect} />);
     });
 
     expect(screen.getByRole("progressbar", { name: ru.files.previewLoading })).toBeVisible();
@@ -150,14 +150,14 @@ describe("ChatFilePicker", () => {
     expect(onSelect).toHaveBeenCalledOnce();
   });
 
-  it("opens on uploaded files and lets the user upload from the empty state", () => {
+  it("lets the user upload a file when there are no generated results", async () => {
     const onSelect = vi.fn();
+    vi.mocked(fetchImageFilesPage).mockResolvedValueOnce({ items: [], has_more: false, next_cursor: null });
     render(
-      <ChatFilePicker accept="image/png,.png,image/jpeg,.jpg,.jpeg" initialSource="uploaded" onClose={vi.fn()} onSelect={onSelect} />,
+      <ChatFilePicker accept="image/png,.png,image/jpeg,.jpg,.jpeg" onClose={vi.fn()} onSelect={onSelect} />,
     );
 
-    expect(screen.getByRole("tab", { name: "Загруженные" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByText("Подходящих загруженных файлов пока нет")).toBeVisible();
+    expect(await screen.findByText(ru.conversations.mediaLibraryEmptyGenerated)).toBeVisible();
 
     const file = new File(["image"], "reference.png", { type: "image/png" });
     const input = screen.getByLabelText("Загрузить файл", { selector: 'input[type="file"]' });
@@ -174,7 +174,7 @@ describe("ChatFilePicker", () => {
 
   it("closes on Escape and restores page scrolling", async () => {
     const onClose = vi.fn();
-    render(<ChatFilePicker accept="image/png,.png,image/jpeg,.jpg,.jpeg" initialSource="generated" onClose={onClose} onSelect={vi.fn()} />);
+    render(<ChatFilePicker accept="image/png,.png,image/jpeg,.jpg,.jpeg" onClose={onClose} onSelect={vi.fn()} />);
 
     expect(document.body.style.overflow).toBe("hidden");
     const backdrop = screen.getByRole("dialog").closest("[data-state]")!;

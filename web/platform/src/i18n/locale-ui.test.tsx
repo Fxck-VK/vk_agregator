@@ -19,7 +19,7 @@ describe("locale changes", () => {
   it("updates real controls and catalog descriptions without replacing the composer or translating its draft", () => {
     const child = <>
       <ConversationComposer contentVersion="1" forceScrollRequest={0} scrollContainer={null} onSubmit={vi.fn()} />
-      <FileTypeTabs value="reports" onValueChange={vi.fn()} />
+      <FileTypeTabs value="images" onValueChange={vi.fn()} />
       <ModelCard model={{ id: "image", name: "Model name", description: "Создание изображений по текстовому описанию." }} />
     </>;
     const { rerender } = render(<LocaleProvider locale="ru">{child}</LocaleProvider>);
@@ -28,7 +28,7 @@ describe("locale changes", () => {
     rerender(<LocaleProvider locale="en">{child}</LocaleProvider>);
     expect(screen.getByRole("textbox", { name: getDictionary("en").conversations.composerLabel })).toBe(input);
     expect(input).toHaveValue("Мой черновик {name} <script>");
-    expect(screen.getByRole("tab", { name: "Reports" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Images" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByText("Create images from a text description.")).toBeVisible();
     expect(screen.getByText("Model name")).toBeVisible();
   });

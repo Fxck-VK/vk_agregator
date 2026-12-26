@@ -1,0 +1,68 @@
+.viewer {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  padding-block-end: 2rem;
+}
+
+.header, .pager {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.header {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.downloadButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 2.75rem;
+  margin-inline-start: auto;
+  font-size: .9rem;
+  font-weight: var(--font-weight-semibold);
+}
+
+.downloadButton [data-icon="download"] {
+  flex: none;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+}
+
+.pager {
+  justify-content: center;
+}
+
+.position {
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.iconButton {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  flex: none;
+  padding: 0;
+}
+
+.iconButton svg,
+.iconButton img {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

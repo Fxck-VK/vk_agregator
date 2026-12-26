@@ -23,11 +23,12 @@ type Props = {
   onResult: (answer: string, prompt: string, job: string) => void;
   onBusy: (busy: boolean) => void;
   onRestart: () => void;
+  onProgress?: (message: string) => void;
 };
 
 type RunState = { stage: number; message: string; outcome?: "failed" | "missing" };
 
-export function DeckRequest({ accountId, prompt, run, onRun, onPrompt, onResult, onBusy, onRestart }: Props) {
+export function DeckRequest({ accountId, prompt, run, onRun, onPrompt, onResult, onBusy, onRestart, onProgress }: Props) {
   const [quote, setQuote] = useState<DeckQuote>();
   const [model, setModel] = useState("");
   const [revision, setRevision] = useState(0);
@@ -43,6 +44,11 @@ export function DeckRequest({ accountId, prompt, run, onRun, onPrompt, onResult,
   const runConversation = run?.conversation;
   const runJob = run?.job;
   const runPending = run?.pending;
+  const activeProgress = pending ? messages.submitting : run && !paused && !progress.outcome ? progress.message : "";
+
+  useEffect(() => {
+    onProgress?.(activeProgress);
+  }, [activeProgress, onProgress]);
 
   useEffect(() => {
     if (runConversation) return;
@@ -146,13 +152,15 @@ export function DeckRequest({ accountId, prompt, run, onRun, onPrompt, onResult,
     }
   }
 
+  if (run && onProgress && !paused && !progress.outcome) return null;
+
   if (run) return <section className={styles.request} aria-label={messages.sectionLabel}>
     {model || quote ? <p>{model || quote?.model_name}</p> : null}
-    <ol className={styles.runStages} aria-label={messages.progressLabel}>
+    {!onProgress && <ol className={styles.runStages} aria-label={messages.progressLabel}>
       {stages.map((stage, index) => <li key={stage} aria-current={index === progress.stage ? "step" : undefined} data-done={index < progress.stage}>
         <span aria-hidden="true" />{stage}
       </li>)}
-    </ol>
+    </ol>}
     <p role="status" className={progress.outcome ? styles.error : styles.feedback}>{progress.message}</p>
     <div className={styles.actions}>
       {(paused || progress.outcome === "missing") && <Button variant="outline" onClick={() => {
@@ -164,6 +172,8 @@ export function DeckRequest({ accountId, prompt, run, onRun, onPrompt, onResult,
       <Link href={"/app/chat/" + run.conversation + (run.job ? "?" + new URLSearchParams({ presentationJob: run.job }) : "")}>{messages.openHistory}</Link>
     </div>
   </section>;
+
+  if (pending && onProgress) return null;
 
   return <section className={styles.request} aria-label={messages.sectionLabel}>
     {quote && <p className={styles.quote}><span>{quote.model_name}</span><CreditAmount value={quote.credits} prefix={messages.costPrefix} /></p>}

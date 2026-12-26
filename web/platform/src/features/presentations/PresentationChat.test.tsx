@@ -76,7 +76,7 @@ describe("presentation chat", () => {
 
     await send("Для учеников седьмых классов.");
     const result = await screen.findByRole("link", { name: "Открыть презентацию" });
-    expect(result).toHaveAttribute("href", `/ru/app/presentations?run=${deckConversation}&job=${deckJob}`);
+    expect(result).toHaveAttribute("href", `/ru/app/presentations?run=${deckConversation}&job=${deckJob}&view=1`);
     const [turnPath, turnArgs] = vi.mocked(webBrowserMutation).mock.calls.at(-1)!;
     expect(turnPath).toBe(`${endpoint}/turns/${secondTurn}/generate`);
     expect(JSON.parse(String(turnArgs.body))).toEqual({ model_id: "qwen_3_7_flash", expected_presentation_credits: 5 });

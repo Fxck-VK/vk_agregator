@@ -78,12 +78,16 @@ describe("WorkspaceHeader", () => {
     expect(screen.queryByRole("link", { name: "Мои треки" })).not.toBeInTheDocument();
   });
 
-  it("keeps the model selector in the workflows catalogue header", () => {
-    vi.mocked(usePathname).mockReturnValue("/app/workflows");
+  it.each([
+    ["/app/workflows", "Воркфлоу"],
+    ["/app/presentations", "Презентации"],
+  ])("keeps the model selector in the shared header on %s", (pathname, title) => {
+    vi.mocked(usePathname).mockReturnValue(pathname);
     render(<WorkspaceHeader balance={104} />);
 
-    expect(screen.getByRole("banner", { name: "Воркфлоу" })).toBeVisible();
-    expect(screen.getByRole("button", { name: "Nano Banana 2" })).toBeVisible();
+    const header = screen.getByRole("banner", { name: title });
+    expect(header).toBeVisible();
+    expect(header).toContainElement(screen.getByRole("button", { name: "Nano Banana 2" }));
   });
 
   it("does not treat a similarly prefixed route as the Inspiration section", () => {

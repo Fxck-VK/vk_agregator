@@ -375,7 +375,7 @@ export function ModelSelector({
         />
       </div>
 
-      {sections.length > 0 ? <ModeSwitchPanel
+      {sections.length > 1 ? <ModeSwitchPanel
         activeID={activeCategory}
         ariaLabel={t.modelsCatalog.categoryTabsLabel}
         className={styles.categoryPanel}

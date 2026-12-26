@@ -123,7 +123,6 @@ export function ConversationComposer({
         mediaLabel={t.conversations.composerMediaUpload}
         mediaMenuLabels={{
           chooseGenerated: t.conversations.composerMediaChooseGenerated,
-          chooseUploaded: t.conversations.composerMediaChooseUploaded,
           menu: t.conversations.composerMediaMenu,
           uploadFile: t.conversations.composerMediaUploadFile,
         }}

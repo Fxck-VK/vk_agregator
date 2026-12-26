@@ -28,6 +28,7 @@ vi.mock("@/features/files/MusicFiles/MusicFiles", () => ({
 }));
 
 import { ru } from "@/i18n/ru";
+import type { FileCategory } from "@/features/files/FileTypeTabs/FileTypeTabs";
 import { webBrowserFetch, webBrowserMutation } from "@/lib/web-api/browser";
 import type { ImageJobList } from "@/lib/web-api/contracts";
 import {
@@ -57,7 +58,7 @@ function renderFilesWorkspace({
   strictMode = false,
 }: {
   cachePage?: ImageJobList;
-  initialCategory?: "all" | "images" | "music" | "reports" | "presentations" | "video" | "uploads";
+  initialCategory?: FileCategory;
   strictMode?: boolean;
 } = {}) {
   const workspace = <FilesWorkspace initialCategory={initialCategory} />;
@@ -174,9 +175,9 @@ describe("FilesWorkspace", () => {
       Response.json({ items: [], has_more: false, next_cursor: null }),
     );
 
-    renderFilesWorkspace({ initialCategory: "uploads" });
+    renderFilesWorkspace({ initialCategory: "music" });
 
-    expect(screen.getByRole("tab", { name: ru.files.categories.uploads })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: ru.files.categories.music })).toHaveAttribute("aria-selected", "true");
   });
 
   it("loads a bounded generated-image page and previews artifacts only through the platform path", async () => {
@@ -405,7 +406,7 @@ describe("FilesWorkspace", () => {
     expect(screen.queryByText(pendingJob.prompt)).not.toBeInTheDocument();
   });
 
-  it("keeps image files available while future categories show their own empty state without another request", async () => {
+  it("keeps image files available when switching between the remaining categories", async () => {
     vi.mocked(webBrowserFetch)
       .mockResolvedValueOnce(Response.json({ items: [firstSucceededJob], has_more: false, next_cursor: null }))
       .mockResolvedValueOnce(Response.json(firstResult));
@@ -419,18 +420,16 @@ describe("FilesWorkspace", () => {
       "Все файлы",
       "Изображения",
       "Музыка",
-      "Рефераты",
       "Презентации",
       "Видео",
-      "Загруженные",
     ]);
 
     const requestCountBeforeTabSwitch = vi.mocked(webBrowserFetch).mock.calls.length;
-    fireEvent.click(screen.getByRole("tab", { name: "Рефераты" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Презентации" }));
 
-    expect(screen.getByRole("tab", { name: "Рефераты" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Презентации" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("heading", { name: "Пока ничего нет" })).toBeInTheDocument();
-    expect(screen.getByText("Здесь будут ваши рефераты.")).toBeInTheDocument();
+    expect(screen.getByText(ru.files.emptyPresentationsDescription)).toBeInTheDocument();
     expect(screen.queryByText(firstSucceededJob.prompt)).not.toBeInTheDocument();
     expect(webBrowserFetch).toHaveBeenCalledTimes(requestCountBeforeTabSwitch);
 

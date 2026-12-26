@@ -27,12 +27,13 @@ function move(position: Position, direction: -1 | 1, editing: boolean): Position
   return { slide: nextSlide, step: direction > 0 || editing ? 0 : slides[nextSlide].steps };
 }
 
-export function PresentationExample() {
+export function PresentationExample({ outline = false }: { outline?: boolean }) {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
 
-  return <div className={styles.preview}>
-    <Button className={styles.launch} onClick={() => setOpen(true)}>{copy.launcher} <LandingArrow /></Button>
+  return <div className={outline ? undefined : styles.preview}>
+    <Button className={outline ? styles.outlineLaunch : styles.launch} variant={outline ? "outline" : "filled"}
+      onClick={() => setOpen(true)}>{copy.launcher}{!outline && <LandingArrow />}</Button>
     {open && <LandingDialog title={copy.dialog.title} closeLabel={copy.dialog.closeLabel} className={`${palette.root} ${styles.dialog}`} wide onClose={close}>
       <ExamplePlayer />
     </LandingDialog>}

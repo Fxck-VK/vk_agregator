@@ -10,12 +10,14 @@ type ChatSubmitButtonProps = {
   disabled: boolean;
   onClick?: ButtonHTMLAttributes<HTMLButtonElement>["onClick"];
   label: string;
+  direction?: "up" | "right";
   type?: ButtonHTMLAttributes<HTMLButtonElement>["type"];
 };
 
 export function ChatSubmitButton({
   disabled,
   label,
+  direction = "up",
   onClick,
   type = "submit",
 }: ChatSubmitButtonProps) {
@@ -25,6 +27,7 @@ export function ChatSubmitButton({
         aria-label={label}
         className={styles.button}
         data-ui="chat-submit-button"
+        data-direction={direction === "right" ? direction : undefined}
         disabled={disabled}
         type={type}
         onClick={onClick}

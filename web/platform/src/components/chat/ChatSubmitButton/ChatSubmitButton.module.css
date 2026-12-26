@@ -39,6 +39,15 @@
   opacity: 1;
 }
 
+.button[data-direction="right"] img {
+  rotate: 90deg;
+}
+
+:global([data-ui="tooltip"]):has(> .button[data-direction="right"]) > :global([data-ui="tooltip-bubble"]) {
+  inset-inline: auto 0;
+  translate: none;
+}
+
 @media (width < 40rem) {
   .button {
     inline-size: var(--input-control-size, 3rem);

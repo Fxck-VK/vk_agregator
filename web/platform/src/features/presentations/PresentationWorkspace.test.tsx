@@ -1,7 +1,9 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ReactNode } from "react";
+import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import { PresentationWorkspace } from "./PresentationWorkspace";
+import { emptyBrief, presentationPrompt } from "./deck-content";
+import { saveDeckDraft } from "./deck-run";
 
 const client = vi.hoisted(() => ({ read: vi.fn() }));
 vi.mock("@/lib/web-api/browser", () => ({ webBrowserFetch: client.read, webBrowserMutation: vi.fn() }));
@@ -16,7 +18,11 @@ vi.mock("@/i18n/LocaleProvider", () => ({
   useDictionary: () => ({ navigation: { presentations: "Презентации" } }),
 }));
 vi.mock("@/i18n/Link", () => ({
-  default: ({ children, href }: { children: ReactNode; href: string }) => <a href={href}>{children}</a>,
+  default: (props: ComponentPropsWithoutRef<"a"> & { prefetch?: boolean }) => {
+    const anchor = { ...props };
+    delete anchor.prefetch;
+    return <a {...anchor} />;
+  },
 }));
 vi.mock("./PresentationStudio", () => ({
   PresentationStudio: ({ initialRun }: { initialRun?: { job: string } }) =>
@@ -34,13 +40,34 @@ afterEach(() => { cleanup(); vi.resetAllMocks(); vi.useRealTimers(); });
 
 describe("workspace presentation history", () => {
   it("opens the list from the workspace and links each status to the exact job", async () => {
-    client.read.mockResolvedValueOnce(Response.json({ items: [entry] }));
+    client.read.mockResolvedValueOnce(Response.json({ items: [{ ...entry, title: "Презентация · Alfa Romeo" }] }));
     render(<PresentationWorkspace preview={false} />);
     expect(screen.getByRole("link", { name: "Новая презентация" })).toHaveAttribute("href", "/app/presentations?new=1");
-    expect(await screen.findByRole("link", { name: /Alfa Romeo/ })).toHaveAttribute(
+    const presentation = await screen.findByRole("link", { name: "Alfa Romeo" });
+    expect(presentation).toHaveAttribute(
       "href", `/app/presentations?run=${conversation}&job=${job}`,
     );
+    expect(presentation).toHaveAccessibleDescription(/Модель пишет слайды/);
     expect(screen.getByText("Модель пишет слайды")).toBeVisible();
+    expect(screen.getByText("Alfa Romeo")).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Обновить|Повторить/ })).not.toBeInTheDocument();
+  });
+
+  it("offers retry when the history read fails and removes it after recovery", async () => {
+    client.read.mockResolvedValueOnce(new Response(null, { status: 503 }));
+    client.read.mockResolvedValueOnce(Response.json({ items: [{ ...entry, status: "succeeded" }] }));
+    render(<PresentationWorkspace preview={false} />);
+
+    const retry = await screen.findByRole("button", { name: "Повторить" });
+    expect(screen.getByRole("alert")).toHaveTextContent("Не удалось загрузить презентации.");
+    fireEvent.click(retry);
+
+    expect(await screen.findByText("Готово")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Alfa Romeo" })).toHaveAttribute(
+      "href", `/app/presentations?run=${conversation}&job=${job}&view=1`,
+    );
+    expect(retry).not.toBeInTheDocument();
+    expect(client.read).toHaveBeenCalledTimes(2);
   });
 
   it("refreshes active items and stops polling after completion", async () => {
@@ -61,6 +88,34 @@ describe("workspace presentation history", () => {
     expect(screen.getByRole("link", { name: "Мои презентации" })).toHaveAttribute("href", "/app/presentations");
     expect(screen.getByText(job)).toBeVisible();
     expect(client.read).not.toHaveBeenCalled();
+  });
+
+  it("opens a ready result with its saved slides only after reading the exact job", async () => {
+    const prompt = presentationPrompt({ ...emptyBrief, topic: "Alfa Romeo" });
+    const slides = [{ title: "Титульный слайд", points: ["Вступление"] }, { title: "История", points: ["Первый автомобиль"] }];
+    saveDeckDraft("account", job, slides);
+    try {
+      client.read.mockResolvedValueOnce(new Response(null, { status: 503 }));
+      client.read.mockResolvedValueOnce(Response.json({ job_id: job, status: "succeeded", prompt, answer: "Исходный результат" }));
+      render(<PresentationWorkspace preview={false} viewPresentation run={{ conversation, job }} />);
+
+      const retry = await screen.findByRole("button", { name: "Повторить" });
+      expect(screen.queryByText("Титульный слайд")).not.toBeInTheDocument();
+      fireEvent.click(retry);
+
+      expect(await screen.findByRole("heading", { name: "Титульный слайд" })).toBeVisible();
+      expect(screen.getByRole("button", { name: "Скачать в PowerPoint" })).toHaveTextContent("Скачать в PowerPoint");
+      expect(client.read).toHaveBeenLastCalledWith(`/web/v1/presentations/${conversation}?job_id=${job}`,
+        expect.objectContaining({ cache: "no-store", signal: expect.any(AbortSignal) }));
+      expect(screen.getByRole("link", { name: "Мои презентации" })).toHaveAttribute("href", "/app/presentations");
+      expect(screen.queryByText(job)).not.toBeInTheDocument();
+      expect(screen.queryByText("Новый бриф")).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Следующий слайд" }));
+      expect(screen.getByRole("heading", { name: "История" })).toBeVisible();
+      expect(screen.getByRole("button", { name: "Следующий слайд" })).toBeDisabled();
+    } finally {
+      sessionStorage.removeItem(`epifera:deck-draft:account:${job}`);
+    }
   });
 
   it("uses the server cursor for older pages and allows returning to the latest page", async () => {

@@ -67,7 +67,7 @@ function packageParts(parts: Map<string, string | Uint8Array<ArrayBuffer>>) {
 }
 
 export function powerpoint(
-  slides: DeckSlide[],
+  slides: readonly DeckSlide[],
   style: string,
   photos: ReadonlyArray<Uint8Array<ArrayBuffer> | undefined> = [],
   appearance?: DeckAppearance,

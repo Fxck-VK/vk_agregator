@@ -16,6 +16,22 @@ const callbacks = () => ({ onRun: vi.fn(), onPrompt: vi.fn(), onResult: vi.fn(),
 afterEach(() => { cleanup(); sessionStorage.clear(); vi.resetAllMocks(); vi.useRealTimers(); });
 
 describe("presentation progress", () => {
+  it("reports active progress to the workspace step and keeps recovery controls available on failure", async () => {
+    const handlers = callbacks();
+    const onProgress = vi.fn();
+    client.read.mockImplementation(async () => Response.json({ job_id: job, status: "provider_processing", prompt }));
+    const view = render(<DeckRequest accountId="account" prompt="" run={{ conversation, job }} onProgress={onProgress} {...handlers} />);
+    await waitFor(() => expect(onProgress).toHaveBeenLastCalledWith("Модель пишет слайды"));
+    expect(screen.queryByRole("list", { name: "Ход генерации" })).not.toBeInTheDocument();
+
+    client.read.mockImplementation(async () => Response.json({ job_id: job, status: "failed_terminal", prompt }));
+    const retryConversation = "12345678-0000-4000-8000-012345678903";
+    view.rerender(<DeckRequest accountId="account" prompt="" run={{ conversation: retryConversation, job }} onProgress={onProgress} {...handlers} />);
+    expect(await screen.findByRole("button", { name: "К брифу" })).toBeVisible();
+    expect(onProgress).toHaveBeenLastCalledWith("");
+    expect(client.write).not.toHaveBeenCalled();
+  });
+
   it("shows the actual provider stage for an existing run without creating a new job", async () => {
     const handlers = callbacks();
     client.read.mockImplementation(async () => Response.json({ job_id: job, status: "provider_processing", prompt, model_name: "Тестовая модель" }));

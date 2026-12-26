@@ -4,7 +4,7 @@
   --picker-padding: clamp(1.25rem, 3vw, 2rem);
 
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   inline-size: min(72rem, 100%);
   max-block-size: min(54rem, calc(100dvh - 3rem));
   overflow: hidden;
@@ -34,11 +34,6 @@
 
 .close {
   flex: 0 0 auto;
-}
-
-.tabs {
-  min-inline-size: 0;
-  padding-inline: var(--picker-padding);
 }
 
 .panel {

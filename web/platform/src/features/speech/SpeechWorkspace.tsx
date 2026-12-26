@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChatComposer } from "@/components/chat/ChatComposer/ChatComposer";
 import { ChatSubmitButton } from "@/components/chat/ChatSubmitButton/ChatSubmitButton";
 import { AssetIcon } from "@/components/icons/AssetIcon";
@@ -11,6 +11,7 @@ import buttonStyles from "@/components/ui/Button/Button.module.css";
 import { InputControlChip } from "@/components/ui/InputControlChip/InputControlChip";
 import { InputSurface } from "@/components/ui/InputSurface/InputSurface";
 import { CreditAmount } from "@/components/ui/CreditAmount/CreditAmount";
+import { useAudioEditorModelSelection } from "@/features/models/WorkspaceModelSelection/WorkspaceModelSelection";
 import { ModelSelector, type ModelSelectorModel } from "@/features/models/WorkspaceModelSelector/ModelSelector";
 import { loadModelCatalog } from "@/features/models/model-catalog-cache";
 import type { PublicCatalogModel } from "@/features/models/model-catalog-contract";
@@ -88,7 +89,12 @@ export function SpeechWorkspace() {
     return polling.stop;
   }, [jobId]);
 
-  const change = (action: () => void) => { setPrepared(null); pending.current = null; setError(null); action(); };
+  const change = useCallback((action: () => void) => {
+    setPrepared(null);
+    pending.current = null;
+    setError(null);
+    action();
+  }, []);
   const prepare = async () => {
     if (!enabled || inFlight.current || jobId !== null) return;
     inFlight.current = true; setBusy(true); setError(null);
@@ -115,19 +121,24 @@ export function SpeechWorkspace() {
     finally { inFlight.current = false; setBusy(false); }
   };
 
-  const catalogChoices: ModelSelectorModel[] = speechModelIds.map((id) => ({
+  const catalogChoices = useMemo<ModelSelectorModel[]>(() => speechModelIds.map((id) => ({
     id,
     name: models?.find(item => item.id === id)?.name ?? msg(id === "gpt_4o_mini_tts" ? "speech.tts" : "speech.stt"),
     description: msg(id === "gpt_4o_mini_tts" ? "speech.synthesis" : "speech.transcription"),
     category: "audio",
     categories: ["video-audio"],
-  }));
+  })), [models, msg]);
+  const selectModel = useCallback((id: string) => {
+    const nextModel = speechModelIds.find(model => model === id);
+    if (nextModel && nextModel !== modelId && !locked) change(() => setModelId(nextModel));
+  }, [change, locked, modelId]);
+  useAudioEditorModelSelection({
+    pathname: "/app/speech", models: catalogChoices, selectedModelId: modelId, selectModel, disabled: locked,
+  });
   const modelSelector = (
     <ModelSelector categoryModelIds={speechModelCategories} dialogLabel={msg("speech.model")} disabled={locked}
-      models={catalogChoices} onSelect={choice => {
-        const nextModel = speechModelIds.find(id => id === choice.id);
-        if (nextModel && nextModel !== modelId) change(() => setModelId(nextModel));
-      }} renderInPortal scaleWithRootFont selectedModelId={modelId} variant="composer" />
+      models={catalogChoices} onSelect={choice => selectModel(choice.id)}
+      renderInPortal scaleWithRootFont selectedModelId={modelId} variant="composer" />
   );
   const minutePrice = operation?.audio?.credits_per_started_minute;
   const unavailable = models !== null && !enabled;

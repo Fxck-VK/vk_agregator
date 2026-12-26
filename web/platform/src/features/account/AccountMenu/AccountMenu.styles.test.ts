@@ -23,9 +23,10 @@ describe("AccountMenu styles", () => {
     expect(component).toContain("<PopoverSurface");
   });
 
-  it("uses the same translucent overlay surface as conversation action panels", () => {
+  it("uses an opaque fill on the shared surface to conceal the chat list underneath", () => {
     expect(component).toContain("<PopoverSurface");
-    expect(menuRule).not.toMatch(/background:|box-shadow:|backdrop-filter:|border-radius:/);
+    expect(menuRule).toContain("--panel-surface-background: var(--floating-panel-background, var(--color-background))");
+    expect(menuRule).not.toMatch(/^\s*(background|box-shadow|backdrop-filter|border-radius):/m);
     expect(stylesheet).toMatch(
       /\.themeSection\s*\{[^}]*border-block:\s*0\.0625rem solid color-mix\(in srgb, var\(--color-border\) 60%, transparent\);/s,
     );

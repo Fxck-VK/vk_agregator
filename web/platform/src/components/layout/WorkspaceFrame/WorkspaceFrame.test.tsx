@@ -17,6 +17,7 @@ vi.mock("@/features/release/ReleaseViewProvider", async () => {
 
 vi.mock("next/navigation", () => ({
   usePathname: vi.fn(() => "/app"),
+  useSearchParams: () => new URLSearchParams(),
   useRouter: vi.fn(() => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() })),
 }));
 

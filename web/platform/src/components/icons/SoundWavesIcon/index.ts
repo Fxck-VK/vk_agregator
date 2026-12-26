@@ -1,0 +1,1 @@
+export { SoundWavesIcon } from "./SoundWavesIcon";

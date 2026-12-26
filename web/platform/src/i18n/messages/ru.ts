@@ -124,7 +124,6 @@ export const messagesRu = {
   "chatComposer.processingFile": "Обработка файла…",
   "chatComposer.mediaAndSettings": "Медиа и настройки",
   "chatComposer.chooseFromGeneratedFiles": "Выбрать из сгенерированных",
-  "chatComposer.chooseFromUploads": "Выбрать из загруженных",
   "chatComposer.uploadFile": "Загрузить файл",
   "chatTextInput.collapseInput": "Свернуть поле ввода",
   "chatTextInput.expandInput": "Развернуть поле ввода",
