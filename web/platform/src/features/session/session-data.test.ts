@@ -10,7 +10,12 @@ vi.mock("../../lib/web-api/server", () => ({
   webServerFetch: vi.fn(),
 }));
 
+vi.mock("@/features/local-development/imported-conversation.server", () => ({
+  readImportedPreviewConversation: vi.fn(),
+}));
+
 import { cookies } from "next/headers";
+import { readImportedPreviewConversation } from "@/features/local-development/imported-conversation.server";
 
 import { webServerFetch } from "../../lib/web-api/server";
 import { loadWorkspaceSession } from "./session-data";
@@ -23,6 +28,7 @@ const profile = {
 describe("loadWorkspaceSession", () => {
   beforeEach(() => {
     vi.mocked(cookies).mockResolvedValue({ has: vi.fn(() => false) } as never);
+    vi.mocked(readImportedPreviewConversation).mockResolvedValue(null);
   });
 
   afterEach(() => {
@@ -64,6 +70,7 @@ describe("loadWorkspaceSession", () => {
     await expect(loadWorkspaceSession()).resolves.toEqual({ kind: "unauthenticated" });
     expect(webServerFetch).toHaveBeenCalledTimes(1);
     expect(webServerFetch).toHaveBeenCalledWith("/web/v1/me");
+    expect(readImportedPreviewConversation).not.toHaveBeenCalled();
   });
 
   it("maps a profile 401 without a refresh cookie to unauthenticated without loading conversations", async () => {

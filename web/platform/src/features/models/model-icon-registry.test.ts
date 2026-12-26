@@ -8,8 +8,9 @@ import { getModelPresentation } from "./ModelCard/model-card-content";
 import { getModelIconPath, modelIconRegistry } from "./model-icon-registry";
 
 describe("model icon registry", () => {
-  it("covers the full catalog without guessing icons for unlisted models", () => {
-    expect(Object.keys(modelIconRegistry).sort()).toEqual(catalog.items.map(model => model.id).sort());
+  it("covers the full catalog and retains the icon for historical GPT-5.5 conversations", () => {
+    expect(Object.keys(modelIconRegistry).sort()).toEqual([...catalog.items.map(model => model.id), "gpt_5_5"].sort());
+    expect(getModelIconPath("gpt_5_5")).toBe(getModelIconPath("gpt_5"));
     for (const model of catalog.items) {
       const path = getModelIconPath(model.id);
       expect(path === brandLogoPath || /^\/assets\/images\/models\/.*\.svg$/.test(path ?? ""), model.id).toBe(true);

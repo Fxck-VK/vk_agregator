@@ -33,7 +33,7 @@ describe("MasonryGrid consumer contract", () => {
     const source = readSource(sourcePath);
 
     expect(source).toContain('import { MasonryGrid } from "@/components/ui/MasonryGrid/MasonryGrid";');
-    expect(source).toContain("<MasonryGrid>");
+    expect(source).toMatch(/<MasonryGrid(?:\s[^>]*|)>/);
     expect(source).not.toContain("styles.grid");
   });
 
