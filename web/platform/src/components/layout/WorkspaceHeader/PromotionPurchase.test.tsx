@@ -30,7 +30,7 @@ async function applyCode() {
 it("applies the same verified discount to the card and checkout, preserving full stars and regular renewal", async () => {
   show(); await applyCode();
   expect(startCard()).toHaveTextContent("466,65"); expect(startCard()).toHaveTextContent("1 250");
-  expect(screen.getByText(/Lite → Start\+:/)).toHaveTextContent("549");
+  expect(screen.getByRole("link", { name: "рекуррентными платежами" })).toHaveAttribute("href", "/ru/legal/paid-access");
   fireEvent.click(within(startCard()).getByRole("button", { name: "Активировать подписку" }));
   await waitFor(() => expect(createSubscriptionCheckout).toHaveBeenCalledWith({ plan_code: "start", auto_renew: true, retry_policy_version: 1, promo_code: "FIRST15", promo_revision: 3 }, expect.any(String)));
   expect(checkoutNavigation.open).toHaveBeenCalledWith(payment.confirmation_url);
