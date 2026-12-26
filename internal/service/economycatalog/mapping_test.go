@@ -7,7 +7,7 @@ import (
 	"vk-ai-aggregator/internal/service/providermodels"
 )
 
-func TestResearchMappingsReferenceExistingPublicProducts(t *testing.T) {
+func TestResearchMappingsReferenceKnownProducts(t *testing.T) {
 	registry := providermodels.StaticRegistry()
 	known := map[string]bool{}
 	for _, model := range registry.TextAliases {
@@ -22,7 +22,8 @@ func TestResearchMappingsReferenceExistingPublicProducts(t *testing.T) {
 	for _, route := range registry.VideoRouteModels {
 		known[string(route.Alias)] = true
 	}
-	for _, model := range providermodels.TextCandidates() {
+	// Historical pricing references can outlive a selectable provider route.
+	for _, model := range providermodels.KnownPaidTextModels() {
 		known[model.PublicID] = true
 	}
 	for _, model := range providermodels.MediaCandidates() {
@@ -34,7 +35,7 @@ func TestResearchMappingsReferenceExistingPublicProducts(t *testing.T) {
 		}
 		for _, id := range model.Mapping.ProductIDs {
 			if !known[id] {
-				t.Errorf("%s references absent public product %s", model.ID, id)
+				t.Errorf("%s references unknown product %s", model.ID, id)
 			}
 		}
 	}
