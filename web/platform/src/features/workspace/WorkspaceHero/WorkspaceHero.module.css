@@ -2,6 +2,21 @@
   min-inline-size: 0;
 }
 
+.composer textarea:placeholder-shown {
+  overflow-x: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.composer textarea::placeholder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.composer [data-manually-expanded="false"] textarea:placeholder-shown {
+  padding-inline-end: 0;
+}
+
 .modelControls {
   display: contents;
 }

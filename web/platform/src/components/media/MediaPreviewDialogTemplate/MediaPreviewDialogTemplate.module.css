@@ -303,17 +303,6 @@
     background-color var(--motion-fast);
 }
 
-.primaryAction {
-  min-block-size: 3.5rem;
-  border: 0;
-  padding: 0.8rem 1.25rem;
-  background: var(--color-accent);
-}
-
-.primaryAction:hover {
-  background: var(--color-accent-hover, var(--color-accent-strong));
-}
-
 .secondaryActions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

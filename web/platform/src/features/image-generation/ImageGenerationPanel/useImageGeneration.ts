@@ -9,7 +9,7 @@ import { loadImageModelCatalog } from "@/features/models/image-model-catalog-cac
 import { useReleaseView } from "@/features/release/ReleaseViewProvider";
 import { imagePrice } from "@/features/models/image-price";
 import { resolveImageResolution } from "@/features/image-generation/image-resolution-options";
-import { useWorkspaceModelSelection } from "@/features/models/WorkspaceModelSelection/WorkspaceModelSelection";
+import { useWorkspaceModelSelection, type ImageEditorModelSelection } from "@/features/models/WorkspaceModelSelection/WorkspaceModelSelection";
 import {
   parseAccountBalance,
   parseImageJobActivation,
@@ -384,7 +384,31 @@ export function useImageGeneration({ access = "authenticated", model, promptValu
     setStage("editor");
   }, [busy]);
 
+  const modelChoices = useMemo(() => catalog?.view === view
+    ? catalog.items.map(item => ({ ...item, category: "images" as const }))
+    : [], [catalog, view]);
+  const selectImageModel = useCallback((modelId: string) => {
+    if (model !== undefined || stage !== "editor") return;
+    const nextModel = modelChoices.find(item => item.id === modelId);
+    if (!nextModel || nextModel.id === selectedModel?.id) return;
+    setFallbackModelID(nextModel.id);
+    setWorkspaceModelId?.(nextModel.id);
+    setQualitySelection({ modelID: nextModel.id, value: resolveImageResolution(nextModel.quality_options, imageQuality, nextModel.default_quality) });
+    setOutputCountSelection({ modelID: nextModel.id, value: Math.min(outputCount, Math.max(1, nextModel.max_output_count ?? 1)) });
+    setPrepareIntent(null);
+    setPreparation(null);
+    setError(null);
+  }, [imageQuality, model, modelChoices, outputCount, selectedModel?.id, setWorkspaceModelId, stage]);
+  const modelSelection = useMemo<ImageEditorModelSelection | null>(() => model === undefined ? {
+    models: modelChoices,
+    selectedModelId: selectedModel?.id ?? "",
+    disabled: stage !== "editor",
+    status: stage === "loading" ? "loading" : stage === "loadFailure" ? "failure" : "ready",
+    selectModel: selectImageModel,
+  } : null, [model, modelChoices, selectedModel?.id, selectImageModel, stage]);
+
   return {
+    modelSelection,
     stage, busy, selectedModel, canPrepare, prompt, preparation, confirmationBalanceKnown, activeJob, result,
     editorError, confirmationError, loadFailure,
     retryModelCatalog, prepareImage, activateImage, handleJobUpdate, showResult, createAnother, changePrompt, reset,

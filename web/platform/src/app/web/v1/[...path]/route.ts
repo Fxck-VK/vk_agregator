@@ -17,6 +17,7 @@ import { previewAuthMethods } from "@/lib/auth/methods";
 import { localWorkspacePreviewProfile } from "@/features/session/local-workspace-preview";
 import { markPreviewArtifactDeleted, previewDeletedArtifactIDs, previewWithTombstones } from "@/features/local-development/preview-artifact-deletion.server";
 import { decodePreviewImageID } from "@/features/local-development/preview-image";
+import { previewMp3ArtifactId } from "@/features/local-development/audio-download-preview";
 import { releaseStateForRequest } from "@/features/release/server";
 import { featureEnabled, filterReleaseCatalog } from "@/features/release/policy";
 import { projectChatModelCatalog, projectImageModelCatalog, projectVideoModelCatalog } from "@/features/models/model-catalog-contract";
@@ -68,7 +69,33 @@ async function handleSource(request: Request): Promise<Response> {
   if (isLocalWorkspacePreviewEnabled() && requestURL.pathname.startsWith("/web/v1/payments/")) {
     return Response.json({ error: "Payments require a real authenticated backend" }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
+  if (isLocalWorkspacePreviewEnabled() && (request.method === "GET" || request.method === "HEAD")) {
+    if (requestURL.pathname === `/web/v1/audio-download-artifacts/${previewMp3ArtifactId}`) {
+      const fixture = await readFile(join(process.cwd(), "src/features/local-development/fixtures/audio-download-preview.mp3"));
+      return new Response(request.method === "HEAD" ? null : new Uint8Array(fixture), {
+        headers: {
+          "Cache-Control": "no-store",
+          "Content-Type": "audio/mpeg",
+          "Content-Length": String(fixture.length),
+          "Content-Disposition": 'attachment; filename="epifera-demo.mp3"',
+        },
+      });
+    }
+    const videoID = requestURL.pathname.match(/^\/web\/v1\/video-artifacts\/([a-f0-9-]{36})$/i)?.[1];
+    if (videoID) {
+      const { importedPreviewVideo } = await import("@/features/local-development/imported-conversation.server");
+      return await importedPreviewVideo(request, videoID) ?? previewJsonError(404);
+    }
+    const conversationID = requestURL.pathname.match(/^\/web\/v1\/conversations\/([^/]+)\/messages$/)?.[1];
+    if (request.method === "GET" && (conversationID || requestURL.pathname === "/web/v1/conversations")) {
+      const { readImportedPreviewConversation } = await import("@/features/local-development/imported-conversation.server");
+      const imported = await readImportedPreviewConversation();
+      if (imported && conversationID === imported.conversation.id) return previewJson(imported.history);
+      if (imported && !conversationID) return previewJson({ items: [imported.conversation, ...localWorkspacePreviewConversations] });
+    }
+  }
   if (isLocalWorkspacePreviewEnabled() && request.method === "GET") {
+    if (requestURL.pathname === "/web/v1/presentations") return previewJson({ items: [] });
     if (requestURL.pathname === "/web/v1/billing/history") return previewJson({ items: [], next_cursor: null });
     if (requestURL.pathname === "/web/v1/conversations") return previewJson({ items: localWorkspacePreviewConversations });
     if (requestURL.pathname === "/web/v1/auth/methods") return previewJson(previewAuthMethods);

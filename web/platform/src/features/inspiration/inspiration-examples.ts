@@ -26,7 +26,7 @@ export type InspirationExample = {
 type UploadedExample = Pick<
   InspirationExample,
   "id" | "mediaType" | "mediaPath" | "posterPath" | "mediaAlt" | "mediaWidth" | "mediaHeight" | "title"
->;
+> & Partial<Pick<InspirationExample, "prompt">>;
 
 function uploadedExample(example: UploadedExample, msg: Translator = getTranslator("ru")): InspirationExample {
   return {
@@ -34,10 +34,10 @@ function uploadedExample(example: UploadedExample, msg: Translator = getTranslat
     modelId: example.mediaType === "video" ? "video-example" : "image-example",
     modelName: brandName,
     quality: example.mediaType === "video" ? msg("inspirationExamples.video") : msg("inspirationExamples.image"),
-    prompt: msg("inspirationExamples.noPromptIsProvidedForThisExample"),
+    prompt: example.prompt ?? msg("inspirationExamples.noPromptIsProvidedForThisExample"),
     downloadName: `${brandFilePrefix}-${example.id}.${example.mediaType === "video" ? "mp4" : "png"}`,
     openLabel: msg("inspirationExamples.openTheValueExample", { value1: example.title }),
-    canRecreate: false,
+    canRecreate: example.mediaType === "image" && Boolean(example.prompt?.trim()),
   };
 }
 
@@ -45,6 +45,17 @@ export function getInspirationExamples(locale: Locale = "ru"): readonly Inspirat
   const msg = getTranslator(locale);
   const t = getDictionary(locale);
   return [
+    // New owner-supplied cards go first; preserve the older examples' stable IDs.
+    uploadedExample({
+      id: "porcelain-beauty",
+      mediaType: "image",
+      mediaPath: assetPaths.images.inspiration.porcelainBeauty,
+      mediaAlt: msg("inspirationExamples.porcelainBeautyAlt"),
+      mediaWidth: 1024,
+      mediaHeight: 1536,
+      title: msg("inspirationExamples.porcelainBeautyTitle"),
+      prompt: msg("inspirationExamples.porcelainBeautyPrompt"),
+    }, msg),
     {
       id: "paper-crane-cloud",
       modelId: "gpt_image_2",

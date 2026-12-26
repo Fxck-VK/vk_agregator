@@ -20,7 +20,7 @@ beforeEach(() => {
   const images = projectImageModelCatalog(parseModelCatalog(catalogueJSON)).items.map(model => ({ ...model, category: "images" as const }));
   const catalog: GenerationModelCatalog = { items: [...images, { id: "chatgpt", name: `${brandName} Chat`, description: "Chat", category: "text", categories: ["free", "text"], estimate_credits: 0 }], default_model_id: "chatgpt", categoryErrors: {} };
   vi.mocked(loadGenerationModelCatalog).mockResolvedValue(catalog);
-  vi.mocked(useGenerationCatalog).mockReturnValue({ catalog, pending: false, failed: false, status: "ready", retry: vi.fn() });
+  vi.mocked(useGenerationCatalog).mockReturnValue({ enabled: true, catalog, pending: false, failed: false, status: "ready", retry: vi.fn() });
 });
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
 

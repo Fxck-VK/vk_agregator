@@ -10,7 +10,7 @@ describe("shared first-release policy", () => {
     expect(new Set(releaseFeatures.map(f => f.id)).size).toBe(releaseFeatures.length);
   });
   it("blocks direct and encoded unfinished routes while preserving account and legal", () => {
-    for (const route of ["/ru/app/music", "/app/speech", "/ru/mcp", "/business", "/app/%6dusic"]) {
+    for (const route of ["/ru/app/music", "/app/speech", "/app/presentations", "/app/workflows", "/ru/mcp", "/business", "/app/%6dusic"]) {
       expect(allowsReleasePath(route, "prod")).toBe(false);
       expect(allowsReleasePath(route, "dev")).toBe(true);
     }

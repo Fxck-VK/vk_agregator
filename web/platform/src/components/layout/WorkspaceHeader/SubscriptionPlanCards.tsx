@@ -21,7 +21,7 @@ type Plan = {
   creditPeriod: string;
   credits: string;
   features: {
-    icon: "imageGeneration" | "videoGeneration" | "aiModels" | "presentationGeneration";
+    icon: "imageGeneration" | "videoGeneration" | "aiModels";
     text: string;
   }[];
   popular?: boolean;
@@ -100,7 +100,6 @@ export function SubscriptionPlanCards({ onActivate, liteVisible = true, amountFo
         { icon: "imageGeneration", text: msg("subscriptionPlansDialog.upTo41ImageGenerationsWithPopular") },
         { icon: "videoGeneration", text: msg("subscriptionPlansDialog.upTo15VideoGenerations") },
         { icon: "aiModels", text: msg("subscriptionPlansDialog.accessToChatgptGeminiClaudeSunoKimi") },
-        { icon: "presentationGeneration", text: msg("subscriptionPlansDialog.4PresentationGenerations") },
       ],
     },
     {
@@ -113,7 +112,6 @@ export function SubscriptionPlanCards({ onActivate, liteVisible = true, amountFo
         { icon: "imageGeneration", text: msg("subscriptionPlansDialog.upTo75ImageGenerationsWithPopular") },
         { icon: "videoGeneration", text: msg("subscriptionPlansDialog.upTo15VideoGenerations") },
         { icon: "aiModels", text: msg("subscriptionPlansDialog.accessToAllCoreAiModels") },
-        { icon: "presentationGeneration", text: msg("subscriptionPlansDialog.7PresentationGenerations") },
       ],
     },
     {
@@ -126,7 +124,6 @@ export function SubscriptionPlanCards({ onActivate, liteVisible = true, amountFo
         { icon: "imageGeneration", text: msg("subscriptionPlansDialog.upTo160ImageGenerations") },
         { icon: "videoGeneration", text: msg("subscriptionPlansDialog.upTo32VideoGenerations") },
         { icon: "aiModels", text: msg("subscriptionPlansDialog.extendedAiModelAccess") },
-        { icon: "presentationGeneration", text: msg("subscriptionPlansDialog.16PresentationGenerations") },
       ],
       popular: true,
     },
@@ -140,7 +137,6 @@ export function SubscriptionPlanCards({ onActivate, liteVisible = true, amountFo
         { icon: "imageGeneration", text: msg("subscriptionPlansDialog.upTo408ImageGenerations") },
         { icon: "videoGeneration", text: msg("subscriptionPlansDialog.upTo62VideoGenerations") },
         { icon: "aiModels", text: msg("subscriptionPlansDialog.maximumLimitsAcrossAllAiModels") },
-        { icon: "presentationGeneration", text: msg("subscriptionPlansDialog.41PresentationGenerations") },
       ],
     },
   ];

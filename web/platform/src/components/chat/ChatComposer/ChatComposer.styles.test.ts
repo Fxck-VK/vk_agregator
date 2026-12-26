@@ -7,6 +7,10 @@ const stylesheet = readFileSync(
   resolve(process.cwd(), "src/components/chat/ChatComposer/ChatComposer.module.css"),
   "utf8",
 );
+const composerRowStylesheet = readFileSync(
+  resolve(process.cwd(), "src/components/chat/ChatComposer/ChatComposerRow.module.css"),
+  "utf8",
+);
 const inputControlStylesheet = readFileSync(
   resolve(process.cwd(), "src/components/ui/InputControlChip/InputControlChip.module.css"),
   "utf8",
@@ -87,9 +91,11 @@ describe("ChatComposer landing styles", () => {
     const groupRule = rule(inputControlStylesheet, "\\.group");
     const submitRule = rule(submitButtonStylesheet, "\\.button");
 
-    expect(surfaceRule).toContain("--input-control-size: 2.5rem");
+    const sizingRule = rule(composerRowStylesheet, "\\.controlsSizing");
+    expect(surfaceRule).toContain('composes: controlsSizing from "./ChatComposerRow.module.css"');
+    expect(sizingRule).toContain("--input-control-size: 2.5rem");
     expect(surfaceRule).toContain("--input-control-padding-inline: var(--space-3)");
-    expect(surfaceRule).toContain("--input-control-icon-size: 1.125rem");
+    expect(sizingRule).toContain("--input-control-icon-size: 1.125rem");
     expect(surfaceRule).toContain("--input-control-row-gap: var(--space-2)");
     expect(chipRule).toContain("min-block-size: var(--input-control-size, 3.25rem)");
     expect(chipRule).toContain("padding-inline: var(--input-control-padding-inline, var(--space-4))");

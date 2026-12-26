@@ -1,6 +1,6 @@
 import { brandName } from "@/config/brand";
 import { renderToStaticMarkup } from "react-dom/server";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // This baseline suite exercises the complete DEV interface, including draft links.
@@ -16,6 +16,8 @@ vi.mock("@/features/release/ReleaseViewProvider", async () => {
 
 vi.mock("next/navigation", () => ({
   useRouter: vi.fn(() => ({ push: vi.fn() })),
+  usePathname: vi.fn(() => "/ru/app"),
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock("@/features/models/generation-model-catalog", () => ({
@@ -23,9 +25,13 @@ vi.mock("@/features/models/generation-model-catalog", () => ({
 }));
 
 import { ru } from "@/i18n/ru";
+import { usePathname, useRouter } from "next/navigation";
+import { clearPendingConversationBootstraps, readPendingConversationBootstrap } from "@/features/conversations/pending-conversation-bootstrap";
 import { WorkspaceConversationListProvider } from "@/features/conversations/WorkspaceConversationList/WorkspaceConversationList";
 import { inspirationExamples } from "@/features/inspiration/inspiration-examples";
+import { GenerationCatalogProvider } from "@/features/models/GenerationCatalogProvider";
 import { loadGenerationModelCatalog } from "@/features/models/generation-model-catalog";
+import { WorkspaceModelSelector } from "@/features/models/WorkspaceModelSelector/WorkspaceModelSelector";
 import { imageModelFixture } from "@/test/model-catalog";
 
 import { WorkspaceHome } from "./WorkspaceHome";
@@ -71,6 +77,7 @@ describe("WorkspaceHome", () => {
     const text = markup.replace(/<[^>]+>/g, "");
 
     expect(text).toContain("Простой старт в мир нейросетей");
+    expect(markup).toContain("<p>без VPN</p>");
     expect(markup).not.toContain("Новости");
     expect(markup).not.toContain("Всё нужное для работы с AI — рядом");
     expect(markup).toContain("Популярные нейросети");
@@ -99,10 +106,11 @@ describe("WorkspaceHome", () => {
     expect(markup).not.toContain("до 13 генераций изображений");
     expect(markup).not.toContain("до 2 генераций видео");
     expect(markup).not.toContain("Доступ к популярным нейросетям");
-    expect(text).toContain("Единый баланс звёзд");
-    expect(text).toContain("Следующее списание при автопродлении");
-    expect(text).toContain("Start+ · 549 ₽");
-    expect(text).toContain("1 250 звёзд / 30 дней");
+    expect(markup).toContain("<strong>Единый баланс звёзд</strong><span>Цена генерации зависит от модели и настроек.");
+    expect(markup).toContain("<strong>Пробный период — 7 дней</strong><span>");
+    expect(markup).toContain("Звёзды от пополнений учитываются отдельно.");
+    expect(markup).toContain("<strong>Следующее списание при автопродлении</strong><span>");
+    expect(text).toContain("Start+: 549 ₽ за 30 дней. В тариф входит 1 250 звёзд.");
     expect(markup).toContain('src="/assets/icons/ui/image-generations-white.svg"');
     expect(markup).toContain('src="/assets/icons/ui/video-generations-white.svg"');
     expect(markup).toContain('src="/assets/icons/ui/ai-access-white.svg"');
@@ -370,5 +378,44 @@ describe("WorkspaceHome", () => {
 
     expect(layout).toContainElement(screen.getByRole("heading", { name: ru.workspace.startTitle }));
     expect(layout).toContainElement(screen.getByRole("textbox", { name: ru.conversations.composerPlaceholder }));
+  });
+
+  it("starts a plain new chat with the catalogue default shown in the header", async () => {
+    const push = vi.fn();
+    vi.mocked(useRouter).mockReturnValue({ push } as never);
+    vi.mocked(usePathname).mockReturnValue("/ru/app/chats");
+    const catalog = {
+      ...generationCatalog(),
+      items: [{ ...chatModel, id: "other-chat", name: "Other Chat", estimate_credits: 25 }, chatModel],
+    };
+    try {
+      render(
+        <WorkspaceConversationListProvider accountId="new-chat-default-model" initialConversations={[]}>
+          <GenerationCatalogProvider initial={catalog}>
+            <header><WorkspaceModelSelector /></header>
+            <WorkspaceHome section="chats" />
+          </GenerationCatalogProvider>
+        </WorkspaceConversationListProvider>,
+      );
+      fireEvent.change(screen.getByRole("textbox", { name: ru.conversations.composerPlaceholder }), {
+        target: { value: "Первое сообщение" },
+      });
+      const send = screen.getByRole("button", { name: ru.workspace.promptSubmit });
+      await waitFor(() => expect(send).toBeEnabled());
+      expect(within(screen.getByRole("banner")).getByRole("button", { name: ru.modelSelector.triggerLabel(chatModel.name) })).toBeVisible();
+      fireEvent.click(send);
+      expect(push).toHaveBeenCalledTimes(1);
+      const href = push.mock.calls[0][0] as string;
+      expect(href).toMatch(/^\/ru\/app\/chat\/[0-9a-f-]+\?pending=1$/);
+      const conversationId = href.split("/").at(-1)!.split("?")[0];
+      expect(readPendingConversationBootstrap(conversationId)).toMatchObject({
+        modelId: chatModel.id,
+        prompt: "Первое сообщение",
+      });
+    } finally {
+      vi.mocked(useRouter).mockReset().mockImplementation(() => ({ push: vi.fn() }) as never);
+      vi.mocked(usePathname).mockReturnValue("/ru/app");
+      clearPendingConversationBootstraps();
+    }
   });
 });

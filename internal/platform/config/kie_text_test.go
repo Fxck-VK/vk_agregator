@@ -7,7 +7,7 @@ import (
 )
 
 func TestKIETextRequiresExplicitVerificationAndCredentials(t *testing.T) {
-	cfg := Config{KIEBaseURL: "https://api.kie.ai", FeatureTextGPT55Enabled: true}
+	cfg := Config{KIEBaseURL: "https://api.kie.ai", FeatureTextGPT56TerraEnabled: true}
 	if cfg.validateKIEText() == nil || len(cfg.KIETextModels()) != 0 {
 		t.Fatal("unconfigured model enabled")
 	}
@@ -93,14 +93,18 @@ func TestTextModelEnvFlagsDefaultOffAndResolveProvider(t *testing.T) {
 	}
 	t.Setenv("KIE_TEXT_LIMITS_VERIFIED", "true")
 	t.Setenv("APIMART_TEXT_LIMITS_VERIFIED", "true")
+	t.Setenv(providermodels.FeatureTextGPT55, "true")
 	cfg = Load()
 	for _, model := range providermodels.PaidTextModels() {
 		if !cfg.TextModelEnabled(model.PublicID) {
 			t.Fatalf("env flag missing: %s", model.PublicID)
 		}
 	}
-	if len(cfg.KIETextModels()) != 10 || len(cfg.APIMartTextModels()) != 1 || cfg.APIMartTextModels()[0] != "claude-fable-5.1" {
+	if len(cfg.KIETextModels()) != 9 || len(cfg.APIMartTextModels()) != 1 || cfg.APIMartTextModels()[0] != "claude-fable-5.1" {
 		t.Fatal("incorrect provider split")
+	}
+	if cfg.TextModelEnabled(providermodels.PublicTextGPT55) || slices.Contains(cfg.KIETextModels(), providermodels.ModelGPT55) {
+		t.Fatal("legacy flag enabled the retired model")
 	}
 	if err := cfg.validateKIEText(); err != nil {
 		t.Fatal(err)

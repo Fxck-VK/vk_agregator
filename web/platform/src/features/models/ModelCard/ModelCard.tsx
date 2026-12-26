@@ -4,10 +4,10 @@ import { BrandText } from "@/components/brand/BrandName/BrandName";
 
 import { useMessages, useDictionary } from "@/i18n/LocaleProvider";
 
-import Link from "@/i18n/Link";
 import type { ReactNode } from "react";
 
 import { CreditAmount } from "@/components/ui/CreditAmount/CreditAmount";
+import { CatalogCard } from "@/components/ui/CatalogCard/CatalogCard";
 import selectableStyles from "@/components/ui/selectable-control.module.css";
 
 import { ModelIcon } from "../ModelIcon/ModelIcon";
@@ -46,6 +46,7 @@ type CatalogueModelCardProps = SharedModelCardProps & {
 };
 
 type SelectorModelCardProps = SharedModelCardProps & {
+  disabled?: boolean;
   descriptionContent?: ReactNode;
   descriptionId?: string;
   descriptionMode?: "inline" | "tooltip";
@@ -77,6 +78,7 @@ export function ModelCard(props: Readonly<ModelCardProps>) {
         aria-pressed={props.selected}
         className={classNames}
         data-testid={testId}
+        disabled={props.disabled}
         onClick={() => props.onActivate(model, presentation.href)}
         type="button"
       >
@@ -97,42 +99,17 @@ export function ModelCard(props: Readonly<ModelCardProps>) {
     ...(model.estimate_credits === undefined ? [] : [model.estimate_credits]),
   ];
   const minimumPrice = prices.length > 0 ? Math.min(...prices) : null;
-  const classNames = [styles.cardLink, className].filter(Boolean).join(" ");
-  const card = (
-    <article className={styles.card}>
-      <div className={styles.cardTop}>
-        <ModelIcon src={presentation.artworkSrc} />
-        {minimumPrice !== null ? <CreditAmount className={styles.price} value={minimumPrice} /> : null}
-      </div>
-      <div className={styles.copy}>
-        <h3><BrandText>{model.name}</BrandText></h3>
-        <p><BrandText>{presentation.description}</BrandText></p>
-      </div>
-    </article>
-  );
-
-  if (props.interactive === false) {
-    return (
-      <div
-        className={`${classNames} ${styles.placeholder}`}
-        data-interactive="false"
-        data-testid={testId ?? "catalog-placeholder-card"}
-      >
-        {card}
-      </div>
-    );
-  }
-
   return (
-    <Link
-      aria-label={`${t.modelsCatalog.openGeneratorLabel}: ${model.name}`}
-      className={classNames}
-      data-revealed={props.revealed || undefined}
-      data-testid={testId}
-      href={presentation.href}
-      prefetch={false}
-    >
-      {card}
-    </Link>
+    <CatalogCard
+      className={className}
+      description={<BrandText>{presentation.description}</BrandText>}
+      detail={minimumPrice !== null ? <CreditAmount className={styles.price} value={minimumPrice} /> : null}
+      href={props.interactive === false ? undefined : presentation.href}
+      icon={<ModelIcon src={presentation.artworkSrc} />}
+      label={`${t.modelsCatalog.openGeneratorLabel}: ${model.name}`}
+      revealed={props.revealed}
+      testId={testId ?? (props.interactive === false ? "catalog-placeholder-card" : undefined)}
+      title={<BrandText>{model.name}</BrandText>}
+    />
   );
 }

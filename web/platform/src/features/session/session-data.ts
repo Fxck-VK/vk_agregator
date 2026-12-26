@@ -23,11 +23,13 @@ export type WorkspaceSession =
 
 export async function loadWorkspaceSession(): Promise<WorkspaceSession> {
   if (isLocalWorkspacePreviewEnabled()) {
+    const { readImportedPreviewConversation } = await import("@/features/local-development/imported-conversation.server");
+    const imported = await readImportedPreviewConversation();
     return {
       kind: "authenticated",
       profile: localWorkspacePreviewProfile,
       balance: localWorkspacePreviewBalance,
-      conversations: localWorkspacePreviewConversations,
+      conversations: imported ? [imported.conversation, ...localWorkspacePreviewConversations] : localWorkspacePreviewConversations,
     };
   }
 

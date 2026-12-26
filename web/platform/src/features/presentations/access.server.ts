@@ -3,6 +3,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { parseAccountProfile } from "@/lib/web-api/contracts";
 import { webServerFetch } from "@/lib/web-api/server";
+import { deckQuotePath, deckQuoteSchema, type DeckQuote } from "./deck-quote";
 
 export type PresentationAccess =
   | { kind: "guest" | "refresh_required" | "unavailable" }
@@ -10,9 +11,18 @@ export type PresentationAccess =
 
 export async function presentationApiReachable() {
   try {
-    const response = await webServerFetch("/web/v1/presentations/quote", { signal: AbortSignal.timeout(1500), redirect: "error" });
+    const response = await webServerFetch(deckQuotePath, { signal: AbortSignal.timeout(1500), redirect: "error" });
     return response.ok || response.status === 401;
   } catch { return false; }
+}
+
+export async function loadPresentationQuote(): Promise<DeckQuote | null> {
+  try {
+    const response = await webServerFetch(deckQuotePath, { signal: AbortSignal.timeout(3000), redirect: "error" });
+    return response.ok ? deckQuoteSchema.parse(await response.json()) : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function loadPresentationAccess(): Promise<PresentationAccess> {

@@ -23,6 +23,22 @@ function simulator(scenario: () => "success" | "error" | "slow" = () => "success
 afterEach(() => vi.useRealTimers());
 
 describe("local conversation simulation", () => {
+  it("saves, switches, and clears an assistant rating in preview history", async () => {
+    const local = simulator();
+    const message = seed.messages[conversationID].items[0];
+    const path = `${messagePath}/${message.id}/rating` as const;
+    for (const rating of ["like", "dislike", null]) {
+      const response = local.handle(path, { method: "PUT", body: JSON.stringify({ rating }) });
+      expect(response?.status).toBe(200);
+      expect(await response?.json()).toEqual({ rating });
+      const history = parseConversationMessageList(await local.handle(messagePath)!.json());
+      expect(history.items[0].rating).toBe(rating);
+    }
+    expect(local.handle(path, { method: "PUT", body: '{"rating":"invalid"}' })?.status).toBe(400);
+    const missingPath = `${messagePath}/${artifactID}/rating` as const;
+    expect(local.handle(missingPath, { method: "PUT", body: '{"rating":"like"}' })?.status).toBe(404);
+  });
+
   it("renames a preview conversation and keeps the new title in subsequent reads", async () => {
     const local = simulator();
     const path = `/web/v1/conversations/${conversationID}` as const;

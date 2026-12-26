@@ -1,9 +1,13 @@
 "use client";
 
+import { assetPaths } from "@/assets/asset-paths";
+import { AssetIcon } from "@/components/icons/AssetIcon";
 import { LoadingIndicator } from "@/components/ui/AsyncState/AsyncState";
 import { RetryAction } from "@/components/ui/AsyncState/RetryAction";
+import buttonStyles from "@/components/ui/Button/Button.module.css";
 import { useOptionalWorkspaceAccount } from "@/features/account/WorkspaceAccount/WorkspaceAccount";
-import { useDictionary } from "@/i18n/LocaleProvider";
+import { useDictionary, useMessages } from "@/i18n/LocaleProvider";
+import Link from "@/i18n/Link";
 import { presentationWorkspacePath } from "@/features/presentations/route";
 
 
@@ -19,7 +23,6 @@ import styles from "./WorkspaceHeader.module.css";
 
 type WorkspaceHeaderProps = {
   balance: number | null;
-  sectionNavigation?: ReactNode;
   trailingAction?: ReactNode;
 };
 
@@ -39,6 +42,8 @@ function getWorkspaceHeaderTitle(pathname: string | null, t: Dictionary) {
     case "/app/speech":
     case "/app/audio-download":
       return t.navigation.audio;
+    case "/app/workflows":
+      return t.navigation.workflows;
     case presentationWorkspacePath:
       return t.navigation.presentations;
     case "/app/profile":
@@ -48,24 +53,30 @@ function getWorkspaceHeaderTitle(pathname: string | null, t: Dictionary) {
   }
 }
 
-export function WorkspaceHeader({ balance, sectionNavigation, trailingAction }: WorkspaceHeaderProps) {
+export function WorkspaceHeader({ balance, trailingAction }: WorkspaceHeaderProps) {
   const account = useOptionalWorkspaceAccount();
   balance = account ? account.balance : balance;
   const t = useDictionary();
+  const msg = useMessages();
   const pathname = usePathname();
   const title = getWorkspaceHeaderTitle(pathname, t);
-  const isAudioDownload = pathname === "/app/audio-download";
-  const headerClassName = isAudioDownload ? `${styles.header} ${styles.audioDownload}` : styles.header;
+  const isMusic = pathname === "/app/music";
   const isBalanceLoading = balance === null;
 
   return (
     <>
-      <header aria-label={title} className={headerClassName} data-testid="workspace-header">
+      <header aria-label={title} className={styles.header} data-testid="workspace-header" data-music-header={isMusic || undefined}>
         <div className={styles.leading}>
-          {isAudioDownload || pathname === presentationWorkspacePath ? null : <WorkspaceModelSelector />}
-          {sectionNavigation}
+          {pathname === presentationWorkspacePath ? null : <WorkspaceModelSelector />}
         </div>
         <div className={styles.trailing}>
+          {isMusic ? (
+            <Link aria-label={msg("music.studio.myTracks")} className={`${buttonStyles.button} ${buttonStyles.outline} ${styles.musicTracks}`}
+              href="/app/files?category=music">
+              <AssetIcon iconName="file-library" source={assetPaths.icons.features.fileLibrary} />
+              <span className={styles.musicTracksLabel}>{msg("music.studio.myTracks")}</span>
+            </Link>
+          ) : null}
           {trailingAction ?? (
             <>
               {account?.failed && isBalanceLoading ? <RetryAction iconOnly label={t.preloading.balanceRetry} onClick={account.retry} /> : balance === null ? (

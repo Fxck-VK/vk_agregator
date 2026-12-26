@@ -80,7 +80,7 @@ func TestWebChatUsesTheRequestedPublicModelInTheSameConversation(t *testing.T) {
 func TestWebChatCatalogUsesEnabledModelsAndServerPrices(t *testing.T) {
 	h, _, sessions := newTestHandler(t)
 	prices, _ := pricingcatalog.NewStaticCatalog()
-	h.cfg.TextModels = textgeneration.Models([]string{"gpt_5_5"}, prices)
+	h.cfg.TextModels = textgeneration.Models([]string{"gpt_5_6_terra"}, prices)
 	h.deps.ImagePricing = prices
 	for _, available := range []bool{true, false} {
 		if !available {

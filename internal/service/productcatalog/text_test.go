@@ -22,7 +22,7 @@ func TestTextCatalogKeepsProviderVerificationIndependent(t *testing.T) {
 	for _, tc := range []struct {
 		kie, apimart bool
 		count        int
-	}{{false, false, 1}, {true, false, 11}, {false, true, 2}, {true, true, 12}} {
+	}{{false, false, 1}, {true, false, 10}, {false, true, 2}, {true, true, 11}} {
 		cfg.KIETextLimitsVerified, cfg.APIMartTextLimitsVerified = tc.kie, tc.apimart
 		catalog, err := FromConfig(cfg, prices)
 		if err != nil {

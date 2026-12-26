@@ -12,7 +12,7 @@ import (
 )
 
 func TestWebPaidTextUsesServerRoutingAndPrice(t *testing.T) {
-	for _, id := range []string{"gpt_5_5", "claude_opus_4_7", "gemini_3_1_pro", "claude_opus_4_8", "gpt_5_6_terra", "gpt_6_astra", "claude_opus_5", "gemini_3_7_flash", "claude_fable_5_1", "claude_fable_5", "gemini_3_6_flash"} {
+	for _, id := range []string{"claude_opus_4_7", "gemini_3_1_pro", "claude_opus_4_8", "gpt_5_6_terra", "gpt_6_astra", "claude_opus_5", "gemini_3_7_flash", "claude_fable_5_1", "claude_fable_5", "gemini_3_6_flash"} {
 		t.Run(id, func(t *testing.T) {
 			h, conversations, sessions, jobs, _ := newWebConversationMessageTestHandler(t)
 			prices, _ := pricingcatalog.NewStaticCatalog()
@@ -51,9 +51,9 @@ func TestWebPaidTextRejectsClientProviderAndPrice(t *testing.T) {
 	h, conversations, sessions, jobs, _ := newWebConversationMessageTestHandler(t)
 	owner := uuid.New()
 	conversation := seedWebMessageConversation(t, conversations, owner, domain.ConversationSourceWeb)
-	for _, field := range []string{`"provider":"kie"`, `"cost_estimate":0`, `"pricing_snapshot":{}`, `"model_code":"gpt-5-5"`} {
+	for _, field := range []string{`"provider":"kie"`, `"cost_estimate":0`, `"pricing_snapshot":{}`, `"model_code":"gpt-5-6-terra"`} {
 		recorder := httptest.NewRecorder()
-		h.Routes().ServeHTTP(recorder, safeWebConversationMessageRequest(t, sessions, owner, conversation.ID, uuid.New(), `{"prompt":"Synthetic","model_id":"gpt_5_5",`+field+`}`))
+		h.Routes().ServeHTTP(recorder, safeWebConversationMessageRequest(t, sessions, owner, conversation.ID, uuid.New(), `{"prompt":"Synthetic","model_id":"gpt_5_6_terra",`+field+`}`))
 		if recorder.Code != http.StatusBadRequest || len(jobs.inputs) != 0 {
 			t.Fatal("client execution fields accepted")
 		}

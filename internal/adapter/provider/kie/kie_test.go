@@ -14,7 +14,7 @@ import (
 
 func TestNativeTextContracts(t *testing.T) {
 	for _, tc := range []struct{ model, path, cap, response string }{
-		{providermodels.ModelGPT55, "/codex/v1/responses", "max_output_tokens", `{"status":"completed","output":[{"type":"reasoning","content":[{"type":"output_text","text":"private"}]},{"type":"message","role":"assistant","content":[{"type":"output_text","text":"answer"}]}],"usage":{"input_tokens":9,"output_tokens":5}}`},
+		{providermodels.ModelGPT6Astra, "/codex/v1/responses", "max_output_tokens", `{"status":"completed","output":[{"type":"reasoning","content":[{"type":"output_text","text":"private"}]},{"type":"message","role":"assistant","content":[{"type":"output_text","text":"answer"}]}],"usage":{"input_tokens":4171,"output_tokens":6}}`},
 		{providermodels.ModelClaudeOpus47, "/claude/v1/messages", "max_tokens", `{"stop_reason":"end_turn","content":[{"type":"thinking","text":"private"},{"type":"text","text":"answer"}],"usage":{"input_tokens":9,"output_tokens":5}}`},
 		{providermodels.ModelGemini31Pro, "/gemini-3.1-pro/v1/chat/completions", "max_tokens", `{"choices":[{"message":{"role":"assistant","content":"answer"},"finish_reason":"stop"}],"usage":{"prompt_tokens":9,"completion_tokens":5}}`},
 	} {
@@ -81,7 +81,7 @@ func TestTextFailsClosedBeforeHTTPAndOnMalformedOutput(t *testing.T) {
 		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"answer"}}]}`))
 	}))
 	defer server.Close()
-	p := New(Config{APIKey: "key", BaseURL: server.URL, EnabledModels: []string{providermodels.ModelGemini31Pro}})
+	p := New(Config{APIKey: "key", BaseURL: server.URL, EnabledModels: []string{providermodels.ModelGemini31Pro, providermodels.ModelGPT55}})
 	req := domain.ProviderRequest{Operation: domain.OperationTextGenerate, Modality: domain.ModalityText, ModelCode: providermodels.ModelGemini31Pro, Prompt: strings.Repeat("x", 9000)}
 	if _, err := p.Submit(context.Background(), req); err == nil || calls != 0 {
 		t.Fatal("oversize request sent")
@@ -92,6 +92,6 @@ func TestTextFailsClosedBeforeHTTPAndOnMalformedOutput(t *testing.T) {
 	}
 	req.ModelCode = providermodels.ModelGPT55
 	if _, err := p.Submit(context.Background(), req); err == nil || calls != 1 {
-		t.Fatal("disabled model submitted")
+		t.Fatal("retired model submitted despite explicit configuration")
 	}
 }

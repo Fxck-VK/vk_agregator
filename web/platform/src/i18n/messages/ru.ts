@@ -1,11 +1,13 @@
 import { brandName } from "@/config/brand";
-import { messagesSpeechRu } from "../speech";
 import { messagesAudioDownloadRu } from "../audio-download";
+import { messagesSpeechRu } from "../speech";
 import { messagesMusicCatalogRu } from "../music-catalog";
 import { messagesMusicRu } from "../music";
 import { messagesReleasePreviewRu } from "../release-preview";
 
 export const messagesRu = {
+  "workflows.presentationsDescription": "Создавайте слайды по описанию и скачивайте их в PowerPoint.",
+  "workflows.priceUnavailable": "Цена недоступна",
   "motion.mode": "Режим",
   "motion.orientation": "Ориентация персонажа",
   "motion.byImage": "По фото",
@@ -179,8 +181,8 @@ export const messagesRu = {
   "subscriptionPlansDialog.teamPlan": "Командный тариф",
   "subscriptionPlansDialog.aBusinessPlanWithCustomPricingFor": "Корпоративный тариф с индивидуальной стоимостью для компаний",
   "subscriptionPlansDialog.contactSales": "Связаться с менеджером",
-  "subscriptionPlansDialog.byPurchasingASubscriptionYouAgreeTo": "Покупая подписку, вы соглашаетесь с {agreement} и {recurring}.",
-  "subscriptionPlansDialog.userAgreement": "пользовательским соглашением",
+  "subscriptionPlansDialog.byPurchasingASubscriptionYouAgreeTo": "Покупая подписку, ты соглашаешься с {agreement} и {recurring}",
+  "subscriptionPlansDialog.userAgreement": "Пользовательским соглашением",
   "subscriptionPlansDialog.recurringPayments": "рекуррентными платежами",
   "subscriptionPlansDialog.learnMoreAboutPlans": "Подробнее о тарифах",
   "tokenTopUpDialog.couldNotLoadTokenPacksPleaseTry": "Не удалось загрузить пакеты токенов. Попробуйте ещё раз.",
@@ -207,6 +209,7 @@ export const messagesRu = {
   "videoPlayer.resumeValue": "Продолжить: {value1}",
   "videoPlayer.videoIsTemporarilyUnavailable": "Видео временно недоступно",
   "videoPlayer.videoIsComingSoon": "Видео скоро появится",
+  "videoPlayer.loading": "Загрузка видео",
   "profileLoginMethods.yandex": "Яндекс",
   "profileLoginMethods.y": "Я",
   "conversationComposer.costValueTokens": "Стоимость: {value1}",
@@ -216,6 +219,17 @@ export const messagesRu = {
   "conversationComposer.theMessageIsTooShortForThe": "Сообщение слишком короткое для выбранной модели.",
   "conversationHistory.attachedImage": "Прикреплённое изображение",
   "conversationImageGallery.generatedVideo": "Сгенерированное видео",
+  "videoPlayer.play": "Воспроизвести",
+  "videoPlayer.pause": "Пауза",
+  "videoPlayer.timeline": "Позиция воспроизведения",
+  "videoPlayer.volume": "Громкость",
+  "videoPlayer.mute": "Выключить звук",
+  "videoPlayer.unmute": "Включить звук",
+  "videoPlayer.fullscreen": "На весь экран",
+  "videoPlayer.exitFullscreen": "Выйти из полноэкранного режима",
+  "videoPlayer.speed": "Скорость воспроизведения",
+  "videoPlayer.download": "Скачать видео",
+  "videoPlayer.pictureInPicture": "Картинка в картинке",
   "conversationModelSelector.chooseAModelForThisChat": "Выбор модели для диалога",
   "useChatAttachments.couldNotOpenTheImage": "Не удалось открыть изображение.",
   "useChatAttachments.couldNotCheckFile": "Не удалось прочитать файл. Попробуйте прикрепить его ещё раз.",
@@ -313,6 +327,25 @@ export const messagesRu = {
   "inspirationExamples.image": "Изображение",
   "inspirationExamples.noPromptIsProvidedForThisExample": "Промпт для этого примера не указан.",
   "inspirationExamples.openTheValueExample": "Открыть пример «{value1}»",
+  "inspirationExamples.porcelainBeautyAlt": "Портрет женщины с кобальтово-синими цветочными узорами на лице, шее и плечах",
+  "inspirationExamples.porcelainBeautyTitle": "Фарфоровая красота",
+  "inspirationExamples.porcelainBeautyPrompt": `Создай фотореалистичный художественный beauty-портрет человека в эстетике премиальной fashion-съёмки.
+
+Если прикреплена фотография человека, используй его в качестве главного персонажа. Максимально сохрани узнаваемые черты лица, пропорции, форму глаз, носа, губ, цвет глаз, причёску и индивидуальные особенности внешности. Не изменяй возраст, пол и идентичность человека.
+
+Если фотография не прикреплена, создай нового привлекательного персонажа с естественной, реалистичной внешностью и выразительными чертами лица.
+
+Лицо, шея и плечи персонажа украшены изящными кобальтово-синими цветочными узорами в эстетике делфтского фарфора. Тонкие ботанические орнаменты, детализированные цветы и переплетающиеся стебли органично повторяют анатомические линии лица и тела. Узоры выглядят как тончайшая ручная роспись по коже, создавая визуальную ассоциацию с дорогим бело-голубым фарфором.
+
+Сохрани естественную текстуру кожи, реалистичные глаза, губы и волосы. Макияж минимальный, с акцентом на натуральную красоту и цветочные узоры.
+
+Композиция: портрет от верхней части груди, голова, шея и плечи полностью в кадре. Персонаж смотрит прямо в камеру, подбородок слегка приподнят. Камера расположена немного ниже уровня глаз.
+
+Освещение мягкое, профессиональное студийное, подчёркивающее объём лица, фактуру кожи и детали росписи. Фон нейтральный светло-серый с лёгким тёплым оттенком.
+
+Стиль: high-end editorial beauty photography, Vogue aesthetic, photorealism, ultra-detailed skin texture, 85mm portrait lens, natural color grading.
+
+Вертикальный формат 3:4, высокое разрешение, без текста, логотипов и водяных знаков.`,
   "inspirationExamples.aWomanRestsOnAWhiteCloud": "Девушка отдыхает на белом облаке в комнате с тёплыми охристыми стенами",
   "inspirationExamples.sleepingOnACloud": "Сон на облаке",
   "inspirationExamples.aTravelerWithASuitcaseBesideA": "Путешественник с чемоданом рядом с винтажным самолётом в пустыне",
@@ -394,7 +427,7 @@ export const messagesRu = {
   "workspaceHomeContent.youCanOpenTheWorkspaceAndExplore": "Открывать рабочее пространство и изучать каталог можно бесплатно. Для запуска платных моделей потребуется достаточный баланс.",
   "workspaceLanding.anEasyStartWith": "Простой старт в мир {highlight}",
   "workspaceLanding.ai": "нейросетей",
-  "workspaceLanding.chatsImageGenerationAndUsefulAiTools": "Диалоги, генерация изображений и полезные AI-инструменты в одном рабочем пространстве.",
+  "workspaceLanding.useWithoutVpn": "без VPN",
   "workspaceLanding.allAiModels": "Все нейросети",
   "workspaceLanding.popularAiModels": "Популярные нейросети",
   "workspaceLanding.exploreSpecificModelsTheirCapabilitiesAndCurrent": "Конкретные модели, их возможности и актуальная стоимость запуска.",
@@ -411,6 +444,10 @@ export const messagesRu = {
   "workspaceLanding.storeYourResults": "Храните результаты",
   "workspaceLanding.generatedAndUploadedMaterialsInOnePlace": "Созданные и загруженные материалы в одном месте",
   "workspaceLanding.week": "₽/нед",
+  "workspaceLanding.generationPrice": "Цена генерации зависит от модели и настроек. Вы увидите её перед запуском.",
+  "workspaceLanding.trialPeriod": "Пробный период — {days} дней",
+  "workspaceLanding.trialStarsExpiry": "В конце периода неиспользованные звёзды Lite сгорают. Звёзды от пополнений учитываются отдельно.",
+  "workspaceLanding.liteRenewalTerms": "{plan}: {price} ₽ за {days} дней. В тариф входит {stars} звёзд.",
   "workspaceLanding.upTo13ImageGenerations": "до 13 генераций изображений:",
   "workspaceLanding.nanoBananaImageGeneratorAndGptImage": "Nano Banana, Генератор изображений и GPT Image 2",
   "workspaceLanding.upTo2VideoGenerations": "до 2 генераций видео:",
@@ -447,6 +484,11 @@ export const messagesRu = {
   "workspacePrompt.comeUpWithAPostIdea": "придумайте идею для поста",
   "workspacePrompt.explainAComplexTopic": "объясните сложную тему",
   "workspacePrompt.helpWriteAText": "помогите написать текст",
+  "workspacePrompt.compactPrefix": `${brandName}, `,
+  "workspacePrompt.compactPlan": "составь план",
+  "workspacePrompt.compactPost": "придумай пост",
+  "workspacePrompt.compactExplain": "объясни тему",
+  "workspacePrompt.compactWrite": "напиши текст",
   "workspacePrompt.askNeirohubAQuestion": `Задайте вопрос ${brandName}`,
   "workspacePrompt.valueCostValueTokens": "{value1} · Стоимость: {value2}",
   "workspacePrompt.valueTokensPerResponse": " · {value1} за ответ",

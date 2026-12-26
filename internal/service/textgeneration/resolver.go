@@ -29,7 +29,7 @@ func Models(enabledIDs []string, prices SnapshotCatalog) []PublicModel {
 	models := []PublicModel{{ID: providermodels.PublicTextChatGPT, Name: "NeiroHub Chat", Capabilities: providermodels.Capabilities(providermodels.PublicTextChatGPT)}}
 	for _, id := range enabledIDs {
 		m, ok := providermodels.PaidTextModel(id)
-		if !ok || prices == nil {
+		if !ok || m.Retired || prices == nil {
 			continue
 		}
 		snapshot, err := prices.Snapshot(Key(id))
@@ -52,7 +52,7 @@ func Resolve(id, prompt string, allowed []PublicModel, prices SnapshotCatalog) (
 		return m, pricingcatalog.PricingSnapshot{}, nil
 	}
 	m, ok := providermodels.PaidTextModel(id)
-	if !ok || prices == nil {
+	if !ok || m.Retired || prices == nil {
 		return modelcatalog.Model{}, pricingcatalog.PricingSnapshot{}, ErrUnavailable
 	}
 	enabled := false

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ usePathname: vi.fn(), useRouter: vi.fn() }));
@@ -78,15 +78,17 @@ describe("PendingConversationBootstrap", () => {
     let rejectRequest!: (error: Error) => void;
     vi.mocked(webBrowserMutation).mockReturnValueOnce(new Promise((_resolve, reject) => { rejectRequest = reject; }));
     const { container } = renderPending();
-    expect(screen.getAllByRole("progressbar")).toHaveLength(4);
+    const history = within(screen.getByRole("region", { name: ru.conversations.historyTitle }));
+    const messages = within(history.getByRole("list"));
+    expect(messages.getAllByRole("progressbar")).toHaveLength(4);
     expect(container.querySelector('[data-ui="image-generation-grid"]')).toHaveAttribute("data-count", "4");
     expect(container.querySelector('[data-ui="image-generation-grid"]')).toHaveStyle({ "--generation-aspect-ratio": "0.5625" });
     rejectRequest(new Error("offline"));
     await screen.findByText(ru.conversations.messageNotSent);
-    expect(screen.queryAllByRole("progressbar")).toHaveLength(0);
+    expect(messages.queryAllByRole("progressbar")).toHaveLength(0);
   });
 
-  it("shows the first message and typing indicator before create resolves", async () => {
+  it("shows the first message, thinking status and docked composer before create resolves", async () => {
     vi.mocked(webBrowserMutation).mockReturnValueOnce(new Promise<Response>(() => {}));
     renderPending();
 
@@ -95,6 +97,8 @@ describe("PendingConversationBootstrap", () => {
     expect(screen.getAllByText("Первый вопрос")[0]).toBeVisible();
     expect(screen.queryByText(ru.conversations.userRole)).toBeNull();
     expect(screen.getByRole("status", { name: ru.conversations.composerAwaitingResponse })).toBeVisible();
+    expect(screen.getByText("Думаю…")).toBeVisible();
+    expect(screen.getByRole("textbox", { name: ru.conversations.composerLabel })).toBeDisabled();
     await vi.waitFor(() => expect(webBrowserMutation).toHaveBeenCalledTimes(1));
     expect(replace).not.toHaveBeenCalled();
   });

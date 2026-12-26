@@ -9,6 +9,7 @@ const jobSchema = z.object({
   status: z.string(),
   artifact_id: z.uuid().optional(),
   error_code: z.string().optional(),
+  local_preview: z.boolean().optional(),
 });
 
 export type AudioDownloadJob = z.infer<typeof jobSchema>;

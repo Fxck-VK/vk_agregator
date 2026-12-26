@@ -87,7 +87,8 @@ function ModelDescriptionTooltip({ anchor, description, onDismiss, popoverRef }:
   );
 }
 
-export function ModelSelectorOption({ descriptionMode, isDescriptionActive, isOpen, model, onActivate, onDescriptionActivate, popoverRef, selected }: {
+export function ModelSelectorOption({ disabled = false, descriptionMode, isDescriptionActive, isOpen, model, onActivate, onDescriptionActivate, popoverRef, selected }: {
+  disabled?: boolean;
   descriptionMode: "inline" | "tooltip";
   isDescriptionActive: boolean;
   isOpen: boolean;
@@ -125,6 +126,7 @@ export function ModelSelectorOption({ descriptionMode, isDescriptionActive, isOp
       onPointerLeave={() => setActiveDescription((active) => active?.source === "pointer" ? null : active)}
     >
       <ModelCard
+        disabled={disabled}
         descriptionContent={description}
         descriptionId={descriptionMode === "tooltip" ? descriptionId : undefined}
         descriptionMode={descriptionMode}

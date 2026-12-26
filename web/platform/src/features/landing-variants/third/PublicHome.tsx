@@ -5,6 +5,7 @@ import { LandingHeader } from "@/components/public/landing/LandingHeader";
 import { LandingFooter } from "@/components/public/landing/LandingFooter";
 import { LandingDialog } from "@/components/public/landing/LandingDialog";
 import { MediaVideo } from "@/components/media/MediaVideo/MediaVideo";
+import { ScrollArea } from "@/components/ui/ScrollArea/ScrollArea";
 import { assetPaths } from "@/assets/asset-paths";
 import { presentationWorkflowName, presentationWorkflowPath } from "@/features/presentations/route";
 import { useReleaseView } from "@/features/release/ReleaseViewProvider";
@@ -26,6 +27,7 @@ export function PublicHome({ copy }: { copy: HomeEnglishCopy }) {
   const openIntro = () => setDialog("intro");
   const footerGroups = copy.footer.groups.map(group => ({ ...group, links: group.links.filter(link => !hiddenFooterDestinations.has(link.href)) }));
   return <div className={`${styles.page} ${palette.root}`}>
+    <ScrollArea viewportTarget="document" data-testid="landing-scrollbar" />
     <a href="#public-main" className={styles.skip}>{copy.skip}</a>
     <LandingHeader navigation={showPresentations ? [{ label: presentationWorkflowName, href: presentationWorkflowPath }] : []} labels={{ ...copy.controls, login: copy.login, signup: copy.signup }} />
     <main id="public-main"><HomeHero copy={copy} onIntro={openIntro} />

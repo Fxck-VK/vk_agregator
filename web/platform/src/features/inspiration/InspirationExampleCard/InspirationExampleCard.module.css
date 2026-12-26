@@ -99,6 +99,14 @@ video.cardMedia {
   font-weight: var(--font-weight-semibold);
 }
 
+.exampleTitle {
+  margin: var(--space-5) 0 0;
+  font-size: 1.25rem;
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
 .promptBlock {
   position: relative;
   margin: var(--space-4) 0;
@@ -106,6 +114,7 @@ video.cardMedia {
 
 .prompt {
   margin: 0;
+  white-space: pre-line;
   color: #e3e7ee;
   font-weight: var(--font-weight-medium);
   line-height: 1.62;
@@ -157,6 +166,10 @@ video.cardMedia {
 
 @media (width < 60rem) {
   .modelTitle {
+    order: 1;
+  }
+
+  .exampleTitle {
     order: 1;
   }
 

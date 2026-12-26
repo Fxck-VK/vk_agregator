@@ -106,7 +106,7 @@ describe("WorkspaceLogoutBoundary", () => {
     expect(replace).not.toHaveBeenCalled();
 
     resolveLogout();
-    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/ru/app"));
+    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/ru"));
     expect(refresh).toHaveBeenCalledOnce();
   });
 
@@ -124,7 +124,7 @@ describe("WorkspaceLogoutBoundary", () => {
 
     fireEvent.click(screen.getByRole("button", { name: ru.account.logoutRetryLabel }));
 
-    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/ru/app"));
+    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/ru"));
     expect(requestWorkspaceLogout).toHaveBeenCalledTimes(2);
   });
 
@@ -159,7 +159,7 @@ describe("WorkspaceLogoutBoundary", () => {
     expect(screen.getByRole("status")).toHaveTextContent(ru.account.logoutServerFailure);
 
     act(() => channel.emit({ type: "logout-confirmed" }));
-    expect(replace).toHaveBeenCalledWith("/ru/app");
+    expect(replace).toHaveBeenCalledWith("/ru");
     expect(refresh).toHaveBeenCalledOnce();
   });
   it("clears private metadata when confirmation arrives without the start event", () => {
@@ -169,6 +169,7 @@ describe("WorkspaceLogoutBoundary", () => {
     act(() => FakeBroadcastChannel.instances[0].emit({ type: "logout-confirmed" }));
     activateConversationCache("account-a");
     expect(readConversationCache("account-a")).toBeNull();
+    expect(replace).toHaveBeenCalledWith("/ru");
   });
 });
 

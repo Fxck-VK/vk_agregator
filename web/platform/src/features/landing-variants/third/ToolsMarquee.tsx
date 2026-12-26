@@ -4,13 +4,17 @@ import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 
 import { LandingToolIcon } from '@/components/public/landing/LandingPrimitives';
 import Link from '@/i18n/Link';
 import type { HomeEnglishCopy } from '@/i18n/public/home-en';
+import { useReleaseView } from '@/features/release/ReleaseViewProvider';
 import { useModelMarquee } from './useModelMarquee';
 import homeStyles from './PublicHome.module.css';
 import styles from './ToolsMarquee.module.css';
 
 type Tool = HomeEnglishCopy['tools']['items'][number];
 
-export function ToolsMarquee({ copy, items }: { copy: HomeEnglishCopy; items: readonly Tool[] }) {
+export function ToolsMarquee({ copy, items: allItems }: { copy: HomeEnglishCopy; items: readonly Tool[] }) {
+  const release = useReleaseView();
+  // Link also gates destinations, but an empty slot still consumes flex gaps.
+  const items = allItems.filter(item => release.allowsPath(item.href));
   const [focused, setFocused] = useState(false);
   const [touching, setTouching] = useState(false);
   const pointer = useRef({ x: 0, y: 0, down: false, dragged: false });

@@ -22,25 +22,21 @@ describe("direct subscription purchase",()=>{
   expect(actions.open).toHaveBeenCalledExactlyOnceWith(payment.confirmation_url);
   expect(screen.queryByRole("dialog",{name:"Условия подписки"})).not.toBeInTheDocument();
  });
- it("discloses automatic renewal before the tariff cards without a checkbox",async()=>{
+ it("enables renewal without a separate renewal notice or checkbox",async()=>{
   vi.mocked(loadSubscription).mockResolvedValue(state);vi.mocked(createSubscriptionCheckout).mockResolvedValue(payment);show();
   await waitFor(()=>expect(buy()).toBeEnabled());
   expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
-  const notice=screen.getByText(/Подписка продлевается автоматически/);
-  expect(notice).toHaveTextContent(/Отключить автопродление можно в профиле/);
-  expect(notice.compareDocumentPosition(buy()) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
-  const details=screen.getByText("Подробнее об автопродлении").closest("details")!;
-  expect(details).not.toHaveAttribute("open");fireEvent.click(within(details).getByText("Подробнее об автопродлении"));
-  expect(details).toHaveAttribute("open");expect(screen.getByText(/Lite → Start\+:/)).toHaveTextContent("549");
-  expect(details).toHaveTextContent(/14 дней/);expect(details).toHaveTextContent(/не менее 24 часов/);
+  expect(screen.queryByText(/Подписка продлевается автоматически/)).not.toBeInTheDocument();
+  expect(screen.queryByText("Подробнее об автопродлении")).not.toBeInTheDocument();
+  expect(screen.getByRole("link",{name:"рекуррентными платежами"})).toHaveAttribute("href","/ru/legal/paid-access");
   fireEvent.click(buy());
   await waitFor(()=>expect(createSubscriptionCheckout).toHaveBeenCalledWith({plan_code:"start",auto_renew:true,retry_policy_version:1},expect.any(String)));
-  for(const link of screen.getAllByRole("link",{name:"Условия оплаты и автопродления"})) expect(link).toHaveAttribute("href","/ru/legal/paid-access");
  });
  it("does not enable renewal when the server disables recurring payments",async()=>{
   vi.mocked(loadSubscription).mockResolvedValue({...state,recurring_available:false});vi.mocked(createSubscriptionCheckout).mockResolvedValue(payment);show();
   await waitFor(()=>expect(buy()).toBeEnabled());
   expect(screen.queryByText(/Подписка продлевается автоматически/)).not.toBeInTheDocument();
+  expect(screen.queryByText("Автоматическое продление сейчас недоступно.")).not.toBeInTheDocument();
   expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
   fireEvent.click(buy());
   await waitFor(()=>expect(createSubscriptionCheckout).toHaveBeenCalledWith({plan_code:"start",auto_renew:false},expect.any(String)));
@@ -48,7 +44,8 @@ describe("direct subscription purchase",()=>{
  it("blocks checkout when the server says payment is unavailable",async()=>{
   vi.mocked(loadSubscription).mockResolvedValue({...state,checkout_available:false});show();
   await waitFor(()=>expect(loadSubscription).toHaveBeenCalled());expect(buy()).toBeDisabled();fireEvent.click(buy());
-  expect(await screen.findByText("Оплата подписок сейчас недоступна.")).toBeInTheDocument();
+  await waitFor(()=>expect(screen.queryByText("Проверяем доступность подписок…")).not.toBeInTheDocument());
+  expect(screen.queryByText("Оплата подписок сейчас недоступна.")).not.toBeInTheDocument();expect(buy()).toBeDisabled();
   expect(createSubscriptionCheckout).not.toHaveBeenCalled();expect(screen.queryByRole("dialog",{name:"Условия подписки"})).not.toBeInTheDocument();
  });
  it("keeps stable retries without opening another window",async()=>{

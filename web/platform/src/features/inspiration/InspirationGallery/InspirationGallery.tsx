@@ -29,7 +29,6 @@ export function InspirationGallery() {
       <section aria-labelledby="inspiration-title" className={styles.gallery}>
         <div className={styles.heading}>
           <h1 id="inspiration-title">{t.inspiration.title}</h1>
-          <p>{t.inspiration.description}</p>
         </div>
 
         <MasonryGrid>

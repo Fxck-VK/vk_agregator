@@ -238,8 +238,6 @@ func featureFlagValue(cfg config.Config, flag string) (bool, bool) {
 		return cfg.FeatureTextClaudeFable5Enabled, true
 	case providermodels.FeatureTextGemini36Flash:
 		return cfg.FeatureTextGemini36FlashEnabled, true
-	case providermodels.FeatureTextGPT55:
-		return cfg.FeatureTextGPT55Enabled, true
 	case providermodels.FeatureTextClaudeOpus47:
 		return cfg.FeatureTextClaudeOpus47Enabled, true
 	case providermodels.FeatureTextGemini31Pro:

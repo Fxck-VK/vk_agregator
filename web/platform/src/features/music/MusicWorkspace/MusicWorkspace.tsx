@@ -1,25 +1,29 @@
 "use client";
 
 
-import { useId, useRef, useState, useSyncExternalStore, type ChangeEvent } from "react";
+import { useId, useMemo, useRef, useState, useSyncExternalStore, type ChangeEvent } from "react";
+import { createPortal } from "react-dom";
 
 import { Button } from "@/components/ui/Button/Button";
 import { StateNotice } from "@/components/ui/AsyncState/AsyncState";
 import { CreditAmount } from "@/components/ui/CreditAmount/CreditAmount";
 import { InputControlChip } from "@/components/ui/InputControlChip/InputControlChip";
 import { InputSurface } from "@/components/ui/InputSurface/InputSurface";
+import { ChatComposer } from "@/components/chat/ChatComposer/ChatComposer";
+import { ModalCloseButton } from "@/components/ui/ModalCloseButton/ModalCloseButton";
 import { ModeSwitchPanel, type ModeSwitchPanelItem } from "@/components/ui/ModeSwitchPanel/ModeSwitchPanel";
 import { PopoverOption } from "@/components/ui/PopoverOption/PopoverOption";
 import { PopoverPanel } from "@/components/ui/PopoverPanel/PopoverPanel";
 import { RangeSlider } from "@/components/ui/RangeSlider/RangeSlider";
 import { ScrollArea } from "@/components/ui/ScrollArea/ScrollArea";
 import { useMessages } from "@/i18n/LocaleProvider";
-import Link from "@/i18n/Link";
 import type { MessageKey, Translator } from "@/i18n/messages";
 
 import { musicArtifactLabel } from "../music-api";
 import { MusicTrackCard } from "../MusicTrackCard/MusicTrackCard";
-import { MusicOperationPrice, MusicToolCard, MusicToolIcon } from "./MusicStudioTools";
+import { MusicOperationPrice, MusicStyleControl, MusicToolCard, MusicToolGroup } from "./MusicStudioTools";
+import { MusicToolIcon } from "./MusicToolIcon";
+import { MusicModelSelector } from "./MusicModelSelector";
 
 import styles from "./MusicWorkspace.module.css";
 
@@ -302,11 +306,6 @@ const durationModeLabels: Record<MusicDurationMode, MessageKey> = {
 
 const outputFormats: readonly MusicOutputFormat[] = ["mp3", "m4a", "wav"];
 const emptyReusableAssets: MusicReusableAssets = { customModels: [], personas: [], voices: [] };
-const genreHints = [
-  ["pop", "pop"], ["rock", "rock"], ["indie", "indie pop"],
-  ["rap", "rap"], ["lofi", "lo-fi"], ["electronic", "electronic"],
-] as const;
-
 const operationGroups: readonly OperationGroup[] = [
   {
     id: "ideas",
@@ -650,19 +649,23 @@ export function MusicWorkspace({
   uploadsEnabled = false,
 }: Readonly<MusicWorkspaceProps>) {
   const msg = useMessages();
-  const [settingsOpen, setSettingsOpen] = useState(mode !== "description");
-  const [modelMenuOpen, setModelMenuOpen] = useState(false);
-  const [moreToolsOpen, setMoreToolsOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(mode !== "description" && activeOperationId === null);
   const settingsId = useId();
-  const modelMenuId = useId();
-  const modelButtonRef = useRef<HTMLButtonElement>(null);
-  const moreToolsId = useId();
-  const editorRef = useRef<HTMLDivElement>(null);
-  const toolRef = useRef<HTMLElement>(null);
+  const toolId = useId();
+  const settingsTriggerRef = useRef<HTMLButtonElement>(null);
+  const [toolAnchor, setToolAnchor] = useState<HTMLButtonElement | null>(null);
+  const toolTriggerRef = useMemo(() => ({ current: toolAnchor }), [toolAnchor]);
+  const toolAnchorRef = toolAnchor ? toolTriggerRef : settingsTriggerRef;
+  const [presentedTool, setPresentedTool] = useState<MusicOperationID | null>(activeOperationId);
+  if (activeOperationId !== null && presentedTool !== activeOperationId) setPresentedTool(activeOperationId);
   const operationById = new Map(operations.map((operation) => [operation.id, operation]));
   const selectedModel = models.find((model) => model.id === selectedModelId);
   const activeOperation = activeOperationId === null ? undefined : operationById.get(activeOperationId);
-  const toolOpen = activeOperationId !== null;
+  const toolOpen = activeOperation !== undefined && !state?.confirmation;
+  const trackSettingsOpen = settingsOpen && !activeOperation && !state?.confirmation;
+  const panelOperationId = activeOperationId ?? presentedTool;
+  const panelOperation = panelOperationId === null ? undefined : operationById.get(panelOperationId);
+  const toolLabel = panelOperation ? operationLabel(panelOperation, panelOperation.id, msg) : "";
   const generateOperation = operationById.get("generate");
   const busy = state?.preparing === true || state?.activity?.stage === "activating";
   const submissionBusy = busy || state?.polling === true;
@@ -735,30 +738,26 @@ export function MusicWorkspace({
   const openCreation = (nextMode: MusicCreationMode, instrumental = false) => {
     onModeChange(nextMode);
     updateDraft({ instrumental });
-    setSettingsOpen(true);
     onActiveOperationChange(null);
-    requestAnimationFrame(() => {
-      editorRef.current?.scrollIntoView?.({ block: "center", behavior: "smooth" });
-      editorRef.current?.focus({ preventScroll: true });
-    });
+    setToolAnchor(null);
+    settingsTriggerRef.current?.scrollIntoView?.({ block: "center" });
+    setSettingsOpen(true);
   };
-  const focusTool = (operationId: MusicOperationID) => {
-    onActiveOperationChange(operationId);
-    requestAnimationFrame(() => {
-      toolRef.current?.scrollIntoView?.({ block: "center", behavior: "smooth" });
-      toolRef.current?.focus({ preventScroll: true });
-    });
+  const closeTool = () => {
+    onActiveOperationChange(null);
   };
-  const openTool = (operationId: MusicOperationID) => {
+  const openTool = (operationId: MusicOperationID, anchor = toolAnchor) => {
+    setSettingsOpen(false);
+    setToolAnchor(anchor);
     if (!draft.actionParameters?.[operationId]) updateActionDraft(operationId, {
       maxMode: false,
       outputFormat: "mp3",
       ...(creativeTools.has(operationId) || operationId === "extend" ? { customMode: false } : {}),
       ...(operationId === "upsample_tags" ? { prompt: draft.style } : {}),
     });
-    focusTool(operationId);
+    onActiveOperationChange(operationId);
   };
-  const continueTrack = (track: MusicTrack, continueAtSec: number) => {
+  const continueTrack = (track: MusicTrack, continueAtSec: number, anchor: HTMLButtonElement | null) => {
     if (busy) return;
     if (track.modelId && track.modelId !== selectedModelId) onModelChange(track.modelId);
     onSelectedTrackIdsChange([track.id]);
@@ -766,7 +765,9 @@ export function MusicWorkspace({
     updateDraft({ maxMode: false, actionParameters: {
       ...draft.actionParameters, extend: { seekSec: continueAtSec, seekConfirmed: false, customMode: false, maxMode: false, outputFormat: "mp3" },
     } });
-    focusTool("extend");
+    setSettingsOpen(false);
+    setToolAnchor(anchor);
+    onActiveOperationChange("extend");
   };
   const canContinueTrack = (track: MusicTrack) => !busy && (track.durationSec ?? 0) > 1 && (continuationModelIds
     ? continuationModelIds.includes(track.modelId ?? selectedModelId)
@@ -787,14 +788,18 @@ export function MusicWorkspace({
       busy={busy}
       key={operation.id}
       label={operationLabel(operation, operation.id, msg)}
-      onClick={() => openTool(operation.id)}
+      onClick={(event) => {
+        if (toolOpen && activeOperationId === operation.id && toolAnchor === event.currentTarget) closeTool();
+        else openTool(operation.id, event.currentTarget);
+      }}
       operation={operation}
+      panelId={toolId}
       unavailable={!operation.enabled || modelDisabledReason !== null}
     />
   );
-  const requiresImportedSource = activeOperationId === "add_vocals" || activeOperationId === "add_instrumental";
+  const requiresImportedSource = panelOperationId === "add_vocals" || panelOperationId === "add_instrumental";
   const sourceTracks = tracks.filter(track => track.modelId !== "lyria_3_5" && (!requiresImportedSource || track.sourceAction === "upload"));
-  const activeTrackIds = operationConsumesSelectedTracks(activeOperation) ? selectedTrackIds.filter(id => sourceTracks.some(track => track.id === id)) : [];
+  const activeTrackIds = operationConsumesSelectedTracks(panelOperation) ? selectedTrackIds.filter(id => sourceTracks.some(track => track.id === id)) : [];
   const trackLibrary = (
     <TrackSourceList
       busy={busy}
@@ -802,28 +807,15 @@ export function MusicWorkspace({
       loadingMore={state?.historyLoading === true}
       onLoadMore={onLoadMoreHistory}
       onToggle={toggleSelectedTrack}
-      selectedTrackIds={selectedTrackIds}
-      tracks={activeOperationId === "extend" && activeTrackIds.length === 1 ? sourceTracks.filter(track => activeTrackIds.includes(track.id)) : sourceTracks}
+      selectedTrackIds={activeTrackIds}
+      tracks={panelOperationId === "extend" && activeTrackIds.length === 1 ? sourceTracks.filter(track => activeTrackIds.includes(track.id)) : sourceTracks}
     />
   );
 
   return (
     <section aria-label={msg("music.studio.aria")} className={styles.workspace}>
-      <div className={styles.header}>
-        <div>
-          <h1>{msg("music.studio.heading")}</h1>
-          <p className={styles.intro}>{msg("music.studio.intro")}</p>
-        </div>
-        <Link className={styles.libraryButton} href="/app/files?category=music">
-          <MusicToolIcon kind="folder" />{msg("music.studio.myTracks")}
-        </Link>
-      </div>
       <WorkspaceActivity activity={state?.activity} models={models} />
       <div className={styles.creation}>
-        <div className={styles.sectionTitle}>
-          <h2>{msg("music.studio.newTrack")}</h2>
-          {mode !== "upload" ? <span>{msg("music.studio.noUploadNeeded")}</span> : null}
-        </div>
         <form
           className={styles.creation}
           onSubmit={(event) => {
@@ -831,152 +823,110 @@ export function MusicWorkspace({
             requestConfirmation("generate");
           }}
         >
-          <InputSurface className={styles.quickCreator}>
-            <div className={styles.composerHeading}>
-              <span>{msg(mode === "own_lyrics" ? "music.studio.ownSong" : draft.instrumental ? "music.shared.instrumental" : "music.studio.quickSong")}</span>
-              <InputControlChip
-                aria-label={msg("music.studio.modelAria")}
-                aria-controls={modelMenuId}
-                aria-expanded={modelMenuOpen}
-                aria-haspopup="dialog"
-                className={styles.modelChip}
-                disabled={busy || models.length === 0}
-                onClick={() => setModelMenuOpen(!modelMenuOpen)}
-                ref={modelButtonRef}
-              >
-                {selectedModel?.name ?? msg("music.catalog.loadingShort")}<span aria-hidden="true">⌄</span>
-              </InputControlChip>
-              <PopoverPanel
-                align="end"
-                anchorRef={modelButtonRef}
-                id={modelMenuId}
-                isOpen={modelMenuOpen}
-                label={msg("music.studio.modelAria")}
-                onClose={() => setModelMenuOpen(false)}
-                width={240}
-              >
-                <div aria-label={msg("music.studio.modelAria")} role="radiogroup">
-                  {models.map((model) => (
-                    <PopoverOption
-                      disabled={!model.enabled || model.availability !== "available" || busy}
-                      key={model.id}
-                      onClick={() => { onModelChange(model.id); setModelMenuOpen(false); }}
-                      selected={selectedModelId === model.id}
-                    >
-                      {model.name}
-                    </PopoverOption>
-                  ))}
-                </div>
-              </PopoverPanel>
-            </div>
-            <textarea
-              aria-label={mode === "upload" ? msg("music.workspace.promptUploadLabel") : msg("music.workspace.descriptionLabel")}
-              className={styles.quickPrompt}
+          <div className={styles.composer}>
+            <ChatComposer
+              additionalControls={<MusicModelSelector models={models} selectedModelId={selectedModelId} disabled={busy} onSelect={onModelChange} />}
+              canSubmit={canGenerate}
               disabled={busy}
+              label={mode === "upload" ? msg("music.workspace.promptUploadLabel") : msg("music.workspace.descriptionLabel")}
+              leadingControls={<>
+                <MusicStyleControl disabled={busy} style={draft.style} onChange={style => updateDraft({ style })}
+                  onEnhance={onEnhanceStyle ?? (operationById.get("upsample_tags")?.enabled ? (_, anchor) => openTool("upsample_tags", anchor) : undefined)} />
+                <InputControlChip aria-controls={trackSettingsOpen ? settingsId : undefined} aria-expanded={trackSettingsOpen}
+                  aria-haspopup="dialog" className={styles.composerControl} ref={settingsTriggerRef}
+                  onClick={() => {
+                    closeTool();
+                    setSettingsOpen(open => !open);
+                  }}>
+                  <MusicToolIcon kind="settings" />{msg("music.studio.settings")}
+                </InputControlChip>
+              </>}
+              mediaLabel={msg("chatComposer.uploadFile")}
+              note={<span data-testid="music-generation-price"><MusicOperationPrice operation={generateOperation} /></span>}
               onChange={(event) => updateDraft({ descriptionPrompt: event.target.value })}
-              placeholder={mode === "own_lyrics" ? msg("music.workspace.ownLyricsComposerPlaceholder") : msg("music.studio.ideaPlaceholder")}
-              rows={3}
+              onSend={() => requestConfirmation("generate")}
+              placeholder={mode === "own_lyrics" ? msg("music.workspace.ownLyricsComposerPlaceholder") : msg("music.studio.newTrack")}
+              submitLabel={busy ? msg("music.workspace.submitBusy") : msg("music.workspace.readySubmit")}
+              submitOnEnter={false}
               value={draft.descriptionPrompt}
+              variant="conversation"
+              wrapLeadingControls
             />
-            <div className={styles.composerFooter}>
-              <div aria-label={msg("music.studio.genres")} className={styles.genreList} role="group">
-                {genreHints.map(([genre, value]) => {
-                  const parts = draft.style.split(",").map((part) => part.trim()).filter(Boolean);
-                  const selected = parts.some((part) => part.toLowerCase() === value);
-                  return (
-                    <button
-                      aria-pressed={selected}
-                      className={styles.genreChip}
-                      disabled={busy}
-                      key={genre}
-                      onClick={() => updateDraft({
-                        style: (selected ? parts.filter((part) => part.toLowerCase() !== value) : [...parts, value]).join(", "),
-                      })}
-                      type="button"
-                    >
-                      {msg(`music.studio.genre.${genre}`)}
-                    </button>
-                  );
-                })}
-              </div>
-              <Button aria-label={busy ? msg("music.workspace.submitBusy") : msg("music.workspace.readySubmit")} className={styles.createButton} disabled={!canGenerate} type="submit">
-                {busy ? msg("music.workspace.submitBusy") : msg("music.studio.createSong")}<MusicOperationPrice operation={generateOperation} />
-              </Button>
-            </div>
-          </InputSurface>
-          <div className={styles.creatorMeta}>
-            <div className={styles.creatorNote}>
-              <ModelAvailabilitySummary models={models} selectedModel={selectedModel} state={state} />
-              {modelDisabledReason === null && (draft.descriptionPrompt.trim() || mode !== "description") && generateDisabledReason ? <span>{generateDisabledReason}</span> : null}
-              {modelDisabledReason === null && generateDisabledReason === null ? <span>{msg("music.operation.exactPriceAfterPrepare")}</span> : null}
-            </div>
-            <button aria-controls={settingsId} aria-expanded={settingsOpen} className={styles.settingsButton} onClick={() => setSettingsOpen(!settingsOpen)} type="button"><MusicToolIcon kind="settings" />{msg("music.studio.settings")}</button>
           </div>
-          <div id={settingsId} ref={editorRef} tabIndex={-1}>
-            {settingsOpen ? (
-              <div className={styles.modePanel}>
-                <ModeSwitchPanel
-                  activeID={mode}
-                  ariaLabel={msg("music.workspace.descriptionLabel")}
-                  items={creationModeItems(msg).filter(item => item.id !== "upload").map((item) => ({
-                    ...item,
-                    disabled: busy || (item.id === "upload" && !uploadsEnabled),
-                    title: item.id === "upload" && !uploadsEnabled ? msg("music.workspace.uploadDisabled") : item.title,
-                  }))}
-                  onChange={onModeChange}
-                  semantics="tabs"
-                />
-                <SharedSongFields
-                  lyria={selectedModelId === "lyria_3_5"}
-                  busy={busy}
-                  draft={draft}
-                  onEnhanceStyle={onEnhanceStyle ?? (operationById.get("upsample_tags")?.enabled ? () => openTool("upsample_tags") : undefined)}
-                  onRequestSuggestedLyrics={onRequestSuggestedLyrics ?? (operationById.get("lyrics")?.enabled ? () => openTool("lyrics") : undefined)}
-                  updateDraft={updateDraft}
-                />
-                <ModeSpecificFields
-                  busy={busy}
-                  draft={draft}
-                  mode={mode}
-                  onRequestOwnedUpload={onRequestOwnedUpload}
-                  uploadsEnabled={uploadsEnabled}
-                  updateDraft={updateDraft}
-                />
-                <AdvancedControls
-                  lyria={selectedModelId === "lyria_3_5"}
-                  busy={busy}
-                  customModelEnabled={generateOperation?.supportsCustomModel === true}
-                  draft={draft}
-                  personaEnabled={generateOperation?.supportsPersona === true}
-                  reusableAssets={reusableAssets}
-                  updateDraft={updateDraft}
-                />
-              </div>
-            ) : null}
+          <div className={styles.creatorFeedback}>
+            <ModelAvailabilitySummary models={models} selectedModel={selectedModel} state={state} />
+            {modelDisabledReason === null && (draft.descriptionPrompt.trim() || mode !== "description") && generateDisabledReason ? <span>{generateDisabledReason}</span> : null}
+            {modelDisabledReason === null && generateDisabledReason === null ? <span>{msg("music.operation.exactPriceAfterPrepare")}</span> : null}
           </div>
+          <PopoverPanel anchorRef={settingsTriggerRef} id={settingsId} isOpen={trackSettingsOpen}
+            label={msg("music.studio.settings")} observeContentSize onClose={() => setSettingsOpen(false)} portalLayer={171} width={576}>
+            <div className={styles.modePanel}>
+              <div className={styles.settingsHeader}>
+                <h2>{msg("music.studio.settings")}</h2>
+                <ModalCloseButton aria-label={msg("music.studio.closeSettings")} size="compact" onClick={() => {
+                  setSettingsOpen(false);
+                  settingsTriggerRef.current?.focus({ preventScroll: true });
+                }} />
+              </div>
+              <ModeSwitchPanel
+                activeID={mode}
+                ariaLabel={msg("music.workspace.descriptionLabel")}
+                density="compact"
+                items={creationModeItems(msg).filter(item => item.id !== "upload").map(item => ({ ...item, disabled: busy }))}
+                onChange={onModeChange}
+                semantics="tabs"
+              />
+              <SharedSongFields
+                lyria={selectedModelId === "lyria_3_5"}
+                busy={busy}
+                draft={draft}
+                onRequestSuggestedLyrics={onRequestSuggestedLyrics ?? (operationById.get("lyrics")?.enabled ? () => openTool("lyrics", settingsTriggerRef.current) : undefined)}
+                updateDraft={updateDraft}
+              />
+              <ModeSpecificFields
+                busy={busy}
+                draft={draft}
+                mode={mode}
+                onRequestOwnedUpload={onRequestOwnedUpload}
+                uploadsEnabled={uploadsEnabled}
+                updateDraft={updateDraft}
+              />
+              <AdvancedControls
+                lyria={selectedModelId === "lyria_3_5"}
+                busy={busy}
+                customModelEnabled={generateOperation?.supportsCustomModel === true}
+                draft={draft}
+                personaEnabled={generateOperation?.supportsPersona === true}
+                reusableAssets={reusableAssets}
+                updateDraft={updateDraft}
+              />
+            </div>
+          </PopoverPanel>
         </form>
         {!toolOpen ? <WorkspaceStatus state={state} /> : null}
-        <div className={styles.toolGrid}>
+        <div className={`${styles.toolGrid} ${styles.quickTools}`}>
           {generateOperation ? <>
             <MusicToolCard
-              active={settingsOpen && mode === "own_lyrics" && !toolOpen}
+              active={trackSettingsOpen && mode === "own_lyrics"}
               busy={busy}
               description={msg("music.studio.ownSongDescription")}
-              icon="lyrics"
+              icon="own_lyrics"
               label={msg("music.studio.ownSong")}
               onClick={() => openCreation("own_lyrics")}
               operation={generateOperation}
+              panelId={settingsId}
               unavailable={!generateOperation.enabled || modelDisabledReason !== null}
             />
             {selectedModelId !== "lyria_3_5" ? (
               <MusicToolCard
-                active={settingsOpen && draft.instrumental && !toolOpen}
+                active={trackSettingsOpen && draft.instrumental}
                 busy={busy}
                 description={msg("music.studio.instrumentalSongDescription")}
                 icon="instrumental"
                 label={msg("music.shared.instrumental")}
                 onClick={() => openCreation("description", true)}
                 operation={generateOperation}
+                panelId={settingsId}
                 unavailable={!generateOperation.enabled || modelDisabledReason !== null}
               />
             ) : null}
@@ -985,39 +935,55 @@ export function MusicWorkspace({
         </div>
       </div>
 
-      {audioOperations.length > 0 ? <section className={styles.toolsSection}>
-        <div className={styles.sectionTitle}><h2>{msg("music.studio.fromAudio")}</h2><span>{msg("music.studio.fromAudioHint")}</span></div>
-        <div className={styles.toolGrid}>{audioOperations.map(renderTool)}</div>
-      </section> : null}
+      {audioOperations.length > 0 || otherGroups.length > 0 ? (
+        <section aria-labelledby="music-tools-title" className={styles.allTools} id="music-tools" tabIndex={-1}>
+          <div className={styles.sectionTitle}><h2 id="music-tools-title">{msg("music.studio.moreTools")}</h2></div>
+          {audioOperations.length > 0 ? (
+            <MusicToolGroup title={msg("music.studio.fromAudio")}>{audioOperations.map(renderTool)}</MusicToolGroup>
+          ) : null}
+          {otherGroups.map(group => (
+            <MusicToolGroup title={operationGroupLabel(group.id, msg)} key={group.id}>
+              {group.operations.map(renderTool)}
+            </MusicToolGroup>
+          ))}
+        </section>
+      ) : null}
 
-      {otherGroups.length > 0 ? <section className={styles.toolsSection}>
-        <button aria-controls={moreToolsId} aria-expanded={moreToolsOpen} className={styles.moreToolsButton} onClick={() => setMoreToolsOpen(!moreToolsOpen)} type="button">{msg("music.studio.moreTools")}<span aria-hidden="true">{moreToolsOpen ? "−" : "+"}</span></button>
-        <div id={moreToolsId}>{moreToolsOpen ? otherGroups.map((group) => <div className={styles.toolsSection} key={group.id}><h3>{operationGroupLabel(group.id, msg)}</h3><div className={styles.toolGrid}>{group.operations.map(renderTool)}</div></div>) : null}</div>
-      </section> : null}
-
-      <section className={styles.selectedTool} ref={toolRef} tabIndex={-1}>
-        {toolOpen && activeOperation && activeOperationId ? <>
-          <div className={styles.sectionTitle}><span>{msg("music.operation.exactPriceAfterPrepare")}</span><Button disabled={busy} onClick={() => onActiveOperationChange(null)} type="button" variant="outline">{msg("music.studio.closeTool")}</Button></div>
-          {operationConsumesOwnedUploads(activeOperation) ? <ModeSpecificFields busy={busy} draft={draft} mode="upload" onRequestOwnedUpload={onRequestOwnedUpload} uploadsEnabled={uploadsEnabled} updateDraft={updateDraft} /> : null}
+      <PopoverPanel anchorRef={toolAnchorRef} id={toolId} isOpen={toolOpen} label={toolLabel}
+        observeContentSize onClose={closeTool} portalLayer={171} width={576}>
+        {panelOperation && panelOperationId ? <div className={`${styles.modePanel} ${styles.toolPanel}`}>
+          <div className={styles.settingsHeader}>
+            <h2>{toolLabel}</h2>
+            <ModalCloseButton aria-label={msg("music.studio.closeTool")} size="compact" onClick={() => {
+              closeTool();
+              toolAnchorRef.current?.focus({ preventScroll: true });
+            }} />
+          </div>
+          <div className={styles.toolPanelPrice}>
+            <MusicOperationPrice operation={panelOperation} />
+            <span>{msg("music.operation.exactPriceAfterPrepare")}</span>
+          </div>
+          {operationConsumesOwnedUploads(panelOperation) ? <ModeSpecificFields busy={busy} draft={draft} mode="upload" onRequestOwnedUpload={onRequestOwnedUpload} uploadsEnabled={uploadsEnabled} updateDraft={updateDraft} /> : null}
           {requiresImportedSource ? <div className={styles.creatorNote}><p>{msg("music.tools.importRequired")}</p><Button disabled={busy || !operationById.get("upload")?.enabled} onClick={() => openTool("upload")} type="button" variant="outline">{msg("music.tools.importSource")} <MusicOperationPrice operation={operationById.get("upload")} /></Button></div> : null}
-          {operationConsumesSelectedTracks(activeOperation) ? trackLibrary : null}
+          {operationConsumesSelectedTracks(panelOperation) ? trackLibrary : null}
           <ActionParameterForm
             busy={busy}
             preparing={state?.preparing === true}
-            disabledReason={getDisabledReason(activeOperation, activeTrackIds, draft, submissionBusy, msg, modelDisabledReason)}
-            draft={draft.actionParameters?.[activeOperationId] ?? {}}
+            disabledReason={getDisabledReason(panelOperation, activeTrackIds, draft, submissionBusy, msg, modelDisabledReason)}
+            draft={draft.actionParameters?.[panelOperationId] ?? {}}
             uploadDuration={getOwnedUploads(draft)[0]?.durationSec}
-            onPrepareForIdea={activeOperationId === "upload_extend" && operationById.get("upload")?.enabled ? () => openTool("upload") : undefined}
-            onChange={(patch) => updateActionDraft(activeOperationId, patch)}
-            onRun={() => requestConfirmation(activeOperationId)}
-            operation={activeOperation}
+            onPrepareForIdea={panelOperationId === "upload_extend" && operationById.get("upload")?.enabled ? () => openTool("upload") : undefined}
+            onChange={(patch) => updateActionDraft(panelOperationId, patch)}
+            onRun={() => requestConfirmation(panelOperationId)}
+            operation={panelOperation}
+            key={panelOperationId}
             selectedTrackIds={activeTrackIds}
             tracks={sourceTracks}
           />
           {state?.activity ? <WorkspaceActivity activity={state.activity} models={models} /> : null}
           <WorkspaceStatus state={state} />
-        </> : null}
-      </section>
+        </div> : null}
+      </PopoverPanel>
 
       <MusicResultsPanel results={results} canContinue={canContinueTrack} onContinue={continueTrack} />
       {state?.historyHasMore && !toolOpen ? <Button disabled={busy || state.historyLoading || !onLoadMoreHistory} onClick={onLoadMoreHistory} type="button" variant="outline">
@@ -1060,9 +1026,6 @@ function ModelAvailabilitySummary({
     return <p className={styles.catalogStatus} role="status">{msg("music.catalog.notInCatalog")}</p>;
   }
 
-  if (!selectedModel.enabled || selectedModel.availability !== "available") {
-    return <p className={styles.catalogStatus} role="status">{msg("music.studio.modelUnavailable")}</p>;
-  }
   return null;
 }
 
@@ -1070,46 +1033,30 @@ function SharedSongFields({
   lyria,
   busy,
   draft,
-  onEnhanceStyle,
   onRequestSuggestedLyrics,
   updateDraft,
 }: Readonly<{
   lyria: boolean;
   busy: boolean;
   draft: MusicWorkspaceDraft;
-  onEnhanceStyle?: (style: string) => void;
   onRequestSuggestedLyrics?: () => void;
   updateDraft: (patch: Partial<MusicWorkspaceDraft>) => void;
 }>) {
   const msg = useMessages();
   return (
     <section aria-label={msg("music.shared.mainParameters")} className={styles.card}>
-      <div className={styles.fieldGrid}>
-        <label className={styles.field}>
-          <span>{msg("music.shared.title")}</span>
-          <InputSurface className={styles.inputSurface}>
-            <input
-              disabled={busy}
-              onChange={(event) => updateDraft({ title: event.target.value })}
-              placeholder={msg("music.shared.optional")}
-              type="text"
-              value={draft.title}
-            />
-          </InputSurface>
-        </label>
-        <label className={styles.field}>
-          <span>{msg("music.shared.style")}</span>
-          <InputSurface className={styles.inputSurface}>
-            <input
-              disabled={busy}
-              onChange={(event) => updateDraft({ style: event.target.value })}
-              placeholder={msg("music.shared.stylePlaceholder")}
-              type="text"
-              value={draft.style}
-            />
-          </InputSurface>
-        </label>
-      </div>
+      <label className={styles.field}>
+        <span>{msg("music.shared.title")}</span>
+        <InputSurface className={styles.inputSurface}>
+          <input
+            disabled={busy}
+            onChange={(event) => updateDraft({ title: event.target.value })}
+            placeholder={msg("music.shared.optional")}
+            type="text"
+            value={draft.title}
+          />
+        </InputSurface>
+      </label>
       <div className={styles.inlineActions}>
         {!lyria ? <label className={styles.checkboxRow}>
           <input
@@ -1126,13 +1073,6 @@ function SharedSongFields({
           type="button"
         >
           {msg("music.shared.suggestLyrics")}
-        </Button>
-        <Button
-          disabled={busy || onEnhanceStyle === undefined || draft.style.trim().length === 0}
-          onClick={() => onEnhanceStyle?.(draft.style)}
-          type="button"
-        >
-          {msg("music.shared.enhanceStyle")}
         </Button>
       </div>
       {draft.suggestedLyrics ? (
@@ -1262,12 +1202,15 @@ function AdvancedControls({
     <section aria-label={msg("music.advanced.aria")} className={styles.card}>
       <div className={styles.sectionTitle}>
         <h2>{msg("music.advanced.heading")}</h2>
-        {!lyria ? <OutputFormatSelector
-          disabled={busy}
-          onChange={(outputFormat) => updateDraft({ outputFormat })}
-          value={draft.outputFormat}
-        /> : null}
       </div>
+      {!lyria ? (
+        <div className={styles.settingsFormat}>
+          <span>{msg("music.advanced.fileFormat")}</span>
+          <ModeSwitchPanel activeID={draft.outputFormat} ariaLabel={msg("music.advanced.fileFormat")} density="compact"
+            items={outputFormats.map(id => ({ id, label: id.toUpperCase(), disabled: busy }))}
+            onChange={outputFormat => updateDraft({ outputFormat })} />
+        </div>
+      ) : null}
       {!lyria ? <div className={styles.sliders}>
         <WeightControl
           disabled={busy}
@@ -1495,7 +1438,7 @@ function TrackSourceList({
             const selected = selectedTrackIds.includes(track.id);
             return (
               <li key={track.id}>
-                <MusicTrackCard track={track} selected={selected} selectionDisabled={busy}
+                <MusicTrackCard track={track} selected={selected} selectionDisabled={busy} menuPortalLayer={172}
                   onSelect={() => onToggle(track.id)}
                   selectLabel={msg(selected ? "music.track.unchooseAria" : "music.track.chooseAria", { index: track.originalIndex + 1 })} />
               </li>
@@ -1546,14 +1489,14 @@ function ActionParameterForm({
   const runLabel = operation.id === "extend" || operation.id === "upload_extend" ? msg("music.card.continue") : msg("music.operation.prepare", { name: label });
   const disabled = disabledReason !== null;
   const selectedTracks = selectedTracksById(tracks, selectedTrackIds);
+  const details = operation.details?.filter(detail => detail !== disabledReason) ?? [];
 
   return (
     <div className={styles.actionForm}>
-      <h3>{label}</h3>
-      {operation.description ? <p className={styles.muted}>{operation.description}</p> : null}
-      {operation.details && operation.details.length > 0 ? (
+      {operation.description && operation.description !== label ? <p className={styles.muted}>{operation.description}</p> : null}
+      {details.length > 0 ? (
         <ul className={styles.operationDetails}>
-          {operation.details.map((detail) => <li key={detail}>{detail}</li>)}
+          {details.map((detail) => <li key={detail}>{detail}</li>)}
         </ul>
       ) : null}
       <div className={styles.actionFields}>
@@ -1969,7 +1912,7 @@ function NumberField({
 function MusicResultsPanel({ results, canContinue, onContinue }: Readonly<{
   results: readonly MusicResultSummary[];
   canContinue: (track: MusicTrack) => boolean;
-  onContinue: (track: MusicTrack, continueAtSec: number) => void;
+  onContinue: (track: MusicTrack, continueAtSec: number, anchor: HTMLButtonElement | null) => void;
 }>) {
   const msg = useMessages();
   if (results.length === 0) return null;
@@ -1984,7 +1927,7 @@ function MusicResultsPanel({ results, canContinue, onContinue }: Readonly<{
         {results.map((result, index) => result.tracks && result.tracks.length > 0 ? (
           <div className={styles.compactTracks} key={result.id}>
             {result.tracks.map(track => <MusicTrackCard key={track.id} track={track}
-              onContinue={canContinue(track) ? seconds => onContinue(track, seconds) : undefined} />)}
+              onContinue={canContinue(track) ? (seconds, anchor) => onContinue(track, seconds, anchor) : undefined} />)}
           </div>
         ) : (
           <article className={styles.resultCard} key={result.id}>
@@ -2081,9 +2024,9 @@ function ConfirmationDialog({
   onConfirm: (request: MusicWorkspaceActionRequest, quote: MusicOperationQuote) => void;
 }>) {
   const msg = useMessages();
-  if (confirmation === null) return null;
+  if (confirmation === null || typeof document === "undefined") return null;
 
-  return (
+  return createPortal(
     <div className={styles.confirmationBackdrop}>
       <section
         aria-labelledby="music-confirmation-title"
@@ -2098,7 +2041,7 @@ function ConfirmationDialog({
         {confirmation.request.operationId === "extend" || confirmation.request.operationId === "upload_extend" ? <p>{msg("music.continue.confirmPoint", { seconds: confirmation.request.parameters.seekSec ?? 1 })} · {msg(confirmation.request.operationId === "upload_extend" || confirmation.request.parameters.customMode ? "music.continue.byLyrics" : "music.continue.byIdea")}</p> : null}
         <CreditAmount prefix={msg("music.price.cost")} value={confirmation.quote.credits} />
         <div className={styles.confirmationActions}>
-          <Button onClick={onCancel} type="button">
+          <Button autoFocus onClick={onCancel} type="button">
             {confirmation.cancelLabel ?? msg("music.confirm.cancel")}
           </Button>
           <Button
@@ -2109,6 +2052,7 @@ function ConfirmationDialog({
           </Button>
         </div>
       </section>
-    </div>
+    </div>,
+    document.body,
   );
 }

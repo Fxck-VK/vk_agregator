@@ -25,7 +25,7 @@ describe("VideoPlayer layout", () => {
     expect(videoRule).toContain("object-fit: contain");
   });
 
-  it("covers native controls with a centered gradient start overlay", () => {
+  it("shows a centered gradient start overlay before the toolbar", () => {
     const overlayRule = stylesheet.match(/\.posterOverlay\s*\{[^}]*\}/s)?.[0] ?? "";
     const playButtonRule = stylesheet.match(/(?:^|\n)\.playButton\s*\{[^}]*\}/s)?.[0] ?? "";
 

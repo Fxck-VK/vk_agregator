@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from "react";
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 
 import { ScrollArea } from "@/components/ui/ScrollArea/ScrollArea";
@@ -20,7 +20,9 @@ type PopoverPanelProps = {
   isOpen: boolean;
   itemVariant?: PopoverItemVariant;
   label: string;
+  observeContentSize?: boolean;
   onClose: () => void;
+  portalContainer?: HTMLElement | null;
   portalLayer?: number;
   role?: "dialog" | "menu";
   width: number;
@@ -31,6 +33,7 @@ type PanelLayout = { left: number; maxHeight: number; top: number; width: number
 const viewportMargin = 16;
 const anchorGap = 12;
 const focusableSelector = 'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
+const PopoverAncestors = createContext("");
 
 type PopoverSurfaceProps = ComponentProps<typeof ScrollArea> & {
   animated?: boolean;
@@ -95,14 +98,19 @@ export function PopoverPanel({
   isOpen,
   itemVariant = "selection",
   label,
+  observeContentSize = false,
   onClose,
+  portalContainer,
   portalLayer,
   role = "dialog",
   width: preferredWidth,
 }: Readonly<PopoverPanelProps>) {
+  const ancestors = useContext(PopoverAncestors);
+  const instanceId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const hasFocusedOnOpen = useRef(false);
   const [layout, setLayout] = useState<PanelLayout | null>(null);
+  const isPositioned = layout !== null;
 
   useEffect(() => {
     if (!isOpen) {
@@ -120,14 +128,16 @@ export function PopoverPanel({
   useEffect(() => {
     if (!isOpen) return;
 
+    const isInChildPanel = (target: EventTarget | null) => target instanceof Element
+      && target.closest('[data-ui="popover-panel"]')?.getAttribute("data-popover-ancestors")?.split(" ").includes(instanceId);
     const closeOnOutsidePress = (event: MouseEvent) => {
       const target = event.target;
-      if (target instanceof Node && !anchorRef.current?.contains(target) && !panelRef.current?.contains(target)) {
+      if (target instanceof Node && !anchorRef.current?.contains(target) && !panelRef.current?.contains(target) && !isInChildPanel(target)) {
         onClose();
       }
     };
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (event.key !== "Escape" || event.defaultPrevented || isInChildPanel(event.target)) return;
       event.preventDefault();
       event.stopPropagation();
       onClose();
@@ -140,7 +150,7 @@ export function PopoverPanel({
       document.removeEventListener("mousedown", closeOnOutsidePress);
       document.removeEventListener("keydown", closeOnEscape);
     };
-  }, [anchorRef, isOpen, onClose]);
+  }, [anchorRef, instanceId, isOpen, onClose]);
 
   useLayoutEffect(() => {
     if (!isOpen) return;
@@ -180,13 +190,19 @@ export function PopoverPanel({
     };
 
     updateLayout();
+    const panel = panelRef.current;
+    const observer = observeContentSize && panel && typeof ResizeObserver !== "undefined"
+      ? new ResizeObserver(updateLayout)
+      : null;
+    if (panel) observer?.observe(panel);
     window.addEventListener("resize", updateLayout);
     window.addEventListener("scroll", updateLayout, true);
     return () => {
+      observer?.disconnect();
       window.removeEventListener("resize", updateLayout);
       window.removeEventListener("scroll", updateLayout, true);
     };
-  }, [align, anchorRef, isOpen, preferredWidth]);
+  }, [align, anchorRef, isOpen, isPositioned, observeContentSize, preferredWidth]);
 
   if (typeof document === "undefined" || (!isOpen && layout === null)) return null;
 
@@ -197,6 +213,7 @@ export function PopoverPanel({
       animated={animated && layout !== null}
       aria-label={label}
       className={styles.panel}
+      data-popover-ancestors={ancestors || undefined}
       id={id}
       isOpen={isOpen}
       itemVariant={itemVariant}
@@ -221,9 +238,11 @@ export function PopoverPanel({
       role={role}
       style={{ ...panelStyle, zIndex: portalLayer }}
     >
-      {children}
+      <PopoverAncestors.Provider value={ancestors ? `${ancestors} ${instanceId}` : instanceId}>
+        {children}
+      </PopoverAncestors.Provider>
     </PopoverSurface>,
-    document.body,
+    portalContainer ?? document.body,
   );
 }
 

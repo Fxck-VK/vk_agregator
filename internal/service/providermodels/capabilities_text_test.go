@@ -4,8 +4,8 @@ import "testing"
 
 func TestTextCapabilitiesKeepApplicationInputsUnsupported(t *testing.T) {
 	aliases := textAliases()
-	if len(aliases) != 12 {
-		t.Fatalf("text aliases = %d, want 12", len(aliases))
+	if len(aliases) != 11 {
+		t.Fatalf("text aliases = %d, want 11", len(aliases))
 	}
 
 	for _, alias := range aliases {

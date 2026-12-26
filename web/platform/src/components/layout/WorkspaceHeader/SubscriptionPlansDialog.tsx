@@ -2,6 +2,7 @@
 
 import { useDictionary, useLocale, useMessages } from "@/i18n/LocaleProvider";
 import Link from "@/i18n/Link";
+import { RichMessage } from "@/i18n/RichMessage";
 import { useRouter } from "@/i18n/navigation";
 
 import { useEffect, useRef, useState } from "react";
@@ -12,8 +13,6 @@ import { ModalBackdrop } from "@/components/ui/ModalBackdrop/ModalBackdrop";
 import { ModalCloseButton } from "@/components/ui/ModalCloseButton/ModalCloseButton";
 import { ScrollArea } from "@/components/ui/ScrollArea/ScrollArea";
 
-import { subscriptionPlanPreview } from "@/features/pricing/subscription-preview";
-import { formatPaymentPrice } from "@/features/payments/payments";
 import { useSubscriptionCheckout } from "@/features/subscriptions/use-subscription-checkout";
 import { useReleaseView } from "@/features/release/ReleaseViewProvider";
 import { useOptionalWorkspaceAccount } from "@/features/account/WorkspaceAccount/WorkspaceAccount";
@@ -40,8 +39,7 @@ function SubscriptionPlansContent({ onClose }: SubscriptionPlansDialogProps) {
   const router = useRouter();
   const checkout = useSubscriptionCheckout();
   const {account,state} = checkout;
-  const locale = useLocale(), t = subscriptionCopy[locale];
-  const trial = subscriptionPlanPreview("lite"), followingTrial = subscriptionPlanPreview(trial.next_plan_code);
+  const t = subscriptionCopy[useLocale()];
   const liteVisible = !account || !state.pending && !state.failed && state.data?.trial_used === false;
   const teamFeatures = [
     [msg("subscriptionPlansDialog.customLimits"), msg("subscriptionPlansDialog.flexibleSettingsForYourNeeds"), "customLimits"],
@@ -96,10 +94,6 @@ function SubscriptionPlansContent({ onClose }: SubscriptionPlansDialogProps) {
             </header>
 
             <div className={styles.plansContent}>
-              {checkout.autoRenew ? <div className={styles.renewalNotice}>
-                <p>{t.autoRenewNotice}{" "}<Link href="/legal/paid-access" target="_blank" rel="noopener noreferrer">{t.paymentTerms}</Link></p>
-                {liteVisible ? <p>{trial.name} → {followingTrial.name}: {formatPaymentPrice(followingTrial.amount,locale)} ₽ / {followingTrial.period_days} {t.days}, {t.after} {trial.period_days} {t.days}.</p> : null}
-              </div> : state.data && !state.data.recurring_available ? <p className={styles.renewalNotice}>{t.recurringOff}</p> : null}
               <SubscriptionPlanCards liteVisible={liteVisible} amountForPlan={checkout.displayAmount}
                 busyPlanID={checkout.busyPlanID}
                 disabledPlan={id => Boolean(account) && (!checkout.available(id) || checkout.busy || checkout.paymentID !== null)}
@@ -122,20 +116,17 @@ function SubscriptionPlansContent({ onClose }: SubscriptionPlansDialogProps) {
               </SubscriptionPlanCards>
 
               <footer className={styles.dialogFooter}>
-                {checkout.autoRenew ? <details className={styles.renewalDetails}>
-                  <summary>{t.renewalDetails}</summary>
-                  <p>{t.renewalPolicy}</p><p>{t.expiry}</p>
-                </details> : null}
-                <p><Link href="/legal/user-agreement" target="_blank" rel="noopener noreferrer">{t.agreementLink}</Link>
-                  {" · "}<Link href="/legal/paid-access" target="_blank" rel="noopener noreferrer">{t.paymentTerms}</Link></p>
+                <p><RichMessage id="subscriptionPlansDialog.byPurchasingASubscriptionYouAgreeTo" values={{
+                  agreement: <Link href="/legal/user-agreement" target="_blank" rel="noopener noreferrer">{msg("subscriptionPlansDialog.userAgreement")}</Link>,
+                  recurring: <Link className={styles.recurringLink} href="/legal/paid-access" target="_blank" rel="noopener noreferrer">{msg("subscriptionPlansDialog.recurringPayments")}</Link>,
+                }} /></p>
                 {account && state.pending ? <StateNotice inline kind="loading">{t.loading}</StateNotice> : null}
-                {account && state.data && !state.failed && !state.pending && !state.data.checkout_available ? <StateNotice inline>{t.unavailable}</StateNotice> : null}
                 {state.failed ? <StateNotice inline kind="error" action={{label:t.retry,onClick:state.retry}}>{t.error}</StateNotice> : null}
-                <div ref={feedbackRef} tabIndex={-1}>
+                {checkout.error || checkout.paymentID ? <div ref={feedbackRef} tabIndex={-1}>
                   {checkout.error ? <StateNotice inline kind="error">{checkout.error}</StateNotice> : null}
                   {checkout.paymentID ? <PaymentStatus paymentID={checkout.paymentID} onDone={checkout.resetPayment}/> : null}
-                </div>
-                <button onClick={() => { onClose(); router.push("/pricing"); }} type="button">{msg("subscriptionPlansDialog.learnMoreAboutPlans")}</button>
+                </div> : null}
+                <button className={styles.detailsButton} onClick={() => { onClose(); router.push("/pricing"); }} type="button">{msg("subscriptionPlansDialog.learnMoreAboutPlans")}</button>
               </footer>
             </div>
           </ScrollArea>

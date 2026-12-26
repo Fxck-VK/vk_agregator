@@ -12,29 +12,28 @@
   inline-size: 1.75rem;
   block-size: 1.75rem;
   padding: 0;
-  border: 0;
+  border: 0.0625rem solid transparent;
   border-radius: var(--radius-sm);
   background: transparent;
   color: currentColor;
   cursor: pointer;
   opacity: 0.72;
-  transition: background-color 120ms ease, opacity 120ms ease;
+  transition: border-color var(--motion-fast), color var(--motion-fast), opacity var(--motion-fast);
 }
 
-.action:hover,
-.action:focus-visible {
-  background: color-mix(in srgb, currentColor 12%, transparent);
+.action:is(:hover, :focus-visible, :active, [aria-pressed="true"]) {
+  border-color: var(--color-accent);
   opacity: 1;
 }
 
 .action[aria-pressed="true"] {
   color: var(--color-accent);
-  opacity: 1;
 }
 
-.action:focus-visible {
-  outline: 0.125rem solid currentColor;
-  outline-offset: 0.0625rem;
+@media (prefers-reduced-motion: reduce) {
+  .action {
+    transition: none;
+  }
 }
 
 .action svg {

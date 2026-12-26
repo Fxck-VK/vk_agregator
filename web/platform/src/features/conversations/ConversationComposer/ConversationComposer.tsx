@@ -7,7 +7,7 @@ import { RichMessage } from "@/i18n/RichMessage";
 
 import { useMessages, useDictionary } from "@/i18n/LocaleProvider";
 
-import { useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 
 import { ChatComposer } from "@/components/chat/ChatComposer/ChatComposer";
 import { ChatScrollToBottom } from "@/components/chat/ChatScrollToBottom/ChatScrollToBottom";
@@ -20,6 +20,7 @@ import type { ChatModel } from "@/lib/web-api/contracts";
 import { useMotionVideo } from "@/features/conversations/use-motion-video";
 import { useReferenceQuote } from "@/features/conversations/use-reference-quote";
 import { useChatAttachments } from "@/features/conversations/use-chat-attachments";
+import { animateFirstComposer } from "../first-conversation-motion";
 
 import styles from "./ConversationComposer.module.css";
 
@@ -28,6 +29,7 @@ type ConversationComposerProps = {
   disabled?: boolean;
   submitDisabled?: boolean;
   forceScrollRequest: number;
+  firstConversationId?: string;
   initialDraft?: string;
   isAwaitingResponse?: boolean;
   modelSelector?: ReactNode;
@@ -42,6 +44,7 @@ export function ConversationComposer({
   disabled = false,
   submitDisabled = false,
   forceScrollRequest,
+  firstConversationId,
   initialDraft = "",
   isAwaitingResponse = false,
   modelSelector,
@@ -53,6 +56,10 @@ export function ConversationComposer({
   const msg = useMessages();
   const t = useDictionary();
   const [draft, setDraft] = useState(initialDraft);
+  const dockRef = useRef<HTMLFormElement>(null);
+  useLayoutEffect(() => {
+    if (firstConversationId) return animateFirstComposer(firstConversationId, dockRef.current);
+  }, [firstConversationId]);
   const attachments = useChatAttachments(generationModel);
   const generation = useGenerationControls(generationModel, disabled, setDraft);
   const motion = useMotionVideo(generationModel, generation.options, disabled);
@@ -98,7 +105,7 @@ export function ConversationComposer({
   };
 
   return (
-    <form className={styles.dock} onSubmit={submitForm}>
+    <form className={styles.dock} onSubmit={submitForm} ref={dockRef}>
       <ChatScrollToBottom
         contentVersion={contentVersion}
         forceScrollRequest={forceScrollRequest}

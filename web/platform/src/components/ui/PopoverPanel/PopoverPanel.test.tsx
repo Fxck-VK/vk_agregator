@@ -50,6 +50,57 @@ function renderPanel({ isOpen = true, align = "start", width = 352 }:
 }
 
 describe("PopoverPanel", () => {
+  it("keeps the parent panel open while using or dismissing a nested portal", () => {
+    const parentAnchor = createRef<HTMLButtonElement>();
+    const childAnchor = createRef<HTMLButtonElement>();
+    const closeParent = vi.fn();
+    const closeChild = vi.fn();
+    render(<>
+      <button ref={parentAnchor}>Инструмент</button>
+      <PopoverPanel anchorRef={parentAnchor} isOpen label="Инструмент" onClose={closeParent} width={480}>
+        <button ref={childAnchor}>Действия трека</button>
+        <PopoverPanel anchorRef={childAnchor} isOpen label="Действия трека" onClose={closeChild} width={248}>
+          <button>Действие</button>
+        </PopoverPanel>
+      </PopoverPanel>
+    </>);
+    const action = screen.getByRole("button", { name: "Действие" });
+    fireEvent.mouseDown(action);
+    expect(closeParent).not.toHaveBeenCalled();
+    expect(closeChild).not.toHaveBeenCalled();
+    fireEvent.keyDown(action, { key: "Escape" });
+    expect(closeChild).toHaveBeenCalledOnce();
+    expect(closeParent).not.toHaveBeenCalled();
+    expect(childAnchor.current).toHaveFocus();
+  });
+
+  it("repositions an opted-in panel when its content grows", () => {
+    vi.stubGlobal("innerHeight", 800);
+    const observers: { onResize: () => void; observe: ReturnType<typeof vi.fn> }[] = [];
+    vi.stubGlobal("ResizeObserver", class {
+      observe = vi.fn();
+      disconnect = vi.fn();
+      constructor(onResize: () => void) { observers.push({ onResize, observe: this.observe }); }
+    });
+    let panelHeight = 100;
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(() => panelHeight);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(() => new DOMRect(100, 240, 150, 40));
+    const anchorRef = createRef<HTMLButtonElement>();
+    render(<>
+      <button ref={anchorRef}>Настройки</button>
+      <PopoverPanel anchorRef={anchorRef} isOpen label="Настройки" observeContentSize onClose={() => {}} width={352}>
+        <button>Действие</button>
+      </PopoverPanel>
+    </>);
+    const panel = screen.getByRole("dialog");
+    expect(panel).toHaveStyle({ top: "292px" });
+    const observer = observers.find(item => item.observe.mock.calls.some(([target]) => target === panel));
+    expect(observer).toBeDefined();
+    panelHeight = 700;
+    act(() => observer?.onResize());
+    expect(panel).toHaveStyle({ top: "16px" });
+  });
+
   it("scales its design width with the root font while preserving viewport coordinates", () => {
     vi.stubGlobal("innerWidth", 2560);
     vi.stubGlobal("innerHeight", 1440);

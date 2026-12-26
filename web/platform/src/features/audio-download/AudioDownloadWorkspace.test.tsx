@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 
 import { webBrowserFetch, webBrowserMutation } from "@/lib/web-api/browser";
@@ -19,8 +19,13 @@ it("submits a trimmed link once, then offers the MP3 only after the owned job su
   vi.mocked(webBrowserMutation).mockResolvedValue(Response.json({ id: jobId, status: "queued" }, { status: 201 }));
   vi.mocked(webBrowserFetch).mockResolvedValue(Response.json({ id: jobId, status: "succeeded", artifact_id: artifactId }));
   const { unmount } = render(<AudioDownloadWorkspace />);
-  fireEvent.change(screen.getByRole("textbox", { name: "Ссылка" }), { target: { value: ` ${sourceURL} ` } });
+  const field = screen.getByRole("textbox", { name: "Ссылка" });
   const submit = screen.getByRole("button", { name: "Подготовить MP3" });
+  expect(field).toHaveAttribute("type", "url");
+  expect(field).toHaveAttribute("placeholder", "Вставьте ссылку на YouTube или SoundCloud");
+  expect(submit).toHaveAttribute("data-ui", "chat-submit-button");
+  expect(submit).toBeDisabled();
+  fireEvent.change(field, { target: { value: ` ${sourceURL} ` } });
   fireEvent.click(submit);
   fireEvent.click(submit);
   expect(screen.queryByRole("link", { name: "Скачать MP3" })).not.toBeInTheDocument();
@@ -55,4 +60,34 @@ it("reuses the idempotency key after an ambiguous submit failure", async () => {
 
   const [first, second] = vi.mocked(webBrowserMutation).mock.calls;
   expect(first).toEqual(second);
+});
+
+it("keeps counting across submission, polling and reload before showing the download", async () => {
+  vi.useFakeTimers();
+  try {
+    let accept: (response: Response) => void = () => {};
+    vi.mocked(webBrowserMutation).mockImplementation(() => new Promise(resolve => { accept = resolve; }));
+    vi.mocked(webBrowserFetch).mockImplementation(async () => Response.json({ id: jobId, status: "queued" }));
+    const timer = () => screen.getByRole("timer", { name: "Прошло времени" });
+    const { unmount } = render(<AudioDownloadWorkspace />);
+    fireEvent.change(screen.getByRole("textbox", { name: "Ссылка" }), { target: { value: sourceURL } });
+    fireEvent.click(screen.getByRole("button", { name: "Подготовить MP3" }));
+    expect(timer()).toHaveTextContent("0:00");
+    await act(async () => vi.advanceTimersByTimeAsync(2000));
+    expect(timer()).toHaveTextContent("0:02");
+    await act(async () => accept(Response.json({ id: jobId, status: "queued" })));
+    await act(async () => vi.advanceTimersByTimeAsync(1000));
+    expect(timer()).toHaveTextContent("0:03");
+
+    unmount();
+    render(<AudioDownloadWorkspace />);
+    await act(async () => vi.advanceTimersByTimeAsync(1));
+    expect(timer()).toHaveTextContent("0:03");
+    vi.mocked(webBrowserFetch).mockResolvedValueOnce(Response.json({ id: jobId, status: "succeeded", artifact_id: artifactId }));
+    await act(async () => vi.advanceTimersByTimeAsync(2500));
+    expect(screen.queryByRole("timer")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Скачать MP3" })).toBeVisible();
+  } finally {
+    vi.useRealTimers();
+  }
 });

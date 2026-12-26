@@ -36,8 +36,6 @@ func route(model string) (modelRoute, bool) {
 		return modelRoute{"/chat/completions", openAIChat, (q.Floor.Amount + 99999) / 100000}, true
 	}
 	switch model {
-	case providermodels.ModelGPT55:
-		return modelRoute{"/codex/v1/responses", responses, 6}, true
 	case providermodels.ModelGPT56Terra:
 		return modelRoute{"/codex/v1/responses", responses, 3}, true
 	case providermodels.ModelGPT6Astra:

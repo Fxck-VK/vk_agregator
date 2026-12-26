@@ -55,6 +55,26 @@ describe("ChatTextInput", () => {
     expect(onSend).not.toHaveBeenCalled();
   });
 
+  it("preserves native newlines when used as a named field without a send action", () => {
+    render(
+      <ChatTextInput
+        appearance="composer"
+        ariaLabel="Описание трека"
+        disabled={false}
+        onChange={vi.fn()}
+        placeholder="О чём песня?"
+        rows={3}
+        size="expanded"
+        value="Первая строка"
+      />,
+    );
+
+    const event = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "Enter" });
+    fireEvent(screen.getByRole("textbox", { name: "Описание трека" }), event);
+
+    expect(event.defaultPrevented).toBe(false);
+  });
+
   it("does not send or prevent Enter while an IME composition is active", () => {
     const onSend = vi.fn();
     render(
@@ -248,6 +268,23 @@ describe("ChatTextInput", () => {
     rerender(<ChatTextInput {...input} value={"Первая строка\nВторая строка"} />);
 
     expect(container.querySelector('button[aria-label="Развернуть поле ввода"]')).toBeVisible();
+  });
+
+  it("does not treat a wrapped placeholder as a multiline draft", () => {
+    vi.spyOn(HTMLTextAreaElement.prototype, "scrollHeight", "get").mockReturnValue(96);
+    render(
+      <ChatTextInput
+        appearance="composer"
+        disabled={false}
+        onChange={vi.fn()}
+        placeholder="О чём песня? Например, тёплая история про ночную поездку домой"
+        rows={3}
+        size="expanded"
+        value=""
+      />,
+    );
+
+    expect(screen.queryByRole("button", { name: "Развернуть поле ввода" })).not.toBeInTheDocument();
   });
 
   it("limits smooth resizing to the manual transition window", () => {

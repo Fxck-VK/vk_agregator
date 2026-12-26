@@ -1,10 +1,168 @@
-@media (width < 64rem) {
-  .pageFrame.pageFrame { padding-block-start: 7.5rem; }
+.workspace {
+  container-type: inline-size;
+  min-inline-size: 0;
 }
-.workspace { display: grid; gap: var(--space-4); max-inline-size: 48rem; margin-inline: auto; padding-block: var(--space-6); }
-.workspace h1, .workspace p { margin: 0; }
-.field { display: grid; gap: var(--space-2); min-inline-size: 0; }
-.field input:not([type="file"]), .field select, .field textarea { inline-size: 100%; padding: var(--space-3); background: transparent; color: inherit; border: 0; font: inherit; }
-.field textarea { resize: vertical; }
-.row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
-.workspace audio { max-inline-size: 100%; }
+
+.speechComposer,
+.recording,
+.feedback {
+  min-inline-size: 0;
+}
+
+.recording {
+  composes: controlsSizing from "../../components/chat/ChatComposer/ChatComposerRow.module.css";
+  --input-control-padding-inline: var(--space-3);
+  --input-control-font-size: 0.9375rem;
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+
+.workspace :global([data-ui="tooltip"])[data-placement="top"] :global([data-ui="tooltip-bubble"]) {
+  inset-inline: auto 0;
+  translate: 0;
+}
+
+.recordingBody,
+.recordingControls,
+.trailing,
+.confirmation,
+.result {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.recordingBody {
+  flex-wrap: wrap;
+  min-block-size: var(--input-control-size);
+}
+
+.recordingControls {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.trailing {
+  margin-inline-start: auto;
+  justify-content: flex-end;
+}
+
+.setting.setting,
+.upload.upload {
+  max-inline-size: 100%;
+  border-radius: var(--radius-sm);
+}
+
+.settingLabel,
+.note {
+  color: var(--color-text-muted);
+}
+
+.setting [data-icon],
+.upload [data-icon],
+.download [data-icon] {
+  flex: 0 0 auto;
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+.setting [data-icon] {
+  inline-size: 0.65rem;
+  block-size: 0.65rem;
+}
+
+.setting[aria-expanded="true"] [data-icon] {
+  rotate: 180deg;
+}
+
+.options {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.speedLabel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-ui);
+}
+
+.speedLabel output {
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.speedSlider {
+  grid-column: 1 / -1;
+}
+
+.fileName {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.note {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  margin-block-start: var(--space-2);
+  text-align: center;
+}
+
+.rate {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.feedback {
+  display: grid;
+  align-content: center;
+  min-block-size: 3rem;
+  margin-block-start: var(--space-3);
+  gap: var(--space-3);
+}
+
+.confirmation,
+.result {
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 0.0625rem solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  font-size: var(--font-size-ui);
+}
+
+.result audio {
+  max-inline-size: 100%;
+}
+
+.download {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  text-decoration: none;
+}
+
+@media (width < 40rem) {
+  .recording { padding-inline: var(--space-3); }
+}
+
+@container (width < 32rem) {
+  .speechComposer div:has(> :global([data-ui="chat-composer-trailing-controls"])) { flex-wrap: wrap; }
+  .speechComposer :global([data-ui="chat-composer-trailing-controls"]) { flex: 1 0 100%; }
+}

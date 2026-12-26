@@ -1,6 +1,7 @@
 "use client";
 
 import { BrandText } from "@/components/brand/BrandName/BrandName";
+import { WorkspaceStartScreen } from "@/components/layout/WorkspaceStartScreen/WorkspaceStartScreen";
 
 import { useDictionary } from "@/i18n/LocaleProvider";
 
@@ -45,19 +46,11 @@ export function WorkspaceHome({ access = "authenticated", section = "home", chat
       return <PresentationChat />;
     }
     return (
-      <section
-        aria-labelledby="new-chat-title"
-        className={`${styles.content} ${styles.startScreen} ${styles.newChatScreen}`}
-      >
-        <div aria-labelledby="new-chat-title" className={styles.newChatContent} role="group">
-          <div className={styles.welcome}>
-            <h1 id="new-chat-title">{t.workspace.startTitle}</h1>
-          </div>
-          {chatModelId && !presentation && access === "authenticated"
-            ? <NewChatPrompt modelId={chatModelId} />
-            : <WorkspacePrompt access={access} variant="newChat" />}
-        </div>
-      </section>
+      <WorkspaceStartScreen title={t.workspace.startTitle}>
+        {access === "authenticated"
+          ? <NewChatPrompt modelId={presentation ? undefined : chatModelId} />
+          : <WorkspacePrompt access={access} variant="newChat" />}
+      </WorkspaceStartScreen>
     );
   }
 

@@ -37,10 +37,12 @@ function CatalogActionContent({ label }: { label: string }) {
 export function FeaturedModels() {
   const msg = useMessages();
   const t = useDictionary();
-  const { catalog, status, retry } = useGenerationCatalog();
+  const { catalog, status, retry, enabled } = useGenerationCatalog();
   const models = catalog?.items.slice(0, expandedModelLimit) ?? [];
   const loadState = status === "failure" ? "failed" : status;
   const [expanded, setExpanded] = useState(false);
+
+  if (enabled === false) return null;
 
   if (loadState === "loading") {
     return (

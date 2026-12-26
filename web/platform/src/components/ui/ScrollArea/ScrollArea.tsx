@@ -59,6 +59,8 @@ type ScrollAreaProps = Omit<HTMLAttributes<HTMLDivElement>, "children"> &
     viewportClassName?: string;
     viewportProps?: ScrollAreaViewportProps;
     viewportRef?: Ref<HTMLElement>;
+    /** Overlay the existing document scroll; do not create another viewport. */
+    viewportTarget?: "internal" | "document";
   };
 
 type DragState = {
@@ -128,6 +130,7 @@ export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(function S
     viewportClassName,
     viewportProps,
     viewportRef,
+    viewportTarget = "internal",
     ...rootProps
   },
   forwardedRef,
@@ -267,16 +270,27 @@ export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(function S
   }, [markScrolling, orientation, scheduleThumbUpdate, updateThumb]);
 
   useEffect(() => {
+    const isDocument = viewportTarget === "document";
+    if (isDocument) setViewportRef((document.scrollingElement ?? document.documentElement) as HTMLElement);
     const viewport = internalViewportRef.current;
     const track = trackRef.current;
     if (!viewport) return;
 
+    if (isDocument && rootRef.current) rootRef.current.dataset.documentReady = "true";
     updateThumb();
     scheduleThumbUpdate();
     const resizeObserver = typeof ResizeObserver === "undefined"
       ? null
       : new ResizeObserver(scheduleThumbUpdate);
     resizeObserver?.observe(viewport);
+    if (isDocument) resizeObserver?.observe(document.body);
+
+    const handleDocumentScroll = () => {
+      markScrolling();
+      updateThumb();
+      scheduleThumbUpdate();
+    };
+    if (isDocument) window.addEventListener("scroll", handleDocumentScroll, { passive: true });
 
     const mutationObserver = new MutationObserver(scheduleThumbUpdate);
     mutationObserver.observe(viewport, { childList: true, subtree: true });
@@ -292,12 +306,17 @@ export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(function S
       viewport.removeEventListener("wheel", handleNativeWheel);
       track?.removeEventListener("wheel", handleNativeWheel);
       window.removeEventListener("resize", scheduleThumbUpdate);
+      if (isDocument) {
+        window.removeEventListener("scroll", handleDocumentScroll);
+        if (rootRef.current) delete rootRef.current.dataset.documentReady;
+        setViewportRef(null);
+      }
       if (animationFrameRef.current !== null) {
         window.cancelAnimationFrame(animationFrameRef.current);
       }
       if (idleTimerRef.current !== null) window.clearTimeout(idleTimerRef.current);
     };
-  }, [handleNativeWheel, scheduleThumbUpdate, updateThumb]);
+  }, [handleNativeWheel, markScrolling, scheduleThumbUpdate, setViewportRef, updateThumb, viewportTarget]);
 
   const handleScroll = (event: UIEvent<HTMLElement>) => {
     viewportOnScroll?.(event);
@@ -421,13 +440,13 @@ export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(function S
   return (
     <div
       {...rootProps}
-      className={[styles.root, className].filter(Boolean).join(" ")}
+      className={[styles.root, viewportTarget === "document" && styles.documentRoot, className].filter(Boolean).join(" ")}
       data-orientation={orientation}
       data-track-placement={trackPlacement}
       ref={setRootRef}
     >
       <div className={styles.frame}>
-        {viewport}
+        {viewportTarget === "internal" ? viewport : null}
         <div
           aria-hidden="true"
           className={styles.track}

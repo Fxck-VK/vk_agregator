@@ -6,7 +6,6 @@ import { useState, useSyncExternalStore } from "react";
 import { AppShell } from "@/components/layout/AppShell/AppShell";
 import { Sidebar } from "@/components/layout/Sidebar/Sidebar";
 import { WorkspaceHeader } from "@/components/layout/WorkspaceHeader/WorkspaceHeader";
-import { WorkspaceSectionNavigation } from "@/components/layout/WorkspaceHeader/WorkspaceSectionNavigation";
 import { SidebarConversations } from "@/features/conversations/SidebarConversations/SidebarConversations";
 import { WorkspaceConversationListProvider } from "@/features/conversations/WorkspaceConversationList/WorkspaceConversationList";
 import { WorkspaceAccountProvider } from "@/features/account/WorkspaceAccount/WorkspaceAccount";
@@ -81,7 +80,7 @@ function WorkspaceChrome({ account, balance = null, children, conversations, tra
 
   return (
     <AppShell
-      header={<WorkspaceHeader balance={balance} sectionNavigation={<WorkspaceSectionNavigation />} trailingAction={trailingAction} />}
+      header={<WorkspaceHeader balance={balance} trailingAction={trailingAction} />}
       isDesktopSidebarCollapsed={isDesktopSidebarCollapsed}
       sidebar={
         <Sidebar
@@ -137,6 +136,7 @@ export function LoadingWorkspaceFrame({ children }: { children?: ReactNode }) {
 
 export function GuestWorkspaceFrame({ children }: Readonly<{ children: ReactNode }>) {
   return (
+    <GenerationCatalogProvider enabled={false}>
     <WorkspaceDataCacheProvider>
       <WorkspaceModelSelectionProvider>
         <WorkspaceChrome
@@ -147,5 +147,6 @@ export function GuestWorkspaceFrame({ children }: Readonly<{ children: ReactNode
         </WorkspaceChrome>
       </WorkspaceModelSelectionProvider>
     </WorkspaceDataCacheProvider>
+    </GenerationCatalogProvider>
   );
 }

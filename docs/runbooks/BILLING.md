@@ -17,9 +17,8 @@ The user-owned six-card tariff presentation was restored after the user rejected
 the incidental redesign. Existing badges/editorial feature copy are presentation
 content, not provider admission, an extra allowance or a server discount rule.
 Only the canonical base price/stars/period enter checkout. The tariff card starts
-checkout directly. A visible automatic-renewal/cancellation notice and terms link
-precede the cards when the server permits recurring payments; the separate renewal
-checkbox is removed. Standalone checkout uses the same policy and disclosure.
+checkout directly. Recurring payment terms are linked below the cards.
+Standalone checkout uses the same server policy and displays renewal terms.
 Recurring availability remains server-owned; preview and unavailable payment gates
 remain enforced. Existing profile cancellation keeps the paid access period.
 

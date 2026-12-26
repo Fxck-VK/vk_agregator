@@ -56,6 +56,11 @@
   background: var(--color-workspace);
 }
 
+.workspace:has(> :global([data-music-header])) {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
 @media (width < 48rem) {
   .sidebar {
     inline-size: 0;

@@ -10,6 +10,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "@/i18n/navigation";
 
 import { PendingGenerationIndicator } from "../PendingGenerationIndicator";
+import { ConversationComposer } from "../ConversationComposer/ConversationComposer";
+import { ConversationModelSelector, useConversationModelSelection } from "../ConversationModelSelector/ConversationModelSelector";
+import { linkFirstComposerMotion } from "../first-conversation-motion";
 import { ConversationInputImages } from "@/features/conversations/ConversationInputImages/ConversationInputImages";
 import {
   clearPendingConversationBootstrap,
@@ -36,6 +39,8 @@ export function PendingConversationBootstrap({ conversationKey }: PendingConvers
   const router = useRouter();
   const { pinConversationModel, resolvePendingConversation, upsertConversation } = useWorkspaceConversationList();
   const [intent] = useState<PendingConversationBootstrapIntent | null>(() => readPendingConversationBootstrap(conversationKey));
+  const selection = useConversationModelSelection(conversationKey, intent?.modelId);
+  const model = selection.catalog?.items.find(item => item.id === selection.selectedModelId);
   const [status, setStatus] = useState<BootstrapStatus>(intent === null ? "missing" : "active");
   const [attempt, setAttempt] = useState(0);
   const startedAttemptRef = useRef<number | null>(null);
@@ -104,6 +109,7 @@ export function PendingConversationBootstrap({ conversationKey }: PendingConvers
         }
       }
       clearPendingConversationBootstrap(conversationKey);
+      linkFirstComposerMotion(conversationKey, conversationID);
       router.replace(`/app/chat/${conversationID}?refresh=1`);
     } catch {
       setStatus("failed");
@@ -152,18 +158,32 @@ export function PendingConversationBootstrap({ conversationKey }: PendingConvers
         <ol className={styles.messages}>
           <li className={styles.userMessage} data-chat-pending="user">
             <ConversationInputImages ids={intent.generationOptions?.reference_artifact_ids} />
-            <p>{intent.prompt}</p>
+            <p dir="auto">{intent.prompt}</p>
             {status === "failed" ? (
               <StateNotice inline kind="error" action={{ label: t.conversations.messageRetryLabel, onClick: retry }}>{t.conversations.messageNotSent}</StateNotice>
             ) : null}
           </li>
           {status === "active" ? (
             <li className={styles.assistantMessage} data-chat-pending="assistant">
-              <PendingGenerationIndicator image={pendingImagePreview(intent.generationOptions)} />
+              <PendingGenerationIndicator
+                image={pendingImagePreview(intent.generationOptions)}
+                thinking={!intent.generationOptions || Object.keys(intent.generationOptions).length === 0}
+              />
             </li>
           ) : null}
         </ol>
       </div>
+      <ConversationComposer
+        contentVersion={conversationKey}
+        disabled
+        firstConversationId={conversationKey}
+        forceScrollRequest={0}
+        generationModel={model}
+        modelSelector={<ConversationModelSelector disabled selection={selection} />}
+        onSubmit={() => false}
+        scrollContainer={null}
+        selectedModel={model?.category === "text" ? model : undefined}
+      />
     </section>
   );
 }

@@ -5,15 +5,15 @@ import { useDictionary } from "@/i18n/LocaleProvider";
 
 
 import { useGenerationCatalog } from "@/features/models/GenerationCatalogProvider";
-import type { GenerationModel } from "@/features/models/generation-model-catalog";
+import { resolveNewChatModel } from "@/features/models/resolve-new-chat-model";
 
 
 import { WorkspacePrompt } from "./WorkspacePrompt";
 
-export function NewChatPrompt({ modelId }: { modelId: string }) {
+export function NewChatPrompt({ modelId }: { modelId?: string }) {
   const t = useDictionary();
   const { catalog, failed: catalogFailed, retry } = useGenerationCatalog();
-  const model = catalog?.items.find((item): item is GenerationModel => item.category !== "audio" && item.id === modelId) ?? null;
+  const model = resolveNewChatModel(catalog, modelId);
   const failed = catalogFailed || (catalog !== null && model === null);
 
   return <>

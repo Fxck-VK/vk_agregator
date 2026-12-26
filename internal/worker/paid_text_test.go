@@ -57,6 +57,9 @@ func (r *interruptedTextCheckpoint) Update(ctx context.Context, task *domain.Pro
 
 func TestPaidTextRestartUsesArtifactWithoutSecondProviderCall(t *testing.T) {
 	for _, model := range providermodels.KnownPaidTextModels() {
+		if model.Retired {
+			continue
+		}
 		t.Run(model.PublicID, func(t *testing.T) {
 			ctx := context.Background()
 			calls := 0

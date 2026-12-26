@@ -14,7 +14,7 @@ func TestWholeCatalogueHasExecutableEconomicCoverage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(report.Models) < 108 || report.QuotesChecked < 1000 {
+	if len(report.Models) < 107 || report.QuotesChecked < 1000 {
 		t.Fatalf("incomplete audit: models%d quotes%d", len(report.Models), report.QuotesChecked)
 	}
 	for _, m := range report.Models {

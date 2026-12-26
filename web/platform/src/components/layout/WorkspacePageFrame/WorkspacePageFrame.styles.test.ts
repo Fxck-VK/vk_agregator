@@ -31,10 +31,13 @@ const globals = readWorkspaceFile("src/app/globals.css");
 const landingStyles = readWorkspaceFile(
   "src/features/workspace/WorkspaceLanding/WorkspaceLanding.module.css",
 );
+const workspaceHomeStyles = readWorkspaceFile(
+  "src/features/workspace/WorkspaceHome/WorkspaceHome.module.css",
+);
 const standalonePageStyles = [
   [
-    readWorkspaceFile("src/features/workspace/WorkspaceHome/WorkspaceHome.module.css"),
-    "content",
+    readWorkspaceFile("src/components/layout/WorkspaceStartScreen/WorkspaceStartScreen.module.css"),
+    "shell",
   ],
   [
     readWorkspaceFile("src/features/image-generation/ImageWorkspace/ImageWorkspace.module.css"),
@@ -146,6 +149,9 @@ describe("WorkspacePageFrame styles", () => {
   });
 
   it("aligns standalone workspace sections to the same shell and side gutters", () => {
+    expect(workspaceHomeStyles).toMatch(
+      /\.content\s*\{[^}]*composes:\s*shell from "[^"]*\/WorkspaceStartScreen\/WorkspaceStartScreen\.module\.css";/s,
+    );
     for (const [stylesheet, className] of standalonePageStyles) {
       expect(stylesheet).toMatch(
         new RegExp(`\\.${className}\\s*\\{[^}]*inline-size:\\s*min\\(100%,\\s*var\\(--workspace-page-shell-width\\)\\);`, "s"),

@@ -58,6 +58,27 @@ const generateOperation: MusicWorkspaceOperation = {
 };
 
 describe("Suno tool prerequisites", () => {
+  it("always shows the shared send arrow, disables empty drafts and keeps price outside the input", () => {
+    const prepare = vi.fn();
+    render(<StatefulWorkspace onRequestConfirmation={prepare} />);
+    expect(screen.getByRole("button", { name: "Создать песню" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Создать песню" }));
+    const input = screen.getByRole("textbox", { name: "Описание трека" });
+    fireEvent.change(input, { target: { value: "ambient piano" } });
+    const submit = screen.getByRole("button", { name: "Создать песню" });
+    expect(submit).toBeEnabled();
+    expect(submit).toHaveTextContent(/^$/);
+    expect(submit.closest('[data-ui="chat-composer-trailing-controls"]')).toContainElement(
+      screen.getByRole("button", { name: "Модель генерации музыки" }),
+    );
+    const price = screen.getByTestId("music-generation-price");
+    expect(within(price).getByLabelText(/25/)).toBeInTheDocument();
+    expect(price.closest('[data-ui="input-surface"]')).toBeNull();
+    fireEvent.change(input, { target: { value: " " } });
+    expect(screen.getByRole("button", { name: "Создать песню" })).toBeDisabled();
+    expect(prepare).not.toHaveBeenCalled();
+  });
+
   it("shows preparation errors beside the active tool controls", () => {
     render(<StatefulWorkspace activeOperationId="extend" tracks={[tracks[0]]} initialSelectedTrackIds={[tracks[0].id]}
       operations={[{ id: "extend", enabled: true }]} state={{ errorMessage: "Quote failed" }} />);
@@ -236,6 +257,34 @@ function StatefulWorkspace({
 }
 
 describe("MusicWorkspace", () => {
+  it("reuses the shared long-text editor without preparing a song while editing or expanding", () => {
+    const onRequestConfirmation = vi.fn();
+    render(<StatefulWorkspace onRequestConfirmation={onRequestConfirmation} />);
+    const textarea = screen.getByRole("textbox", { name: "Описание трека" }) as HTMLTextAreaElement;
+    const input = textarea.closest('[data-ui="chat-text-input"]');
+    expect(input).not.toBeNull();
+    expect(textarea).toHaveAttribute("data-scroll-area-viewport", "true");
+
+    const draft = Array.from({ length: 14 }, (_, index) => `Куплет ${index + 1}`).join("\n");
+    fireEvent.change(textarea, { target: { value: draft } });
+    expect(screen.getByRole("textbox", { name: "Описание трека" })).toBe(textarea);
+    textarea.focus();
+    textarea.setSelectionRange(7, 7);
+    fireEvent.click(screen.getByRole("button", { name: "Развернуть поле ввода" }));
+    expect(input).toHaveAttribute("data-manually-expanded", "true");
+    expect(textarea).toHaveValue(draft);
+    expect(textarea.selectionStart).toBe(7);
+    fireEvent.click(screen.getByRole("button", { name: "Свернуть поле ввода" }));
+    expect(input).toHaveAttribute("data-manually-expanded", "false");
+    const enter = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "Enter" });
+    fireEvent(textarea, enter);
+    expect(enter.defaultPrevented).toBe(false);
+    expect(onRequestConfirmation).not.toHaveBeenCalled();
+
+    fireEvent.change(textarea, { target: { value: "" } });
+    expect(screen.queryByRole("button", { name: "Развернуть поле ввода" })).not.toBeInTheDocument();
+  });
+
   it("keeps the chosen playback second when opening continuation for the first time", () => {
     const source: MusicTrack = { ...tracks[0], modelId: "suno_v6" };
     render(<StatefulWorkspace tracks={[source]} results={[{ id: "source-result", tracks: [source], artifacts: [], lyrics: [] }]}
@@ -260,38 +309,67 @@ describe("MusicWorkspace", () => {
   it("starts with quick creation and reveals song settings without losing the idea", () => {
     const onRequestConfirmation = vi.fn();
     render(<StatefulWorkspace onRequestConfirmation={onRequestConfirmation} />);
-    expect(screen.getByRole("heading", { name: "Что создадим?" })).toBeVisible();
+    expect(screen.getByPlaceholderText("Новый трек")).toBeVisible();
     expect(screen.queryByRole("textbox", { name: "Название" })).not.toBeInTheDocument();
     expect(screen.queryByRole("slider", { name: "Вес описания" })).not.toBeInTheDocument();
     fireEvent.change(screen.getByRole("textbox", { name: "Описание трека" }), {
       target: { value: "A song about coming home" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Песня по своему тексту" }));
-    expect(screen.getByRole("textbox", { name: "Свой текст песни" })).toBeVisible();
+    const panel = within(screen.getByRole("dialog", { name: "Настройки трека" }));
+    expect(panel.getByRole("textbox", { name: "Свой текст песни" })).toBeVisible();
+    fireEvent.click(panel.getByRole("button", { name: "WAV" }));
     expect(screen.getByRole("textbox", { name: "Описание трека" })).toHaveValue("A song about coming home");
-    fireEvent.click(screen.getByRole("button", { name: "Настройки трека" }));
+    fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("textbox", { name: "Название" })).not.toBeInTheDocument();
+    const trigger = screen.getByRole("button", { name: "Настройки трека" });
+    expect(trigger).toHaveFocus();
+    fireEvent.click(trigger);
+    expect(within(screen.getByRole("dialog", { name: "Настройки трека" })).getByRole("button", { name: "WAV" })).toHaveAttribute("aria-pressed", "true");
     expect(onRequestConfirmation).not.toHaveBeenCalled();
   });
 
-  it("links the track library to My Files and preserves selected sources when the tool is reopened", () => {
+  it("preserves selected sources when the tool is reopened", () => {
     render(<StatefulWorkspace tracks={tracks} operations={[generateOperation, mashupOperation]} />);
-    expect(screen.getByRole("link", { name: /Мои треки/ })).toHaveAttribute("href", "/ru/app/files?category=music");
-    fireEvent.click(screen.getByRole("button", { name: /^Mashup/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Выбрать трек 1" }));
-    fireEvent.click(screen.getByRole("button", { name: "Закрыть инструмент" }));
-    fireEvent.click(screen.getByRole("button", { name: /^Mashup/ }));
-    expect(screen.getByRole("button", { name: "Убрать трек 1" })).toBeVisible();
+    const trigger = screen.getByRole("button", { name: /^Mashup/ });
+    fireEvent.click(trigger);
+    const panel = screen.getByRole("dialog", { name: "Mashup" });
+    expect(trigger).toHaveAttribute("aria-controls", panel.id);
+    fireEvent.click(within(panel).getByRole("button", { name: "Выбрать трек 1" }));
+    fireEvent.click(within(panel).getByRole("button", { name: "Закрыть инструмент" }));
+    expect(screen.queryByRole("dialog", { name: "Mashup" })).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+    fireEvent.click(trigger);
+    expect(within(screen.getByRole("dialog", { name: "Mashup" })).getByRole("button", { name: "Убрать трек 1" })).toBeVisible();
   });
 
-  it("adds and removes genre hints without replacing a custom style or submitting", () => {
+  it("edits one style field with genre shortcuts without replacing custom text or submitting", () => {
     const onRequestConfirmation = vi.fn();
     render(<StatefulWorkspace initialDraft={{ ...baseDraft, style: "warm synth" }} onRequestConfirmation={onRequestConfirmation} />);
-    fireEvent.click(screen.getByRole("button", { name: "Поп" }));
-    fireEvent.click(screen.getByRole("button", { name: "Настройки трека" }));
-    expect(screen.getByRole("textbox", { name: "Стиль" })).toHaveValue("warm synth, pop");
-    fireEvent.click(screen.getByRole("button", { name: "Поп" }));
-    expect(screen.getByRole("textbox", { name: "Стиль" })).toHaveValue("warm synth");
+    const settings = screen.getByRole("button", { name: "Настройки трека" });
+    const styleControl = screen.getByRole("button", { name: "Стиль" });
+    expect(styleControl.closest('[data-ui="input-surface"]')).toBe(settings.closest('[data-ui="input-surface"]'));
+    expect(settings).toHaveAttribute("data-ui", "input-control-chip");
+    expect(screen.queryByRole("button", { name: "Жанры" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Поп" })).not.toBeInTheDocument();
+    fireEvent.click(styleControl);
+    const menu = within(screen.getByRole("dialog", { name: "Стиль" }));
+    const styleField = menu.getByRole("textbox", { name: "Стиль" });
+    expect(styleField).toHaveValue("warm synth");
+    fireEvent.change(styleField, { target: { value: "warm synth, soft vocals" } });
+    fireEvent.click(menu.getByRole("button", { name: "Поп" }));
+    fireEvent.click(menu.getByRole("button", { name: "Рок" }));
+    expect(styleControl).toHaveAccessibleName("Стиль (2)");
+    expect(menu.getByRole("button", { name: "Поп" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(menu.getByRole("button", { name: "Поп" }));
+    expect(styleField).toHaveValue("warm synth, soft vocals, rock");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(styleControl).toHaveFocus();
+    fireEvent.click(settings);
+    expect(within(screen.getByRole("dialog", { name: "Настройки трека" })).queryByRole("textbox", { name: "Стиль" })).not.toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "Escape" });
+    fireEvent.click(styleControl);
+    expect(screen.getByRole("textbox", { name: "Стиль" })).toHaveValue("warm synth, soft vocals, rock");
     expect(onRequestConfirmation).not.toHaveBeenCalled();
   });
 
@@ -299,6 +377,12 @@ describe("MusicWorkspace", () => {
     const onRequestOwnedUpload = vi.fn();
     const onRequestConfirmation = vi.fn();
     render(<StatefulWorkspace uploadsEnabled onRequestOwnedUpload={onRequestOwnedUpload} onRequestConfirmation={onRequestConfirmation} operations={[generateOperation, { id: "upload_cover", enabled: false, requirement: { ownedUpload: true, minUploads: 1, maxUploads: 1, minTracks: 0, maxTracks: 0 } }]} />);
+    const fromAudio = screen.getByText("Из вашего аудио");
+    const group = fromAudio.closest("details");
+    expect(screen.getByRole("region", { name: "Все инструменты" }).querySelector("details")).toBe(group);
+    expect(group).not.toHaveAttribute("open");
+    fireEvent.click(fromAudio);
+    expect(group).toHaveAttribute("open");
     fireEvent.click(screen.getByRole("button", { name: "Кавер из загрузки" }));
     fireEvent.click(screen.getByRole("button", { name: "Выбрать аудио" }));
     expect(onRequestOwnedUpload).toHaveBeenCalledTimes(1);
@@ -309,7 +393,14 @@ describe("MusicWorkspace", () => {
   it("keeps less common catalog tools reachable and hides model diagnostics on the landing screen", () => {
     render(<StatefulWorkspace models={[{ ...readyModels[0], operationDetails: ["internal verification details"] }]} operations={[generateOperation, { id: "bpm", enabled: true }]} />);
     expect(screen.queryByText("internal verification details")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Все инструменты" }));
+    expect(screen.getByRole("region", { name: "Все инструменты" })).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Все инструменты" })).not.toBeInTheDocument();
+    const group = screen.getByText("Разбор и экспорт");
+    const disclosure = group.closest("details");
+    expect(disclosure).not.toHaveAttribute("open");
+    fireEvent.click(group);
+    expect(disclosure).toHaveAttribute("open");
+    expect(screen.getByRole("button", { name: "BPM" })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "BPM" }));
     expect(screen.getByRole("button", { name: "Подготовить BPM" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Закрыть инструмент" }));
@@ -326,7 +417,7 @@ describe("MusicWorkspace", () => {
     fireEvent.click(screen.getByRole("button", { name: "Настройки трека" }));
     expect(screen.queryByRole("checkbox", { name: "Max mode" })).not.toBeInTheDocument();
     expect(screen.queryByRole("checkbox", { name: "Инструментал" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Формат:/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("toolbar", { name: "Формат файла" })).not.toBeInTheDocument();
     expect(screen.queryByRole("slider", { name: "Вес описания" })).not.toBeInTheDocument();
     expect(screen.getByRole("slider", { name: "Целевая длительность" })).toHaveAttribute("max", "240");
     expect(screen.getByRole("slider", { name: "Целевая длительность" })).toHaveValue("240");
@@ -345,12 +436,14 @@ describe("MusicWorkspace", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Свой текст песни" }), {
       target: { value: "verse one\nchorus" },
     });
+    fireEvent.click(screen.getByText("Из вашего аудио"));
     fireEvent.click(screen.getByRole("button", { name: "Кавер из загрузки" }));
     fireEvent.click(screen.getByRole("button", { name: "Выбрать аудио" }));
 
     expect(onRequestOwnedUpload).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: "Закрыть инструмент" }));
 
+    fireEvent.click(screen.getByRole("button", { name: "Настройки трека" }));
     fireEvent.click(screen.getByRole("tab", { name: "Описание" }));
     expect(screen.getByRole("textbox", { name: "Описание трека" })).toHaveValue(
       "dark synth pop with a dry vocal",
@@ -370,7 +463,10 @@ describe("MusicWorkspace", () => {
       />,
     );
 
-    expect(within(screen.getByRole("button", { name: "Создать песню" })).getByLabelText("до 40 звёзд")).toBeInTheDocument();
+    const submit = screen.getByRole("button", { name: "Создать песню" });
+    expect(submit).not.toHaveTextContent("40");
+    const price = within(screen.getByTestId("music-generation-price")).getByLabelText("до 40 звёзд");
+    expect(price.closest('[data-ui="input-surface"]')).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Создать песню" }));
 
     expect(onRequestConfirmation).toHaveBeenCalledTimes(1);
@@ -415,7 +511,7 @@ describe("MusicWorkspace", () => {
   });
 
   it("renders every provided track and only plays same-origin artifact URLs", () => {
-    const { container } = render(<StatefulWorkspace tracks={tracks} operations={[generateOperation, mashupOperation]} />);
+    render(<StatefulWorkspace tracks={tracks} operations={[generateOperation, mashupOperation]} />);
     fireEvent.click(screen.getByRole("button", { name: /^Mashup/ }));
 
     expect(screen.getByRole("heading", { name: "First" })).toBeVisible();
@@ -425,7 +521,7 @@ describe("MusicWorkspace", () => {
     expect(screen.getByText("0:00 / 1:38")).toBeVisible();
     expect(screen.getByText("0:00 / 1:04")).toBeVisible();
     expect(screen.queryByText(/job-a/)).not.toBeInTheDocument();
-    expect(container.querySelectorAll("audio")).toHaveLength(2);
+    expect(screen.getByRole("dialog", { name: "Mashup" }).querySelectorAll("audio")).toHaveLength(2);
     expect(screen.getByRole("button", { name: "Воспроизвести: Remote" })).toBeDisabled();
   });
 

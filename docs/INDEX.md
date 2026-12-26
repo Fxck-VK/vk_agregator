@@ -111,6 +111,7 @@ Read only the document that matches the current task:
 | Scaling all 24 public templates, data records, authoring CLI and automatic publication | [Russian authoring guide and 24 examples](../web/platform/docs/public-content-authoring.md); [implementation plan](superpowers/plans/2026-10-29-scalable-public-content.md) |
 | Automatic sitemap from implemented public pages, publication/noindex policy and localized canonical URLs | [Authoring contract](../web/platform/docs/locale-routing.md#публикация-новой-seo-страницы); [implementation and checks](superpowers/plans/2026-10-24-automatic-public-sitemap.md) |
 | Browser login, verified email registration, Resend SMTP, recovery, OAuth, profile bindings and sessions | [Browser account access](../docs/runbooks/BROWSER_ACCOUNT.md) |
+| Confirmed logout to the landing and guest catalogue read suppression | [Local repair plan](superpowers/plans/2026-11-16-workspace-logout.md); [routing contract](../web/platform/docs/locale-routing.md#вход-и-оплата) |
 | Cached personal invitation link, session isolation and independent referral statistics | [Implementation plan](superpowers/plans/2026-10-08-referral-link-cache.md); [website invitations](../docs/runbooks/WEB_REFERRALS.md) |
 | Immediate return to chats/files, background list checks and account-owned video metadata | [Implementation plan](superpowers/plans/2026-10-11-workspace-cached-return.md); [workspace loading](../web/platform/docs/preloading.md) |
 | Completed music result reuse, immediate library return and preserving old tracks during new generations | [Implementation plan](superpowers/plans/2026-10-11-music-result-cache.md); [workspace loading](../web/platform/docs/preloading.md) |
@@ -279,3 +280,4 @@ and the brand gradient are preserved:
 First-tariff percentage promotions: [billing contract](../docs/runbooks/BILLING.md#first-purchase-tariff-promotions), [admin/assistant tooling](../docs/OPERATOR_UI.md#promotion-management-and-assistant-http-tooling), [implementation plan](superpowers/plans/2026-10-31-subscription-promotions.md). Local only; no live campaign is seeded.
 
 - [DEV website Motion Control implementation](superpowers/plans/2026-11-13-web-motion-control.md) — task-scoped upload, quote, composer and browser verification plan.
+- [Shared music composer](superpowers/plans/2026-11-17-music-shared-composer.md) — migrate the music prompt to ChatComposer while preserving draft, controls and price confirmation; local only.

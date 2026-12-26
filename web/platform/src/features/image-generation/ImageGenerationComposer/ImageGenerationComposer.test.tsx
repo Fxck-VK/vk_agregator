@@ -62,6 +62,9 @@ describe("ImageGenerationComposer", () => {
 
     expect(container.querySelectorAll('[data-ui="input-control-chip"]')).toHaveLength(4);
     expect(container.querySelector('input[type="file"]')).toBeNull();
+    expect(screen.getByRole("button", { name: ru.imageGeneration.generate })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: ru.imageGeneration.generate }));
+    expect(onSubmit).not.toHaveBeenCalled();
 
     fireEvent.change(screen.getByRole("textbox", { name: ru.imageGeneration.promptLabel }), {
       target: { value: "night city after rain" },

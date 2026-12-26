@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { useGenerationCatalog } from "../GenerationCatalogProvider";
 import { modelWorkspaceHref } from "../ModelCard/model-card-content";
+import { resolveNewChatModel } from "../resolve-new-chat-model";
 import { RetryAction } from "@/components/ui/AsyncState/RetryAction";
 import { presentationChatOption } from "@/features/presentations/presentation-chat-option";
 import { presentationChatModelId, presentationChatPath, presentationWorkspacePath } from "@/features/presentations/route";
@@ -25,21 +26,23 @@ export function WorkspaceModelSelector() {
   const release = useReleaseView();
   const requestedModelId = searchParams.get("model");
   const workspaceSelection = useWorkspaceModelSelection();
+  const imageEditor = pathname === "/app/image" ? workspaceSelection?.imageEditorSelection : null;
   const conversationModel = workspaceSelection?.conversationModel;
   const conversationModelId = conversationModel && pathname === `/app/chat/${conversationModel.conversationId}`
     ? conversationModel.modelId
     : null;
   const workspaceSelectedModelId = workspaceSelection?.selectedModelId ?? null;
   const setWorkspaceModelId = workspaceSelection?.setSelectedModelId;
-  const { catalog, status, failed, retry } = useGenerationCatalog();
-  const models = catalog?.items ?? [];
+  const { catalog, status, failed, retry, enabled } = useGenerationCatalog();
+  const newChatModelId = pathname === "/app/chats" ? resolveNewChatModel(catalog, requestedModelId)?.id : undefined;
+  const models = imageEditor?.models ?? catalog?.items ?? [];
   const [selectedModelId, setSelectedModelId] = useState("");
 
-  const presentationAvailable = release.allowsPath(presentationWorkspacePath);
+  const presentationAvailable = !imageEditor && release.allowsPath(presentationWorkspacePath);
   const presentationSelected = presentationAvailable && (conversationModelId === presentationChatModelId
     || (pathname === "/app/chats" && requestedModelId === presentationChatModelId));
   const activeSelectedModelId = presentationSelected ? presentationChatModelId
-    : [conversationModelId, requestedModelId, workspaceSelectedModelId, selectedModelId]
+    : [imageEditor?.selectedModelId, conversationModelId, newChatModelId, requestedModelId, workspaceSelectedModelId, selectedModelId]
       .find((id) => models.some((model) => model.id === id)) ?? models[0]?.id ?? "";
 
   const selectModel = (model: ModelSelectorModel) => {
@@ -47,24 +50,31 @@ export function WorkspaceModelSelector() {
       router.push(presentationChatPath);
       return;
     }
+    if (imageEditor) {
+      imageEditor.selectModel(model.id);
+      return;
+    }
     setSelectedModelId(model.id);
     if (model.category === "images") setWorkspaceModelId?.(model.id);
     router.push(modelWorkspaceHref(model));
   };
+
+  if (enabled === false) return null;
 
   return (
     <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", minWidth: 0 }}>
       <ModelSelector
         additionalOption={presentationAvailable ? presentationChatOption : undefined}
         dialogId="workspace-model-selector-dialog"
-        categoryErrors={catalog?.categoryErrors}
+        categoryErrors={imageEditor ? undefined : catalog?.categoryErrors}
+        disabled={imageEditor?.disabled}
         models={models}
         onSelect={selectModel}
         selectedModelId={activeSelectedModelId}
-        status={status}
+        status={imageEditor?.status ?? status}
         triggerAriaLabel={(name) => t.modelSelector.triggerLabel(name)}
       />
-      {failed ? <RetryAction iconOnly label={`${t.modelsCatalog.loadFailure} ${t.files.retry}`} onClick={retry} /> : null}
+      {failed && !imageEditor ? <RetryAction iconOnly label={`${t.modelsCatalog.loadFailure} ${t.files.retry}`} onClick={retry} /> : null}
     </div>
   );
 }

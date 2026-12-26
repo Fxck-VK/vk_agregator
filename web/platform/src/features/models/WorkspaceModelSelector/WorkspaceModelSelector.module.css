@@ -47,7 +47,8 @@
   transition: border-color var(--motion-fast);
 }
 
-.root[data-variant="compact"] .trigger:not(:disabled):hover {
+.root[data-variant="compact"] .trigger:not(:disabled):hover,
+.root[data-variant="composer"] .trigger:not(:disabled):hover {
   border-color: var(--color-accent);
 }
 
@@ -62,6 +63,11 @@
   max-inline-size: min(14rem, 45vw);
   padding-inline: var(--input-control-padding-inline, var(--space-3));
   font-size: var(--input-control-font-size, var(--font-size-ui));
+  transition: border-color var(--motion-fast);
+}
+
+.root[data-variant="composer"] .trigger:not(:disabled) {
+  cursor: pointer;
 }
 
 .root[data-variant="composer"] .modelIcon {

@@ -39,7 +39,11 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     if (release.localSimulation) {
       const { localWorkspacePreviewConversations, localWorkspacePreviewConversationMessages, localWorkspacePreviewImageModels } = await import("@/features/session/local-workspace-preview");
       const { previewWithTombstones } = await import("@/features/local-development/preview-artifact-deletion.server");
-      seed = { conversations: localWorkspacePreviewConversations, messages: await previewWithTombstones(localWorkspacePreviewConversationMessages), imageModels: localWorkspacePreviewImageModels.items };
+      const { readImportedPreviewConversation } = await import("@/features/local-development/imported-conversation.server");
+      const imported = await readImportedPreviewConversation();
+      const messages = imported ? { ...localWorkspacePreviewConversationMessages, [imported.conversation.id]: imported.history } : localWorkspacePreviewConversationMessages;
+      seed = { conversations: imported ? [imported.conversation, ...localWorkspacePreviewConversations] : localWorkspacePreviewConversations,
+        messages: await previewWithTombstones(messages), imageModels: localWorkspacePreviewImageModels.items };
     }
     developmentTools = <LocalDevelopmentTools seed={seed} />;
   }

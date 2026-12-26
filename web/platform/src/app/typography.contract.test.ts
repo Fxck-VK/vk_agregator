@@ -202,15 +202,15 @@ describe("workspace control typography", () => {
 });
 
 describe("card and secondary surface typography", () => {
-  it("keeps plan-benefit emphasis at the same medium weight as its line", () => {
+  it("keeps stacked plan-benefit labels semibold and their descriptions regular", () => {
     const path = "src/features/workspace/WorkspaceLanding/WorkspaceLanding.module.css";
 
-    expect(rule(path, ".planBenefits li")).toContain("font-weight: var(--font-weight-medium)");
-    expect(rule(path, ".planBenefits strong")).toContain("font-weight: inherit");
+    expect(rule(path, ".planBenefitCopy")).toContain("font-weight: var(--font-weight-regular)");
+    expect(rule(path, ".planBenefitCopy strong")).toContain("font-weight: var(--font-weight-semibold)");
   });
 
   it.each([
-    ["src/features/models/ModelCard/ModelCard.module.css", ".copy h3"],
+    ["src/components/ui/CatalogCard/CatalogCard.module.css", ".copy :is(h2, h3)"],
     ["src/features/workspace/FeaturedModelShortcuts/FeaturedModelShortcuts.module.css", ".shortcut"],
     ["src/features/files/FileCard/FileCard.module.css", ".content h2"],
     ["src/components/public/ModelPreviewCard/ModelPreviewCard.module.css", ".copy h3"],

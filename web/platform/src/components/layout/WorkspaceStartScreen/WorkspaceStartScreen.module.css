@@ -1,0 +1,47 @@
+.shell {
+  inline-size: min(100%, var(--workspace-page-shell-width));
+  margin-inline: auto;
+  padding-block: clamp(5rem, 10vw, 8rem);
+  padding-inline: var(--workspace-page-inline-gutter);
+}
+
+.screen {
+  composes: shell;
+  display: grid;
+  align-content: center;
+  min-block-size: calc(100dvh - 4.5rem);
+}
+
+.content {
+  display: grid;
+  gap: var(--space-6);
+  inline-size: 100%;
+  max-inline-size: 58rem;
+  margin-inline: auto;
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--font-size-display);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-display);
+  line-height: var(--line-height-display);
+  text-align: center;
+}
+
+@media (48rem <= width < 82rem) {
+  .shell {
+    padding-inline-end: var(--space-4);
+  }
+}
+
+@media (width < 40rem) {
+  .shell {
+    padding-block: clamp(var(--space-6), 9vw, var(--space-8));
+  }
+
+  .screen {
+    padding-block-start: 5rem;
+    min-block-size: calc(100dvh - 4rem);
+  }
+}

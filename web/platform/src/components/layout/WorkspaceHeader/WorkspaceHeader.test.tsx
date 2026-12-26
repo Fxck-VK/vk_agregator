@@ -29,7 +29,6 @@ import { loadPaymentProducts } from "@/features/payments/payments";
 vi.mock("@/features/payments/payments", async (original) => ({ ...await original<typeof import("@/features/payments/payments")>(), loadPaymentProducts: vi.fn() }));
 
 import { WorkspaceHeader } from "./WorkspaceHeader";
-import { WorkspaceSectionNavigation } from "./WorkspaceSectionNavigation";
 
 const push = vi.fn();
 
@@ -70,6 +69,23 @@ describe("WorkspaceHeader", () => {
     expect(screen.getByRole("button", { name: "Nano Banana 2" })).toBeInTheDocument();
   });
 
+  it("shows the audio header on MP3 downloads", () => {
+    vi.mocked(usePathname).mockReturnValue("/app/audio-download");
+    render(<WorkspaceHeader balance={104} />);
+
+    expect(screen.getByRole("banner", { name: "Аудио" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Nano Banana 2" })).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Мои треки" })).not.toBeInTheDocument();
+  });
+
+  it("keeps the model selector in the workflows catalogue header", () => {
+    vi.mocked(usePathname).mockReturnValue("/app/workflows");
+    render(<WorkspaceHeader balance={104} />);
+
+    expect(screen.getByRole("banner", { name: "Воркфлоу" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Nano Banana 2" })).toBeVisible();
+  });
+
   it("does not treat a similarly prefixed route as the Inspiration section", () => {
     vi.mocked(usePathname).mockReturnValue("/app/inspiration-tools");
 
@@ -87,29 +103,32 @@ describe("WorkspaceHeader", () => {
     expect(screen.queryByTestId("workspace-balance")).not.toBeInTheDocument();
   });
 
-  it.each([
-    ["/app/music", "Музыка", "Речь", "/ru/app/speech"],
-    ["/app/speech", "Речь", "Музыка", "/ru/app/music"],
-  ])("keeps the model selector beside the audio switch on %s", (pathname, active, target, destination) => {
+  it.each(["/app/music", "/app/speech"])("keeps model selection in the header and audio navigation in the sidebar on %s", pathname => {
     vi.mocked(usePathname).mockReturnValue(pathname);
-    render(<WorkspaceHeader balance={104} sectionNavigation={<WorkspaceSectionNavigation />} />);
+    render(<WorkspaceHeader balance={104} />);
 
     expect(screen.getByRole("banner", { name: "Аудио" })).toBeInTheDocument();
-    expect(screen.getByRole("toolbar", { name: "Аудио" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: active })).toHaveAttribute("aria-pressed", "true");
-    const modelSelector = screen.getByRole("button", { name: "Nano Banana 2" });
-    expect(modelSelector.compareDocumentPosition(screen.getByRole("toolbar", { name: "Аудио" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: target }));
-    expect(push).toHaveBeenCalledWith(destination);
+    expect(screen.queryByRole("toolbar", { name: "Аудио" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Nano Banana 2" })).toBeInTheDocument();
   });
 
-  it("uses Russian destinations from legacy English context when switching audio tools with the keyboard", () => {
+  it("shows the track library in the music header", () => {
+    vi.mocked(usePathname).mockReturnValue("/ru/app/music");
+    render(<WorkspaceHeader balance={104} />);
+
+    const header = screen.getByRole("banner", { name: "Аудио" });
+    expect(header).toHaveAttribute("data-music-header", "true");
+    const tracks = screen.getByRole("link", { name: "Мои треки" });
+    expect(header).toContainElement(tracks);
+    expect(tracks).toHaveAttribute("href", "/ru/app/files?category=music");
+  });
+
+  it("keeps a route label without duplicate audio controls in legacy English context", () => {
     vi.mocked(usePathname).mockReturnValue("/en/app/speech");
-    render(<LocaleProvider locale="en"><WorkspaceHeader balance={104} sectionNavigation={<WorkspaceSectionNavigation />} /></LocaleProvider>);
+    render(<LocaleProvider locale="en"><WorkspaceHeader balance={104} /></LocaleProvider>);
 
     expect(screen.getByRole("banner", { name: "Audio" })).toBeInTheDocument();
-    fireEvent.keyDown(screen.getByRole("button", { name: "Speech" }), { key: "Home" });
-    expect(push).toHaveBeenCalledWith("/ru/app/music");
+    expect(screen.queryByRole("toolbar", { name: "Audio" })).not.toBeInTheDocument();
   });
 
   it("renders the shared credit-star artwork instead of a text glyph", () => {

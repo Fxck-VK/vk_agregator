@@ -4,7 +4,7 @@ import { Skeleton, StateNotice } from "@/components/ui/AsyncState/AsyncState";
 import { useDictionary } from "@/i18n/LocaleProvider";
 
 import { ConversationInputImages } from "@/features/conversations/ConversationInputImages/ConversationInputImages";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { PendingGenerationIndicator } from "../PendingGenerationIndicator";
 import { useOptionalWorkspaceDataCache } from "@/features/workspace/WorkspaceDataCache/WorkspaceDataCache";
@@ -80,6 +80,8 @@ type ComposerDraftRequest = {
 const conversationRefreshIntervalMs = 2_000;
 const conversationRefreshDeadlineMs = 30_000;
 const conversationRefreshMaxAttempts = 15;
+const subscribeToInitialPrompt = () => () => {};
+const noInitialPrompt = () => null;
 
 export function ConversationHistory({ history, conversationId, initialRefresh = false, onRetry, notice, presentationJobId }: ConversationHistoryProps) {
   const t = useDictionary();
@@ -111,6 +113,9 @@ function ConversationHistoryReady({
   const updateConversationTitle = workspaceConversationList?.updateConversationTitle;
   const [savedMediaJob] = useState(() => readPendingMediaJob(history.conversationId));
   const [savedTextJob] = useState(() => readPendingTextJob(history.conversationId));
+  const readInitialPrompt = useCallback(() => loading && initialRefresh
+    ? readPendingConversationPrompt(history.conversationId) : null, [history.conversationId, initialRefresh, loading]);
+  const initialPrompt = useSyncExternalStore(subscribeToInitialPrompt, readInitialPrompt, noInitialPrompt);
   const resumeMedia = savedMediaJob !== null && !history.messages.some(message => message.role === "assistant" && message.seq > savedMediaJob.baselineSeq);
   const resumeText = savedTextJob !== null && !history.messages.some(message => message.role === "assistant" && message.seq > savedTextJob.baselineSeq);
   const initialRefreshBaselineSeq = resumeMedia ? savedMediaJob.baselineSeq : resumeText ? savedTextJob.baselineSeq : history.messages.at(-1)?.seq ?? 0;
@@ -438,8 +443,9 @@ function ConversationHistoryReady({
 
   const pendingTurnIsActive = pendingTurn?.id === activeRefreshID && pendingTurn.status !== "failed";
   const isAwaitingResponse = pendingTurnIsActive || (pendingTurn === null && activeRefreshID !== null);
-  const composerLocked = activeRefreshID !== null || pendingTurn?.status === "sending" || pendingTurn?.status === "failed";
-  const hasVisibleMessages = messages.length > 0 || pendingTurn !== null || activeRefreshID !== null;
+  const composerLocked = initialPrompt !== null || activeRefreshID !== null || pendingTurn?.status === "sending" || pendingTurn?.status === "failed";
+  const hasVisibleMessages = initialPrompt !== null || messages.length > 0 || pendingTurn !== null || activeRefreshID !== null;
+  const thinking = initialRefresh && !pollRequest?.media && !messages.some(message => message.role === "assistant");
   const contentVersion = `${messages.at(-1)?.id ?? ""}:${pendingTurn?.id ?? ""}:${pendingTurn?.status ?? ""}:${activeRefreshID ?? ""}`;
 
   return (
@@ -462,7 +468,14 @@ function ConversationHistoryReady({
             {t.conversations.refreshDelayed}
           </StateNotice>
         ) : null}
-        {loading ? <div aria-busy="true" style={{ display: "grid", gap: "1.5rem" }}><Skeleton style={{ height: "5rem", width: "45%", justifySelf: "end" }} /><Skeleton style={{ height: "12rem", width: "75%" }} /></div> : failed ? <ConversationHistoryState message={t.conversations.historyLoadFailure} actionLabel={t.files.retry} onAction={onRetry} /> : !hasVisibleMessages ? (
+        {loading && initialPrompt !== null ? (
+          <ol className={styles.messages}>
+            <li className={styles.userMessage} data-chat-pending="user"><p dir="auto">{initialPrompt}</p></li>
+            <li className={styles.assistantMessage} data-chat-pending="assistant">
+              <PendingGenerationIndicator image={savedMediaJob?.image} thinking={!savedMediaJob} />
+            </li>
+          </ol>
+        ) : loading ? <div aria-busy="true" style={{ display: "grid", gap: "1.5rem" }}><Skeleton style={{ height: "5rem", width: "45%", justifySelf: "end" }} /><Skeleton style={{ height: "12rem", width: "75%" }} /></div> : failed ? <ConversationHistoryState message={t.conversations.historyLoadFailure} actionLabel={t.files.retry} onAction={onRetry} /> : !hasVisibleMessages ? (
           <StateNotice inline kind="empty">
             {t.conversations.historyEmpty}
           </StateNotice>
@@ -510,11 +523,12 @@ function ConversationHistoryReady({
                   onRetry={retryPendingTurn}
                   pendingTurn={pendingTurn}
                   showIndicator={pendingTurnIsActive}
+                  thinking={thinking && pendingTurn.idempotencyKey === null}
                 />
               ) : null}
               {pendingTurn === null && activeRefreshID !== null ? (
                 <li className={styles.assistantMessage} data-chat-pending="assistant">
-                  <PendingGenerationIndicator image={pollRequest?.image} />
+                  <PendingGenerationIndicator image={pollRequest?.image} thinking={thinking} />
                 </li>
               ) : null}
             </ol>
@@ -527,6 +541,7 @@ function ConversationHistoryReady({
         contentVersion={contentVersion}
         submitDisabled={loading || failed || modelSelection.status !== "ready"}
         disabled={composerLocked}
+        firstConversationId={initialRefresh ? history.conversationId : undefined}
         forceScrollRequest={forceScrollRequest}
         initialDraft={composerDraftRequest?.text}
         isAwaitingResponse={isAwaitingResponse}
@@ -550,11 +565,13 @@ function PendingTurnItems({
   onRetry,
   pendingTurn,
   showIndicator,
+  thinking,
 }: Readonly<{
   onRecreate: (messageText: string) => void;
   onRetry: () => void;
   pendingTurn: PendingTurn;
   showIndicator: boolean;
+  thinking: boolean;
 }>) {
   const t = useDictionary();
   return (
@@ -569,7 +586,7 @@ function PendingTurnItems({
       </li>
       {showIndicator ? (
         <li className={styles.assistantMessage} data-chat-pending="assistant">
-          <PendingGenerationIndicator image={pendingTurn.image} />
+          <PendingGenerationIndicator image={pendingTurn.image} thinking={thinking} />
         </li>
       ) : null}
     </>

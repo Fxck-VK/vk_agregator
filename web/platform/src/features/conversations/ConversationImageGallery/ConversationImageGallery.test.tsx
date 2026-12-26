@@ -162,10 +162,25 @@ describe("conversation image gallery", () => {
 });
 
 it("renders video outputs from safe artifact IDs within the assistant message", () => {
- const {unmount} = render(<ConversationAssistantMessage message={{...message,images:undefined,videos:[{id:image.artifact.id,mime_type:"video/mp4",width:1280,height:720}]}} />);
- const video = screen.getByLabelText("Сгенерированное видео");
- expect(video).toHaveAttribute("src",`/web/v1/video-artifacts/${image.artifact.id}`);
- expect(video).toHaveAttribute("controls");
- expect(video).not.toHaveAttribute("autoplay");
- unmount();
+  const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
+  const { unmount } = render(<ConversationAssistantMessage message={{
+    ...message, images: undefined, videos: [{ id: image.artifact.id, mime_type: "video/mp4", width: 1280, height: 720 }],
+  }} />);
+  const video = screen.getByLabelText("Сгенерированное видео");
+  const start = screen.getByRole("button", { name: "Воспроизвести: Сгенерированное видео" });
+  expect(video).toHaveAttribute("src", `/web/v1/video-artifacts/${image.artifact.id}`);
+  expect(video).not.toHaveAttribute("controls");
+  expect(video).not.toHaveAttribute("autoplay");
+  expect(start).toBeVisible();
+  fireEvent.mouseEnter(start);
+  expect(screen.queryByRole("slider", { name: "Позиция воспроизведения" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "Скачать видео" })).toBeNull();
+
+  fireEvent.click(start);
+  expect(play).toHaveBeenCalledOnce();
+  expect(screen.getByRole("button", { name: "Пауза" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Скорость воспроизведения" })).toBeVisible();
+  expect(screen.getByRole("link", { name: "Скачать видео" })).toHaveAttribute("download");
+  unmount();
+  play.mockRestore();
 });

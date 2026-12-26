@@ -150,6 +150,26 @@
   list-style: none;
 }
 
+.returnLink {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 2.75rem;
+  margin-block-end: var(--space-5);
+  border: 0.0625rem solid transparent;
+  border-radius: 0.5rem;
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.4;
+  text-decoration: none;
+}
+
+.returnLink:is(:hover, :focus-visible) {
+  border-color: var(--color-accent);
+}
+
 .navigationList a {
   display: flex;
   align-items: center;
@@ -329,6 +349,25 @@
 }
 
 @media (min-width: 48rem) {
+  .panel[data-desktop-collapsed="true"] .returnLink {
+    justify-content: center;
+    inline-size: 3.5rem;
+    block-size: 3.5rem;
+    margin-inline: auto;
+    padding: 0;
+    border-color: transparent;
+  }
+
+  .panel[data-desktop-collapsed="true"] .returnLink:is(:hover, :focus-visible) {
+    border-color: transparent;
+    outline: none;
+    box-shadow: none;
+  }
+
+  .panel[data-desktop-collapsed="true"] .returnLink:is(:hover, :focus-visible) .navigationIcon {
+    color: var(--color-accent);
+  }
+
   .panel[data-desktop-collapsed="true"] {
     inline-size: 100%;
     padding: var(--space-3) var(--space-2);

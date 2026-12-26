@@ -6,15 +6,19 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const releaseView = vi.hoisted(() => ({ view: "dev" }));
-afterEach(() => { releaseView.view = "dev"; cleanup(); vi.unstubAllGlobals(); });
-vi.mock("@/features/release/ReleaseViewProvider", () => ({ useReleaseView: () => ({ allowsPath: (href: string) => releaseView.view === "dev" || !["/app/music", "/app/speech", "/app/presentations"].includes(href) }) }));
+afterEach(() => { releaseView.view = "dev"; vi.mocked(usePathname).mockReturnValue("/app"); cleanup(); vi.unstubAllGlobals(); });
+vi.mock("@/features/release/ReleaseViewProvider", () => ({ useReleaseView: () => ({
+  ...releaseView,
+  allowsPath: (href: string) => releaseView.view === "dev" || !["/app/music", "/app/speech", "/app/presentations", "/app/workflows"].includes(href),
+}) }));
 
-it("keeps the Audio label when linking directly to MP3 downloads in PROD", () => {
+it("keeps Audio linked to MP3 downloads when music and speech are unavailable", () => {
   mockNarrowViewport();
   releaseView.view = "prod";
   const view = render(<Sidebar />);
   expect(view.container.querySelector('a[href="/ru/app/music"]')).toBeNull();
   expect(view.container.querySelector('a[href="/ru/app/audio-download"]')).toHaveTextContent("Аудио");
+  expect(view.container.querySelector('a[href="/ru/app/workflows"]')).toBeNull();
   releaseView.view = "dev";
 });
 
@@ -139,8 +143,8 @@ describe("Sidebar", () => {
       { href: "/app/files", icon: "file", label: ru.navigation.files, prefetch: true },
       { href: "/app/models", icon: "grid", label: ru.navigation.models, prefetch: true },
       { href: "/app/music", icon: "music", label: "Аудио", prefetch: true },
-      { href: "/app/presentations", icon: "monitor", label: "Презентации", prefetch: true },
       { href: "/app/inspiration", icon: "image", label: ru.navigation.inspiration, prefetch: true },
+      { href: "/app/workflows", icon: "monitor", label: "Воркфлоу", prefetch: true },
     ]);
   });
 
@@ -161,54 +165,63 @@ describe("Sidebar", () => {
       ru.navigation.files,
       ru.navigation.models,
       "Аудио",
-      "Презентации",
       ru.navigation.inspiration,
+      "Воркфлоу",
     ]);
     expect(links.map((link) => link.querySelector("[data-icon]")?.getAttribute("data-icon"))).toEqual([
       "edit",
       "file",
       "grid",
       "music",
-      "monitor",
       "image",
+      "monitor",
     ]);
   });
 
-  it("opens Presentations inside the DEV workspace and shows the selected entry", () => {
-    vi.mocked(usePathname).mockReturnValue("/app/presentations");
+  it.each(["/app/workflows", "/app/presentations"])("keeps Воркфлоу active on %s and links to the catalogue", pathname => {
     mockWideViewport();
+    vi.mocked(usePathname).mockReturnValue(pathname);
     render(<Sidebar />);
-    const link = screen.getByRole("link", { name: "Презентации" });
-    expect(link).toHaveAttribute("href", "/ru/app/presentations");
+    const link = screen.getByRole("link", { name: "Воркфлоу" });
+    expect(link).toHaveAttribute("href", "/ru/app/workflows");
     expect(link).toHaveAttribute("aria-current", "page");
   });
 
-  it("hides Presentations in the production view", () => {
-    releaseView.view = "prod";
-    mockWideViewport();
-    render(<Sidebar />);
-    expect(screen.queryByRole("link", { name: "Презентации" })).not.toBeInTheDocument();
-  });
-
-  it("closes the mobile sidebar after opening Presentations", () => {
-    const { panel, trigger } = renderNarrowSidebar();
-    openNavigation(trigger);
-    const link = screen.getByRole("link", { name: "Презентации" });
-    link.addEventListener("click", event => event.preventDefault(), { once: true });
-    fireEvent.click(link);
-    expect(panel).toHaveAttribute("data-open", "false");
-  });
-
-  it.each(["/app/music", "/app/speech", "/app/audio-download"])("keeps the single Audio entry active on %s", pathname => {
+  it.each(["/app/music", "/app/speech", "/app/audio-download"])("shows the audio section menu and a return link on %s", pathname => {
     vi.mocked(usePathname).mockReturnValue(pathname);
     mockWideViewport();
     render(<Sidebar />);
 
-    const audioLink = screen.getByRole("link", { name: "Аудио" });
-    expect(audioLink).toHaveAttribute("href", "/ru/app/music");
-    expect(audioLink).toHaveAttribute("aria-current", "page");
-    expect(screen.queryByRole("link", { name: "Музыка" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Речь" })).not.toBeInTheDocument();
+    const navigation = screen.getByRole("navigation", { name: ru.navigation.label });
+    const links = within(navigation).getAllByRole("link");
+    expect(links.map(link => link.textContent)).toEqual(["Вернуться в Epifera", "Музыка", "Речь", "Скачать MP3"]);
+    expect(links[0]).toHaveAttribute("href", "/ru/app");
+    expect(links[1]).toHaveAttribute("href", "/ru/app/music");
+    expect(links[2]).toHaveAttribute("href", "/ru/app/speech");
+    expect(links[3]).toHaveAttribute("href", "/ru/app/audio-download");
+    expect(links.filter(link => link.hasAttribute("aria-current"))).toEqual([
+      links.find(link => link.getAttribute("href") === `/ru${pathname}`),
+    ]);
+    expect(screen.queryByRole("link", { name: "Аудио" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: ru.navigation.chats })).not.toBeInTheDocument();
+  });
+
+  it("closes the mobile audio drawer when returning to Epifera", () => {
+    vi.mocked(usePathname).mockReturnValue("/app/music");
+    const { panel, trigger } = renderNarrowSidebar();
+    openNavigation(trigger);
+    fireEvent.click(screen.getByRole("link", { name: "Вернуться в Epifera" }));
+    expect(panel).toHaveAttribute("data-open", "false");
+  });
+
+  it("keeps return and audio destinations accessible in the collapsed rail", () => {
+    vi.mocked(usePathname).mockReturnValue("/app/speech");
+    mockWideViewport();
+    render(<Sidebar isDesktopCollapsed onDesktopToggle={vi.fn()} />);
+    expect(screen.getByRole("link", { name: "Вернуться в Epifera" })).toHaveAttribute("data-sidebar-tooltip", "Вернуться в Epifera");
+    expect(screen.getByRole("link", { name: "Вернуться в Epifera" })).toHaveAttribute("aria-label", "Вернуться в Epifera");
+    expect(screen.getByRole("link", { name: "Речь" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Скачать MP3" })).toHaveAttribute("data-sidebar-tooltip", "Скачать MP3");
   });
 
   it("keeps the narrow drawer closed and inaccessible until its trigger opens it", () => {

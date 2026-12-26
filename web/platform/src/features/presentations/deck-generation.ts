@@ -2,13 +2,9 @@ import { z } from "zod";
 import { presentationDeckCopy } from "@/i18n/presentation-deck";
 import { webBrowserFetch, webBrowserMutation } from "@/lib/web-api/browser";
 import { conversationItemSchema, isSafeWebChatAcceptedResponse, parseWebChatJob, webChatJobSchema } from "@/lib/web-api/contracts";
+import { deckQuotePath, deckQuoteSchema, type DeckQuote } from "./deck-quote";
 
-const quoteSchema = z.object({
-  model_id: z.string().min(1),
-  model_name: z.string().min(1),
-  credits: z.number().int().positive(),
-});
-export type DeckQuote = z.infer<typeof quoteSchema>;
+export type { DeckQuote } from "./deck-quote";
 export type DeckAttempt = { conversationKey: string; generationKey: string; conversation?: string; job?: string };
 
 // Keep only retry keys for this tab/account. The brief and the model's answer stay in memory.
@@ -33,9 +29,9 @@ export class DeckRequestError extends Error {
 }
 
 export async function fetchDeckQuote(signal: AbortSignal) {
-  const response = await webBrowserFetch("/web/v1/presentations/quote", { signal, cache: "no-store" });
+  const response = await webBrowserFetch(deckQuotePath, { signal, cache: "no-store" });
   if (!response.ok) throw new DeckRequestError(response.status);
-  return quoteSchema.parse(await response.json());
+  return deckQuoteSchema.parse(await response.json());
 }
 
 export async function submitDeck(attempt: DeckAttempt, quote: DeckQuote, prompt: string, signal: AbortSignal, onPrepared?: (conversation: string) => void) {

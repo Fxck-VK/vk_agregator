@@ -33,7 +33,7 @@ describe("ConversationComposer", () => {
     render(<ConversationComposer {...chatScrollProps} generationModel={{ ...referenceModel, price_by_quality: undefined, price_by_variant: undefined }} onSubmit={vi.fn()} />);
     expect(screen.queryByText(/Стоимость: —/)).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(screen.queryByRole("button", { name: ru.conversations.composerSubmit })).toBeNull();
+    expect(screen.getByRole("button", { name: ru.conversations.composerSubmit })).toBeDisabled();
   });
   afterEach(() => {
     cleanup();
@@ -133,7 +133,7 @@ describe("ConversationComposer", () => {
     const onSubmit = vi.fn();
     const rendered = render(<ConversationComposer {...chatScrollProps} generationModel={textGenerationModel} onSubmit={onSubmit} />);
 
-    expect(screen.queryByRole("button", { name: ru.conversations.composerSubmit })).toBeNull();
+    expect(screen.getByRole("button", { name: ru.conversations.composerSubmit })).toBeDisabled();
     fireEvent.keyDown(screen.getByLabelText(ru.conversations.composerLabel), { key: "Enter" });
     expect(onSubmit).not.toHaveBeenCalled();
 

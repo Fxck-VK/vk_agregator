@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createReadResource } from "@/lib/read-resource";
 import { ReadError } from "@/lib/web-api/read-error";
 import { recordWorkspaceRead } from "@/features/workspace/WorkspaceNavigationMetrics/workspace-navigation-metrics";
@@ -17,18 +17,20 @@ function createCatalogResource(initial: GenerationModelCatalog | null, source: M
     return result;
   }, source ? projectGenerationModelCatalog(source.value) : initial, 60_000, source?.updatedAt);
 }
-const CatalogContext = createContext<ReturnType<typeof createCatalogResource> | null>(null);
+const CatalogContext = createContext<{ resource: ReturnType<typeof createCatalogResource>; enabled: boolean } | null>(null);
 
-export function GenerationCatalogProvider({ accountId, initial = null, initialSource = null, pendingSource = null, children }: { accountId?: string; initial?: GenerationModelCatalog | null; initialSource?: ModelCatalogSnapshot | null; pendingSource?: Promise<ModelCatalogDelivery> | null; children: ReactNode }) {
+export function GenerationCatalogProvider({ accountId, enabled = true, initial = null, initialSource = null, pendingSource = null, children }: { accountId?: string; enabled?: boolean; initial?: GenerationModelCatalog | null; initialSource?: ModelCatalogSnapshot | null; pendingSource?: Promise<ModelCatalogDelivery> | null; children: ReactNode }) {
   const release = useReleaseView();
-  const sourceForView = initialSource && (!initialSource.view || initialSource.view === release.view) ? initialSource : null;
-  const [resource] = useState(() => createCatalogResource(initial, sourceForView ? { ...sourceForView, value: filterReleaseCatalog(sourceForView.value, release.view) } : null));
+  const sourceForView = enabled && initialSource && (!initialSource.view || initialSource.view === release.view) ? initialSource : null;
+  const [resource] = useState(() => createCatalogResource(enabled ? initial : null, sourceForView ? { ...sourceForView, value: filterReleaseCatalog(sourceForView.value, release.view) } : null));
+  const context = useMemo(() => ({ resource, enabled }), [resource, enabled]);
   const seedMetricRecorded = useRef(false);
   const previousView = useRef(release.view);
   const previousSource = useRef(initialSource);
   // Seed once committed in the browser, before child passive effects load raw
   // catalogs. Do not mutate a module cache during server rendering.
   useLayoutEffect(() => {
+    if (!enabled) { resource.replaceSeed(null); return; }
     const startedAt = performance.now();
     let restoredSeed = false;
     if (accountId) bindModelCatalogSession(accountId, release.view);
@@ -49,30 +51,34 @@ export function GenerationCatalogProvider({ accountId, initial = null, initialSo
       recordWorkspaceRead({ target: "models", source: "cache", outcome: "success", durationMs: performance.now() - startedAt });
     }
     if (pendingSource) adoptServerModelCatalog(pendingSource);
-  }, [accountId, initialSource, sourceForView, pendingSource, resource, release.view]);
+  }, [accountId, enabled, initialSource, sourceForView, pendingSource, resource, release.view]);
+  useEffect(() => () => resource.dispose(), [resource]);
   useEffect(() => {
+    if (!enabled) return;
     void resource.resume();
     const refresh = () => { void resource.resume(); };
     window.addEventListener("online", refresh); window.addEventListener("focus", refresh);
     document.addEventListener("visibilitychange", refresh);
     const timer = window.setInterval(refresh, 60_000);
-    return () => { resource.dispose(); window.clearInterval(timer); window.removeEventListener("online", refresh); window.removeEventListener("focus", refresh); document.removeEventListener("visibilitychange", refresh); };
-  }, [resource]);
+    return () => { window.clearInterval(timer); window.removeEventListener("online", refresh); window.removeEventListener("focus", refresh); document.removeEventListener("visibilitychange", refresh); };
+  }, [enabled, resource]);
   useEffect(() => {
+    if (!enabled) return;
     if (initialSource?.view && initialSource.view !== release.view) return;
     if (pendingSource) void resource.load(true); else void resource.resume();
-  }, [initialSource, pendingSource, resource, release.view]);
-  return <CatalogContext.Provider value={resource}>{children}</CatalogContext.Provider>;
+  }, [enabled, initialSource, pendingSource, resource, release.view]);
+  return <CatalogContext.Provider value={context}>{children}</CatalogContext.Provider>;
 }
 
 export function useGenerationCatalog() {
   const shared = useContext(CatalogContext);
+  const enabled = shared?.enabled ?? true;
   const [fallback] = useState(() => createCatalogResource(null));
-  const resource = shared ?? fallback;
+  const resource = shared?.resource ?? fallback;
   const snapshot = useSyncExternalStore(resource.subscribe, resource.getSnapshot, resource.getServerSnapshot);
   useEffect(() => { if (!shared) { void resource.resume(); return () => resource.dispose(); } }, [resource, shared]);
-  const retry = useCallback(() => { void resource.load(true); }, [resource]);
-  return { catalog: snapshot.data, pending: snapshot.pending || snapshot.data === null && !snapshot.failed,
-    failed: snapshot.failed, status: snapshot.data ? "ready" as const : snapshot.failed ? "failure" as const : "loading" as const,
+  const retry = useCallback(() => { if (enabled) void resource.load(true); }, [enabled, resource]);
+  return { enabled, catalog: enabled ? snapshot.data : null, pending: enabled && (snapshot.pending || snapshot.data === null && !snapshot.failed),
+    failed: enabled && snapshot.failed, status: !enabled || snapshot.data ? "ready" as const : snapshot.failed ? "failure" as const : "loading" as const,
     retry };
 }

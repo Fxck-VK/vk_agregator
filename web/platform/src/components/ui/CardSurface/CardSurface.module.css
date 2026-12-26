@@ -1,0 +1,39 @@
+.surface {
+  min-inline-size: 0;
+  border: var(--card-surface-border-width, 0.0625rem) solid var(--color-card-border);
+  border-radius: 1.25rem;
+  background: var(--color-panel);
+  color: var(--color-text);
+  font: inherit;
+  transition: border-color var(--motion-fast), transform var(--motion-fast);
+}
+
+.surface[data-interactive="true"] {
+  cursor: pointer;
+}
+
+.surface[data-interactive="false"] {
+  cursor: default;
+}
+
+.surface[data-interactive="true"]:not(:disabled):hover {
+  border-color: var(--color-accent);
+  transform: translateY(-0.15rem);
+}
+
+.surface[data-interactive="true"]:not(:disabled):is(:focus-visible, [aria-pressed="true"]),
+:global(a):focus-visible > .surface[data-interactive="true"] {
+  border-color: var(--color-accent);
+  outline: none;
+}
+
+.surface:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .surface {
+    transition: none;
+  }
+}

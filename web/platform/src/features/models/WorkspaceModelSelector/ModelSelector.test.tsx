@@ -61,7 +61,7 @@ describe("ModelSelector", () => {
   });
 
   it("omits technical capability details even when the selected model has them", () => {
-    const text = projectChatModelCatalog(parseModelCatalog(previewCatalog)).items.find((model) => model.id === "gpt_5_5")!;
+    const text = projectChatModelCatalog(parseModelCatalog(previewCatalog)).items.find((model) => model.id === "gpt_5_6_terra")!;
     const model: ModelSelectorModel = { ...text, category: "text" };
     render(<ModelSelector models={[model]} onSelect={vi.fn()} selectedModelId={model.id} />);
     fireEvent.click(screen.getByRole("button", { name: /Выбрана нейросеть/ }));

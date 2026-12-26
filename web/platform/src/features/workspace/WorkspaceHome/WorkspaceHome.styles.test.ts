@@ -4,14 +4,14 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const stylesheet = readFileSync(
-  resolve(process.cwd(), "src/features/workspace/WorkspaceHome/WorkspaceHome.module.css"),
+  resolve(process.cwd(), "src/components/layout/WorkspaceStartScreen/WorkspaceStartScreen.module.css"),
   "utf8",
 );
 
 describe("WorkspaceHome new chat layout", () => {
   it("keeps tall mobile reference forms below the floating header", () => {
     const mobile = stylesheet.slice(stylesheet.indexOf("@media (width < 40rem)"));
-    const mobileChat = mobile.match(/\.newChatScreen\s*\{([^}]*)\}/s)?.[1] ?? "";
+    const mobileChat = mobile.match(/\.screen\s*\{([^}]*)\}/s)?.[1] ?? "";
     const header = readFileSync(
       resolve(process.cwd(), "src/components/layout/WorkspaceHeader/WorkspaceHeader.module.css"),
       "utf8",
@@ -23,9 +23,9 @@ describe("WorkspaceHome new chat layout", () => {
   });
 
   it("matches the shared workspace shell width", () => {
-    const rule = stylesheet.match(/\.content\s*\{[^}]*\}/s)?.[0] ?? "";
-    const startScreenRule = stylesheet.match(/\.startScreen\s*\{[^}]*\}/s)?.[0] ?? "";
-    const chatContentRule = stylesheet.match(/\.newChatContent\s*\{[^}]*\}/s)?.[0] ?? "";
+    const rule = stylesheet.match(/\.shell\s*\{[^}]*\}/s)?.[0] ?? "";
+    const startScreenRule = stylesheet.match(/\.screen\s*\{[^}]*\}/s)?.[0] ?? "";
+    const chatContentRule = stylesheet.match(/\.content\s*\{[^}]*\}/s)?.[0] ?? "";
 
     expect(rule).toContain("inline-size: min(100%, var(--workspace-page-shell-width))");
     expect(rule).toContain("margin-inline: auto");
@@ -33,7 +33,7 @@ describe("WorkspaceHome new chat layout", () => {
     expect(startScreenRule).not.toContain("max-inline-size");
     expect(chatContentRule).toContain("max-inline-size: 58rem");
     expect(stylesheet).toMatch(
-      /@media \(48rem <= width < 82rem\)\s*\{[\s\S]*?\.content\s*\{[^}]*padding-inline-end:\s*var\(--space-4\);/s,
+      /@media \(48rem <= width < 82rem\)\s*\{[\s\S]*?\.shell\s*\{[^}]*padding-inline-end:\s*var\(--space-4\);/s,
     );
   });
 });

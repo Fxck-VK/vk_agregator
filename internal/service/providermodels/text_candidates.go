@@ -86,10 +86,10 @@ func (c TextCandidate) Alias() TextAlias {
 		PricingKeys: []pricingcatalog.ProductKey{{Operation: domain.OperationTextGenerate, Modality: domain.ModalityText, TextModelID: c.PublicID}}}
 }
 
-// KnownPaidTextModels is the adapter allowlist, not a rollout decision. Candidate
-// routes still require explicit worker config and server-side DEV catalog access.
+// KnownPaidTextModels includes retired bindings for existing jobs and candidate
+// bindings for DEV. It does not determine which models accept new requests.
 func KnownPaidTextModels() []TextAlias {
-	out := PaidTextModels()
+	out := registeredPaidTextModels()
 	for _, c := range TextCandidates() {
 		out = append(out, c.Alias())
 	}

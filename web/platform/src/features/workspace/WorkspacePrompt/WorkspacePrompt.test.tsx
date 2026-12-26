@@ -106,8 +106,8 @@ describe("WorkspacePrompt", () => {
 
   it("shows a static complete hero suggestion when reduced motion is requested", () => {
     vi.useFakeTimers();
-    vi.stubGlobal("matchMedia", vi.fn(() => ({
-      matches: true,
+    vi.stubGlobal("matchMedia", vi.fn((query: string) => ({
+      matches: query === "(prefers-reduced-motion: reduce)",
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
     })));
@@ -124,6 +124,30 @@ describe("WorkspacePrompt", () => {
       "placeholder",
       `Спросите ${brandName} или составьте план проекта`,
     );
+  });
+
+  it("cycles through short phone suggestions and resets when the viewport widens", () => {
+    vi.useFakeTimers();
+    const viewport = { matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() };
+    vi.stubGlobal("matchMedia", vi.fn((query: string) => query === "(width < 40rem)"
+      ? viewport
+      : { matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+    render(<WorkspacePrompt access="guest" variant="hero" />);
+
+    const textarea = screen.getByLabelText(`Задайте вопрос ${brandName}`);
+    const prefix = `${brandName}, `;
+    const suggestion = "составь план";
+    expect(textarea).toHaveAttribute("placeholder", prefix);
+    for (let index = 0; index < suggestion.length; index += 1) {
+      act(() => vi.advanceTimersByTime(80));
+    }
+    expect(textarea).toHaveAttribute("placeholder", `${prefix}${suggestion}`);
+
+    act(() => {
+      viewport.matches = false;
+      viewport.addEventListener.mock.calls[0][1]();
+    });
+    expect(textarea).toHaveAttribute("placeholder", `Спросите ${brandName} или `);
   });
 
   it("deletes the completed suggestion and types the next one", () => {
@@ -167,7 +191,7 @@ describe("WorkspacePrompt", () => {
       ru.conversations.composerPlaceholder,
     );
     expect(screen.queryByRole("button", { name: ru.conversations.composerMediaUpload })).toBeNull();
-    expect(screen.queryByRole("button", { name: ru.workspace.promptSubmit })).toBeNull();
+    expect(screen.getByRole("button", { name: ru.workspace.promptSubmit })).toBeDisabled();
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "Черновик" } });
     expect(screen.getByRole("button", { name: ru.workspace.promptSubmit }).querySelector("img")).toHaveAttribute(
       "src",
@@ -246,7 +270,7 @@ describe("WorkspacePrompt", () => {
     renderPrompt({ selectedChatModel: selectedTextModel });
 
     fireEvent.change(screen.getByLabelText(ru.workspace.promptLabel), { target: { value: "   " } });
-    expect(screen.queryByRole("button", { name: ru.workspace.promptSubmit })).toBeNull();
+    expect(screen.getByRole("button", { name: ru.workspace.promptSubmit })).toBeDisabled();
     fireEvent.keyDown(screen.getByLabelText(ru.workspace.promptLabel), { key: "Enter" });
 
     expect(push).not.toHaveBeenCalled();

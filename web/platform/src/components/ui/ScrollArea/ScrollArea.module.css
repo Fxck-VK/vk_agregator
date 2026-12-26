@@ -126,6 +126,39 @@
   cursor: grabbing;
 }
 
+/* Keep window scrolling, but remove the classic browser gutter entirely. */
+:global(html):has(.documentRoot[data-document-ready="true"]) {
+  scrollbar-width: none;
+}
+
+:global(html):has(.documentRoot[data-document-ready="true"])::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.documentRoot {
+  position: fixed;
+  z-index: 45;
+  inset-block: 0;
+  inset-inline-end: 0;
+  inline-size: 12px;
+  pointer-events: none;
+}
+
+.documentRoot[data-scrollable="true"] > .frame > .track {
+  opacity: 1;
+  pointer-events: none;
+  background: transparent;
+}
+
+.documentRoot > .frame > .track > .thumb {
+  border: 0;
+  background: #000;
+  box-shadow: none;
+  pointer-events: auto;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .track {
     transition: none;

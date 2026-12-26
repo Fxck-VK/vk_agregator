@@ -3,6 +3,7 @@ import { WebNetworkError } from "@/lib/web-api/network-error";
 import type { LocalScenarios } from "./scenarios";
 import { createConversationSimulator, type LocalConversationSeed } from "./conversation-simulator";
 import { localImagePrice } from "./image-pricing";
+import { createAudioDownloadSimulator } from "./audio-download-simulator";
 
 const maxFileBytes = 20 * 1024 * 1024;
 const maxRetainedBytes = 64 * 1024 * 1024;
@@ -22,6 +23,7 @@ function wait(ms: number, signal: AbortSignal) {
 export function createLocalSimulator(getScenarios: () => LocalScenarios, options?: { seed?: LocalConversationSeed; reply?: () => string; imageReply?: () => string }) {
   const pending = new Set<AbortController>();
   const artifacts = new Map<string, { file: File; mime: string }>();
+  const audioDownloads = createAudioDownloadSimulator(json);
   const conversations = createConversationSimulator({
     seed: options?.seed,
     scenario: () => getScenarios().message,
@@ -89,6 +91,8 @@ export function createLocalSimulator(getScenarios: () => LocalScenarios, options
     if (init.signal?.aborted) return Promise.reject(new DOMException("Aborted", "AbortError"));
     const url = new URL(path, "http://local-preview.invalid");
     const method = (init.method ?? "GET").toUpperCase();
+    const audioDownload = audioDownloads.handle(url.pathname, method, init);
+    if (audioDownload) return Promise.resolve(audioDownload);
     if (url.pathname === "/web/v1/subscription" && method === "GET") return Promise.resolve(json({ subscription: null, balances: [], checkout_available: false, recurring_available: false, trial_used: false }));
     // Only the server-gated preview route may persist fixture tombstones.
     // Other writes still fail closed here and never reach a real backend.
@@ -118,5 +122,5 @@ export function createLocalSimulator(getScenarios: () => LocalScenarios, options
     return undefined;
   };
 
-  return { handle, dispose() { pending.forEach(controller => controller.abort()); pending.clear(); artifacts.clear(); retainedBytes = 0; conversations.dispose(); } };
+  return { handle, dispose() { pending.forEach(controller => controller.abort()); pending.clear(); artifacts.clear(); retainedBytes = 0; conversations.dispose(); audioDownloads.dispose(); } };
 }

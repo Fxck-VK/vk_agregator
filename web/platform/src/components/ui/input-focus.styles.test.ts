@@ -9,6 +9,7 @@ function readStylesheet(path: string) {
 
 const globalStylesheet = readStylesheet("src/app/globals.css");
 const inputSurfaceStylesheet = readStylesheet("src/components/ui/InputSurface/InputSurface.module.css");
+const composerSource = readStylesheet("src/components/chat/ChatComposer/ChatComposer.tsx");
 const modelSelectorStylesheet = readStylesheet(
   "src/features/models/WorkspaceModelSelector/WorkspaceModelSelector.module.css",
 );
@@ -40,9 +41,8 @@ describe("shared input focus styles", () => {
   });
 
   it.each([
-    { name: "composer", stylesheet: inputSurfaceStylesheet, selector: '.surface:has(:is(input, textarea, [contenteditable="true"]):focus)' },
+    { name: "standard input surface", stylesheet: inputSurfaceStylesheet, selector: '.surface:not([data-focus-highlight="false"]):has(:is(input, textarea, [contenteditable="true"]):focus)' },
     { name: "model selector", stylesheet: modelSelectorStylesheet, selector: ".searchRow:focus-within" },
-    { name: "model catalog", stylesheet: inputSurfaceStylesheet, selector: '.surface:has(:is(input, textarea, [contenteditable="true"]):focus)' },
     { name: "files toolbar", stylesheet: filesToolbarStylesheet, selector: ".search input:focus-visible" },
   ])("applies the shared purple focus treatment to $name", ({ stylesheet, selector }) => {
     const escapedSelector = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -50,6 +50,10 @@ describe("shared input focus styles", () => {
 
     expect(rule).toContain("border-color: var(--input-focus-border-color)");
     expect(rule).toContain("box-shadow: var(--input-focus-ring)");
+  });
+
+  it("keeps the chat composer surface neutral while typing", () => {
+    expect(composerSource).toMatch(/<InputSurface\b[^>]*highlightOnFocus=\{false\}/);
   });
 
   it("removes the nested blue outline from the model selector search input", () => {

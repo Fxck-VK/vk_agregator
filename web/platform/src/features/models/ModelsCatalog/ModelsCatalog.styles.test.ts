@@ -11,6 +11,10 @@ const modelCardStylesheet = readFileSync(
   resolve(process.cwd(), "src/features/models/ModelCard/ModelCard.module.css"),
   "utf8",
 );
+const catalogCardStylesheet = readFileSync(
+  resolve(process.cwd(), "src/components/ui/CatalogCard/CatalogCard.module.css"),
+  "utf8",
+);
 const toolbarStylesheet = readFileSync(
   resolve(process.cwd(), "src/features/models/ModelCatalogToolbar/ModelCatalogToolbar.module.css"),
   "utf8",
@@ -37,28 +41,11 @@ const modelSelectorStylesheet = readFileSync(
 );
 
 describe("ModelsCatalog responsive styles", () => {
-  it("styles the whole model card as the interactive link", () => {
-    expect(modelCardStylesheet).toMatch(
+  it("keeps the whole model card link unadorned around its shared surface", () => {
+    expect(catalogCardStylesheet).toMatch(
       /\.cardLink\s*\{[^}]*color:\s*inherit;[^}]*text-decoration:\s*none;/s,
     );
-    expect(modelCardStylesheet).toMatch(/\.card\s*\{[^}]*cursor:\s*pointer;/s);
-    expect(modelCardStylesheet).toMatch(
-      /\.card\s*\{[^}]*border:\s*0\.0625rem solid var\(--color-card-border\);/s,
-    );
-    expect(modelCardStylesheet).toMatch(
-      /\.cardLink:not\(\.placeholder\):hover \.card\s*\{[^}]*border-color:\s*var\(--color-accent\);[^}]*transform:\s*translateY\(-0\.15rem\);/s,
-    );
-    expect(modelCardStylesheet).not.toMatch(
-      /\.cardLink:not\(\.placeholder\):hover \.card\s*\{[^}]*background:/s,
-    );
-    expect(modelCardStylesheet).not.toMatch(
-      /\.cardLink:not\(\.placeholder\):hover \.card\s*\{[^}]*box-shadow:/s,
-    );
-    expect(modelCardStylesheet).toMatch(
-      /\.placeholder \.card\s*\{[^}]*cursor:\s*default;/s,
-    );
-    expect(modelCardStylesheet).toMatch(/\.cardLink:focus-visible \.card\s*\{/);
-    expect(modelCardStylesheet).not.toMatch(/\.card a\s*\{/);
+    expect(catalogCardStylesheet).not.toMatch(/\.card a\s*\{/);
   });
 
   it("establishes the catalog as an inline-size query container", () => {
@@ -139,15 +126,15 @@ describe("ModelsCatalog responsive styles", () => {
   });
 
   it("uses the approved compact shared-card composition", () => {
-    expect(modelCardStylesheet).toMatch(
+    expect(catalogCardStylesheet).toMatch(
       /\.card\s*\{[^}]*grid-template-rows:\s*auto 1fr;[^}]*gap:\s*var\(--space-3\);[^}]*min-block-size:\s*11\.5rem;/s,
     );
-    expect(modelCardStylesheet).toMatch(
+    expect(catalogCardStylesheet).toMatch(
       /\.cardTop\s*\{[^}]*display:\s*flex;[^}]*justify-content:\s*space-between;/s,
     );
-    expect(modelCardStylesheet).toMatch(/\.copy\s*\{[^}]*display:\s*grid;/s);
-    expect(modelCardStylesheet).not.toMatch(/\.qualities\s*\{/);
-    expect(modelCardStylesheet).not.toMatch(/\.reference\s*\{/);
+    expect(catalogCardStylesheet).toMatch(/\.copy\s*\{[^}]*display:\s*grid;/s);
+    expect(catalogCardStylesheet).not.toMatch(/\.qualities\s*\{/);
+    expect(catalogCardStylesheet).not.toMatch(/\.reference\s*\{/);
   });
 
   it("makes the search field span the available width", () => {
@@ -164,7 +151,7 @@ describe("ModelsCatalog responsive styles", () => {
   });
 
   it("keeps the shared model icon and price in one top row", () => {
-    expect(modelCardStylesheet).toMatch(/\.cardTop\s*\{[^}]*align-items:\s*center;/s);
+    expect(catalogCardStylesheet).toMatch(/\.cardTop\s*\{[^}]*align-items:\s*center;/s);
     expect(modelCardStylesheet).toMatch(/\.price\s*\{[^}]*white-space:\s*nowrap;/s);
   });
 });

@@ -16,6 +16,7 @@ import { ChatComposer } from "@/components/chat/ChatComposer/ChatComposer";
 import { ReferenceQuoteNotice } from "@/components/chat/ReferenceQuoteNotice/ReferenceQuoteNotice";
 import { CreditAmount } from "@/components/ui/CreditAmount/CreditAmount";
 import { savePendingConversationBootstrap } from "@/features/conversations/pending-conversation-bootstrap";
+import { stageFirstComposerMotion } from "@/features/conversations/first-conversation-motion";
 import { fallbackConversationTitle } from "@/features/conversations/pending-conversation-title-sync";
 import { useOptionalWorkspaceConversationList } from "@/features/conversations/WorkspaceConversationList/WorkspaceConversationList";
 import { useGenerationControls } from "@/features/models/generation-options";
@@ -50,7 +51,21 @@ function normalizeChatModel(model: ChatModel): Extract<GenerationModel, { catego
   return { ...model, operations: undefined, category: "text" as const };
 }
 
-function getHeroPlaceholderCopy(msg: Translator) {
+const compactHeroPlaceholderQuery = "(width < 40rem)";
+
+function getHeroPlaceholderCopy(msg: Translator, compact: boolean) {
+  if (compact) {
+    return {
+      heroPlaceholderPrefix: msg("workspacePrompt.compactPrefix"),
+      heroPlaceholderSuggestions: [
+        msg("workspacePrompt.compactPlan"),
+        msg("workspacePrompt.compactPost"),
+        msg("workspacePrompt.compactExplain"),
+        msg("workspacePrompt.compactWrite"),
+      ] as const,
+    };
+  }
+
   const heroPlaceholderPrefix = msg("workspacePrompt.askNeirohubOr");
   const heroPlaceholderSuggestions = [
     msg("workspacePrompt.planAProject"),
@@ -116,10 +131,24 @@ function advanceTypewriter(state: TypewriterState, heroPlaceholderSuggestions: r
 
 function useHeroPlaceholder(enabled: boolean) {
   const msg = useMessages();
-  const { heroPlaceholderPrefix, heroPlaceholderSuggestions } = useMemo(() => getHeroPlaceholderCopy(msg), [msg]);
+  const [compact, setCompact] = useState(false);
+  const { heroPlaceholderPrefix, heroPlaceholderSuggestions } = useMemo(() => getHeroPlaceholderCopy(msg, compact), [compact, msg]);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [typewriter, setTypewriter] = useState<TypewriterState>(initialTypewriterState);
   const reset = useCallback(() => setTypewriter(initialTypewriterState), []);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia?.(compactHeroPlaceholderQuery);
+    if (!mediaQuery) return;
+
+    const updateViewport = () => {
+      setCompact(mediaQuery.matches);
+      reset();
+    };
+    updateViewport();
+    mediaQuery.addEventListener?.("change", updateViewport);
+    return () => mediaQuery.removeEventListener?.("change", updateViewport);
+  }, [reset]);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia?.("(prefers-reduced-motion: reduce)");
@@ -171,6 +200,7 @@ export function WorkspacePrompt({ access = "authenticated", variant = "workspace
   const router = useRouter();
   const conversationList = useOptionalWorkspaceConversationList();
   const submissionStartedRef = useRef(false);
+  const formRef = useRef<HTMLFormElement>(null);
   const [localPrompt, setLocalPrompt] = useState("");
   const prompt = promptValue ?? localPrompt;
   const setPrompt = (value: string) => {
@@ -240,6 +270,7 @@ export function WorkspacePrompt({ access = "authenticated", variant = "workspace
     submissionStartedRef.current = true;
 
     const conversationKey = crypto.randomUUID();
+    if (isNewChat || isHero) stageFirstComposerMotion(conversationKey, formRef.current);
     const messageKey = crypto.randomUUID();
     const createdAt = new Date().toISOString();
     const fallbackTitle = fallbackConversationTitle(normalizedPrompt);
@@ -271,11 +302,12 @@ export function WorkspacePrompt({ access = "authenticated", variant = "workspace
   };
 
   return (
-    <form className={styles.form} onSubmit={submitForm}>
+    <form className={styles.form} onSubmit={submitForm} ref={formRef}>
       <ChatComposer
         attachmentController={attachments}
         canSubmit={canSubmit}
         disabled={disabled}
+        hideSubmitWhenEmpty={isHero}
         leadingControls={leadingControls ?? generation.controls}
         label={promptLabel}
         mediaLabel={t.conversations.composerMediaUpload}

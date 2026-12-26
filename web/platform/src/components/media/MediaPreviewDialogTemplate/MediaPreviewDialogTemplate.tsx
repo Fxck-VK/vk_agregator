@@ -31,7 +31,7 @@ export type MediaPreviewPromptHeaderProps = {
   copyLabel: string;
   isCopied: boolean;
   onCopy: () => void;
-  title: string;
+  title?: string;
 };
 
 export function MediaPreviewPromptHeader({
@@ -44,7 +44,7 @@ export function MediaPreviewPromptHeader({
 }: Readonly<MediaPreviewPromptHeaderProps>) {
   return (
     <div className={[styles.promptHeader, className].filter(Boolean).join(" ")}>
-      <h2>{title}</h2>
+      {title ? <h2>{title}</h2> : null}
       <button
         aria-live="polite"
         className={styles.copyButton}
@@ -412,7 +412,7 @@ export function MediaPreviewDialogTemplate<T>({
                 {actions.primary ? (
                   <Link
                     aria-label={actions.primary.ariaLabel}
-                    className={styles.primaryAction}
+                    className={`${styles.primaryAction} ${styles.secondaryAction}`}
                     href={actions.primary.href}
                   >
                     {actions.primary.label}

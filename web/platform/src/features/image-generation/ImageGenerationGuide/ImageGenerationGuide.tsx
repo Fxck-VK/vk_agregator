@@ -6,67 +6,53 @@ import { useDictionary, useLocale } from "@/i18n/LocaleProvider";
 import Link from "@/i18n/Link";
 import { useState } from "react";
 
-import { InputSurface } from "@/components/ui/InputSurface/InputSurface";
+import { assetPaths } from "@/assets/asset-paths";
+import { MediaImage } from "@/components/media/MediaImage/MediaImage";
+import { CardSurface } from "@/components/ui/CardSurface/CardSurface";
 import { MasonryGrid } from "@/components/ui/MasonryGrid/MasonryGrid";
 import { ScrollArea } from "@/components/ui/ScrollArea/ScrollArea";
 import selectableStyles from "@/components/ui/selectable-control.module.css";
 import { InspirationExampleCard } from "@/features/inspiration/InspirationExampleCard/InspirationExampleCard";
 import { selectInspirationExamples } from "@/features/inspiration/inspiration-examples";
 import { useWorkspaceModelSelection } from "@/features/models/WorkspaceModelSelection/WorkspaceModelSelection";
+import { ImageAspectRatioIcon } from "../ImageAspectRatioSelector/ImageAspectRatioSelector";
+import { ImageTemplateIcon } from "../ImageTemplatePicker/ImageTemplatePicker";
 
 import styles from "./ImageGenerationGuide.module.css";
 
 type GuideTab = "guide" | "examples";
 
-function MediaIcon() {
+function IdeaPreview() {
+  const { imageGeneration: { guide } } = useDictionary();
   return (
-    <svg aria-hidden="true" className={styles.controlIcon} viewBox="0 0 24 24">
-      <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5v-9Z" />
-      <path d="m5 15 4.2-4.2 3.3 3.3 2.2-2.2L20 17" />
-      <path d="M17.5 3v5M15 5.5h5" />
-    </svg>
-  );
-}
-
-function AspectIcon() {
-  return (
-    <svg aria-hidden="true" className={styles.controlIcon} viewBox="0 0 24 24">
-      <rect height="16" rx="2.5" width="10" x="7" y="4" />
-    </svg>
-  );
-}
-
-function PromptPreview({ compact = false }: { compact?: boolean }) {
-  const t = useDictionary();
-  return (
-    <InputSurface className={`${styles.promptPreview} ${compact ? styles.promptPreviewCompact : ""}`}>
-      <p>{compact ? t.imageGeneration.guide.promptExampleShort : t.imageGeneration.guide.promptExampleLong}</p>
-      {compact ? (
-        <div className={styles.previewControls}>
-          <span className={styles.previewControl}>
-            <MediaIcon />
-            {t.imageGeneration.guide.mediaControl}
-          </span>
-          <span className={styles.previewControl}>
-            <AspectIcon />
-            {t.imageGeneration.guide.aspectControl}
-          </span>
-        </div>
-      ) : null}
-    </InputSurface>
-  );
-}
-
-function ResultPreview() {
-  const t = useDictionary();
-  return (
-    <div aria-label={t.imageGeneration.guide.resultPreviewLabel} className={styles.resultPreview} role="img">
-      <span className={styles.resultLayerBack} />
-      <span className={styles.resultLayerFront}>
-        <span className={styles.resultSun} />
-        <span className={styles.resultMountain} />
+    <>
+      <span className={styles.visualLabel}>{guide.ideaLabel}</span>
+      <blockquote className={styles.ideaPrompt}>{guide.promptExample}</blockquote>
+      <span className={styles.ideaHint}>
+        <svg aria-hidden="true" className={styles.controlIcon} viewBox="0 0 24 24">
+          <path d="m10 4 2.2 5.8L18 12l-5.8 2.2L10 20l-2.2-5.8L2 12l5.8-2.2L10 4ZM19 2l1 2.5L22.5 5.5 20 6.5 19 9l-1-2.5-2.5-1L18 4.5 19 2Z" />
+        </svg>
+        {guide.anyIdea}
       </span>
-    </div>
+    </>
+  );
+}
+
+function ParametersPreview() {
+  const { imageGeneration: { guide } } = useDictionary();
+  return (
+    <>
+      <span className={styles.visualLabel}>{guide.parametersLabel}</span>
+      <div aria-hidden="true" className={styles.parameterIcons}>
+        <span className={styles.parameterIcon}><ImageTemplateIcon /></span>
+        <span className={styles.parameterPlus}>+</span>
+        <span className={styles.parameterIcon}><ImageAspectRatioIcon ratio={guide.aspectControl} /></span>
+      </div>
+      <div className={styles.parameterTags}>
+        <span>{guide.referenceControl}</span>
+        <span>{guide.aspectControl}</span>
+      </div>
+    </>
   );
 }
 
@@ -126,11 +112,19 @@ export function ImageGenerationGuide() {
           <ol className={styles.steps}>
             {guide.steps.map((step, index) => (
               <li className={styles.step} data-testid="image-generation-guide-step" key={step.number}>
-                <div className={`${styles.visual} ${index === 2 ? styles.resultVisual : ""}`}>
-                  {index === 0 ? <PromptPreview /> : null}
-                  {index === 1 ? <PromptPreview compact /> : null}
-                  {index === 2 ? <ResultPreview /> : null}
-                </div>
+                <CardSurface className={`${styles.visual} ${index === 2 ? styles.resultVisual : ""}`} interactive={false} role="presentation">
+                  {index === 0 ? <IdeaPreview /> : null}
+                  {index === 1 ? <ParametersPreview /> : null}
+                  {index === 2 ? <MediaImage
+                    alt={guide.resultPreviewLabel}
+                    fit="cover"
+                    height={1086}
+                    loading="lazy"
+                    passive
+                    src={assetPaths.images.imageGeneration.candyWonderland}
+                    width={1448}
+                  /> : null}
+                </CardSurface>
                 <span className={styles.stepNumber}>{step.number}</span>
                 <h3>{step.title}</h3>
                 <p>{step.description}</p>

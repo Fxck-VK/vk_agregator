@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it } from "vitest";
 
 import { ru } from "@/i18n/ru";
+import { assetPaths } from "@/assets/asset-paths";
 
 import { ImageGenerationGuide } from "./ImageGenerationGuide";
 
@@ -21,6 +22,13 @@ describe("ImageGenerationGuide", () => {
     expect(screen.getByText(ru.imageGeneration.guide.steps[0].title)).toBeInTheDocument();
     expect(screen.getByText(ru.imageGeneration.guide.steps[1].title)).toBeInTheDocument();
     expect(screen.getByText(ru.imageGeneration.guide.steps[2].title)).toBeInTheDocument();
+    expect(screen.getByText("Ваш замысел")).toBeVisible();
+    expect(screen.getByText("Параметры")).toBeVisible();
+    expect(screen.getByText("Любая идея")).toBeVisible();
+    expect(screen.getByRole("img", { name: ru.imageGeneration.guide.resultPreviewLabel })).toHaveAttribute(
+      "src", assetPaths.images.imageGeneration.candyWonderland,
+    );
+    expect(within(screen.getByRole("tabpanel")).queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("switches between the guide and generation examples", () => {

@@ -23,6 +23,16 @@ describe("InspirationGallery", () => {
     expect(container.querySelectorAll("video")).toHaveLength(2);
   });
 
+  it("shows the selected example title above its prompt", () => {
+    render(<InspirationGallery />);
+    fireEvent.click(screen.getByRole("button", { name: "Открыть пример «Фарфоровая красота»" }));
+    const dialog = screen.getByRole("dialog", { name: ru.inspiration.dialogLabel });
+    expect(within(dialog).getByRole("heading", { name: "Фарфоровая красота" })).toBeVisible();
+    fireEvent.click(within(dialog).getByRole("button", { name: ru.inspiration.nextExample }));
+    expect(within(dialog).queryByRole("heading", { name: "Фарфоровая красота" })).not.toBeInTheDocument();
+    expect(within(dialog).getByRole("heading", { name: inspirationExamples[1].title })).toBeVisible();
+  });
+
   it("uses the registered artwork when an example identifies a specific model", () => {
     render(<InspirationGallery />);
 
@@ -136,7 +146,7 @@ describe("InspirationGallery", () => {
   it("shows every inspiration item in the thumbnail rail and switches the active preview", () => {
     render(<InspirationGallery />);
 
-    fireEvent.click(screen.getByRole("button", { name: ru.inspiration.openExample }));
+    fireEvent.click(screen.getByRole("button", { name: inspirationExamples[0].openLabel }));
 
     const dialog = screen.getByRole("dialog", { name: ru.inspiration.dialogLabel });
     const thumbnails = within(dialog).getAllByTestId("inspiration-thumbnail");
@@ -146,7 +156,7 @@ describe("InspirationGallery", () => {
     expect(thumbnails).toHaveLength(inspirationExamples.length);
     expect(mediaStage).toContainElement(
       within(within(dialog).getByTestId("inspiration-preview")).getByRole("img", {
-        name: ru.inspiration.exampleAlt,
+        name: inspirationExamples[0].mediaAlt,
       }),
     );
     expect(thumbnails[0]).toHaveAttribute("aria-current", "true");
@@ -170,7 +180,7 @@ describe("InspirationGallery", () => {
   it("wraps the visible preview media in a frame with its original aspect ratio", () => {
     render(<InspirationGallery />);
 
-    fireEvent.click(screen.getByRole("button", { name: ru.inspiration.openExample }));
+    fireEvent.click(screen.getByRole("button", { name: inspirationExamples[0].openLabel }));
 
     const dialog = screen.getByRole("dialog", { name: ru.inspiration.dialogLabel });
     const mediaSurface = within(dialog).getByTestId("inspiration-media-surface");
@@ -187,7 +197,7 @@ describe("InspirationGallery", () => {
   it("moves cyclically through examples with the previous and next controls", () => {
     render(<InspirationGallery />);
 
-    fireEvent.click(screen.getByRole("button", { name: ru.inspiration.openExample }));
+    fireEvent.click(screen.getByRole("button", { name: inspirationExamples[0].openLabel }));
 
     const dialog = screen.getByRole("dialog", { name: ru.inspiration.dialogLabel });
     const thumbnails = within(dialog).getAllByTestId("inspiration-thumbnail");
@@ -210,7 +220,7 @@ describe("InspirationGallery", () => {
   it("moves through examples with the left and right arrow keys", () => {
     render(<InspirationGallery />);
 
-    fireEvent.click(screen.getByRole("button", { name: ru.inspiration.openExample }));
+    fireEvent.click(screen.getByRole("button", { name: inspirationExamples[0].openLabel }));
 
     const dialog = screen.getByRole("dialog", { name: ru.inspiration.dialogLabel });
     const thumbnails = within(dialog).getAllByTestId("inspiration-thumbnail");
@@ -268,7 +278,7 @@ describe("InspirationGallery", () => {
   it("scopes document-level arrow navigation to the open preview dialog", () => {
     render(<InspirationGallery />);
 
-    fireEvent.click(screen.getByRole("button", { name: ru.inspiration.openExample }));
+    fireEvent.click(screen.getByRole("button", { name: inspirationExamples[0].openLabel }));
 
     const dialog = screen.getByRole("dialog", { name: ru.inspiration.dialogLabel });
     const thumbnails = within(dialog).getAllByTestId("inspiration-thumbnail");
@@ -289,7 +299,7 @@ describe("InspirationGallery", () => {
   it("does not intercept arrow keys from editable controls inside the preview dialog", () => {
     render(<InspirationGallery />);
 
-    fireEvent.click(screen.getByRole("button", { name: ru.inspiration.openExample }));
+    fireEvent.click(screen.getByRole("button", { name: inspirationExamples[0].openLabel }));
 
     const dialog = screen.getByRole("dialog", { name: ru.inspiration.dialogLabel });
     const thumbnails = within(dialog).getAllByTestId("inspiration-thumbnail");
@@ -327,7 +337,8 @@ describe("InspirationGallery", () => {
     render(<InspirationGallery />);
 
     fireEvent.click(screen.getByRole("button", { name: ru.inspiration.openExample }));
-    fireEvent.click(screen.getByRole("button", { name: ru.inspiration.copyPrompt }));
+    expect(screen.queryByRole("heading", { name: "Промпт для генерации" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Копировать промпт" }));
 
     expect(writeText).toHaveBeenCalledWith(ru.inspiration.prompt);
     expect(await screen.findByRole("button", { name: "Скопировано" })).toBeInTheDocument();
@@ -345,7 +356,7 @@ describe("InspirationGallery", () => {
     expect(await screen.findByRole("button", { name: "Скопировано" })).toBeInTheDocument();
 
     const dialog = screen.getByRole("dialog", { name: ru.inspiration.dialogLabel });
-    fireEvent.click(within(dialog).getAllByTestId("inspiration-thumbnail")[1]);
+    fireEvent.click(within(dialog).getAllByTestId("inspiration-thumbnail")[0]);
 
     expect(screen.getByRole("button", { name: ru.inspiration.copyPrompt })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Скопировано" })).not.toBeInTheDocument();
@@ -419,5 +430,20 @@ describe("InspirationGallery", () => {
     expect(recreateUrl.searchParams.get("model")).toBe("gpt_image_2");
     expect(recreateUrl.searchParams.get("quality")).toBe("1K");
     expect(recreateUrl.searchParams.get("prompt")).toBe(ru.inspiration.prompt);
+  });
+
+  it("opens an owner-supplied image prompt without inventing the original model or resolution", () => {
+    render(<InspirationGallery />);
+    fireEvent.click(screen.getByRole("button", { name: "Открыть пример «Фарфоровая красота»" }));
+    const href = screen.getByRole("link", { name: ru.inspiration.recreate }).getAttribute("href")!;
+    const target = new URL(href, "https://neirohub.test");
+    expect(target.pathname).toBe("/ru/app/image");
+    expect(target.searchParams.get("prompt")).toBe(inspirationExamples[0].prompt);
+    expect(target.searchParams.has("model")).toBe(false);
+    expect(target.searchParams.has("quality")).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: ru.inspiration.nextExample }));
+    fireEvent.click(screen.getByRole("button", { name: ru.inspiration.nextExample }));
+    expect(screen.queryByRole("link", { name: ru.inspiration.recreate })).not.toBeInTheDocument();
   });
 });

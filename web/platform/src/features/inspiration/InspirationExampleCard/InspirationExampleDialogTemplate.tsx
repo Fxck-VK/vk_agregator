@@ -55,11 +55,12 @@ export function InspirationExampleDialog({
   const recreateHref = useMemo(() => {
     if (!example.canRecreate) return null;
 
-    const params = new URLSearchParams({
-      model: example.modelId,
-      prompt: example.prompt,
-      quality: example.quality,
-    });
+    const params = new URLSearchParams({ prompt: example.prompt });
+    // Owner uploads can provide a prompt without claiming a generation model.
+    if (example.modelId !== "image-example") {
+      params.set("model", example.modelId);
+      params.set("quality", example.quality);
+    }
     return `/app/image?${params.toString()}`;
   }, [example.canRecreate, example.modelId, example.prompt, example.quality]);
 
@@ -188,13 +189,14 @@ export function InspirationExampleDialog({
         </div>
       </div>
 
+      <h2 className={styles.exampleTitle}>{item.title}</h2>
+
       <MediaPreviewPromptHeader
         className={styles.promptHeaderSlot}
         copiedLabel={t.inspiration.copied}
         copyLabel={t.inspiration.copyPrompt}
         isCopied={isPromptCopied}
         onCopy={() => void copyPrompt()}
-        title={t.inspiration.promptTitle}
       />
       <div className={styles.promptBlock}>
         <p

@@ -7,13 +7,13 @@ import {
 
 describe("selectInspirationExamples", () => {
   it("includes the complete uploaded inspiration collection", () => {
-    expect(inspirationExamples).toHaveLength(13);
+    expect(inspirationExamples).toHaveLength(14);
     expect(inspirationExamples).toEqual(expect.arrayContaining([
       expect.objectContaining({ mediaType: "image", mediaPath: "/assets/images/inspiration/sleeping-on-cloud.png" }),
       expect.objectContaining({ mediaType: "video", mediaPath: "/assets/videos/inspiration/video-1.mp4" }),
       expect.objectContaining({ mediaType: "video", mediaPath: "/assets/videos/inspiration/video-2.mp4" }),
     ]));
-    expect(inspirationExamples.filter((example) => example.mediaType === "image")).toHaveLength(11);
+    expect(inspirationExamples.filter((example) => example.mediaType === "image")).toHaveLength(12);
     expect(inspirationExamples.filter((example) => example.mediaType === "video")).toHaveLength(2);
   });
 
@@ -30,7 +30,7 @@ describe("selectInspirationExamples", () => {
   it("can limit the shared collection to image examples", () => {
     const imageExamples = selectInspirationExamples(null, 20, "image");
 
-    expect(imageExamples).toHaveLength(11);
+    expect(imageExamples).toHaveLength(12);
     expect(imageExamples.every((example) => example.mediaType === "image")).toBe(true);
   });
 

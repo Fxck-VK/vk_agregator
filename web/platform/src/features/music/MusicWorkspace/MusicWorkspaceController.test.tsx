@@ -390,7 +390,10 @@ describe("MusicWorkspaceController", () => {
     const api = apiStub();
     render(<MusicWorkspaceController api={api} catalogLoader={() => Promise.resolve(pendingCatalog)} />);
 
-    expect(await screen.findByText("Эта модель пока недоступна. Можно подготовить описание и настройки.")).toBeVisible();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Модель генерации музыки" })).toHaveTextContent("Suno V6"));
+    expect(screen.queryByText("Эта модель пока недоступна. Можно подготовить описание и настройки.")).not.toBeInTheDocument();
+    expect(screen.queryByText("ничего загружать не нужно")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Настройки трека" })).toBeVisible();
     fireEvent.change(screen.getByRole("textbox", { name: "Описание трека" }), {
       target: { value: "make a chorus" },
     });

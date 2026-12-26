@@ -11,8 +11,8 @@ const source = readFileSync(
   resolve(process.cwd(), "src/features/workspace/FeaturedModels/FeaturedModels.tsx"),
   "utf8",
 );
-const modelCardStylesheet = readFileSync(
-  resolve(process.cwd(), "src/features/models/ModelCard/ModelCard.module.css"),
+const catalogCardStylesheet = readFileSync(
+  resolve(process.cwd(), "src/components/ui/CatalogCard/CatalogCard.module.css"),
   "utf8",
 );
 const catalogActionRule = stylesheet.match(/\.catalogAction\s*\{([^}]*)\}/s)?.[1] ?? "";
@@ -22,7 +22,7 @@ describe("FeaturedModels card geometry", () => {
     expect(stylesheet).toMatch(
       /\.grid\s*\{[^}]*inline-size:\s*min\(100%,\s*58rem\)[^}]*margin-inline:\s*auto/s,
     );
-    expect(modelCardStylesheet).toMatch(
+    expect(catalogCardStylesheet).toMatch(
       /\.card\s*\{[^}]*grid-template-rows:\s*auto\s+1fr[^}]*gap:\s*var\(--space-3\)[^}]*min-block-size:\s*11\.5rem/s,
     );
     expect(source).toContain("<ModelCard");

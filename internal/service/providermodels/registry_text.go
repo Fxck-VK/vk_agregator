@@ -17,6 +17,7 @@ type TextAlias struct {
 	Provider        domain.ProviderName
 	ProviderModelID string
 	FeatureFlag     string
+	Retired         bool `json:"-"`
 	Readiness       ProviderReadiness
 	PricingKeys     []pricingcatalog.ProductKey
 }

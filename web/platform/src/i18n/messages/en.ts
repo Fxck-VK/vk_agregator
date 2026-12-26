@@ -1,12 +1,14 @@
 import { brandName } from "@/config/brand";
+import { messagesAudioDownloadEn } from "../audio-download";
 import type { MessageCatalog } from "../messages";
 import { messagesSpeechEn } from "../speech";
-import { messagesAudioDownloadEn } from "../audio-download";
 import { messagesMusicCatalogEn } from "../music-catalog";
 import { messagesMusicEn } from "../music";
 import { messagesReleasePreviewEn } from "../release-preview";
 
 export const messagesEn = {
+  "workflows.presentationsDescription": "Create slides from a brief and download them as a PowerPoint file.",
+  "workflows.priceUnavailable": "Price unavailable",
   "motion.mode": "Mode",
   "motion.orientation": "Character orientation",
   "motion.byImage": "From image",
@@ -208,6 +210,7 @@ export const messagesEn = {
   "videoPlayer.resumeValue": "Resume: {value1}",
   "videoPlayer.videoIsTemporarilyUnavailable": "Video is temporarily unavailable",
   "videoPlayer.videoIsComingSoon": "Video is coming soon",
+  "videoPlayer.loading": "Loading video",
   "profileLoginMethods.yandex": "Yandex",
   "profileLoginMethods.y": "Y",
   "conversationComposer.costValueTokens": "Cost: {value1}",
@@ -217,6 +220,17 @@ export const messagesEn = {
   "conversationComposer.theMessageIsTooShortForThe": "The message is too short for the selected model.",
   "conversationHistory.attachedImage": "Attached image",
   "conversationImageGallery.generatedVideo": "Generated video",
+  "videoPlayer.play": "Play",
+  "videoPlayer.pause": "Pause",
+  "videoPlayer.timeline": "Playback position",
+  "videoPlayer.volume": "Volume",
+  "videoPlayer.mute": "Mute",
+  "videoPlayer.unmute": "Unmute",
+  "videoPlayer.fullscreen": "Full screen",
+  "videoPlayer.exitFullscreen": "Exit full screen",
+  "videoPlayer.speed": "Playback speed",
+  "videoPlayer.download": "Download video",
+  "videoPlayer.pictureInPicture": "Picture-in-picture",
   "conversationModelSelector.chooseAModelForThisChat": "Choose a model for this chat",
   "useChatAttachments.couldNotOpenTheImage": "Could not open the image.",
   "useChatAttachments.couldNotCheckFile": "Could not read the file. Try attaching it again.",
@@ -314,6 +328,25 @@ export const messagesEn = {
   "inspirationExamples.image": "Image",
   "inspirationExamples.noPromptIsProvidedForThisExample": "No prompt is provided for this example.",
   "inspirationExamples.openTheValueExample": "Open the “{value1}” example",
+  "inspirationExamples.porcelainBeautyAlt": "Portrait of a woman with cobalt-blue floral motifs on her face, neck and shoulders",
+  "inspirationExamples.porcelainBeautyTitle": "Porcelain Beauty",
+  "inspirationExamples.porcelainBeautyPrompt": `Создай фотореалистичный художественный beauty-портрет человека в эстетике премиальной fashion-съёмки.
+
+Если прикреплена фотография человека, используй его в качестве главного персонажа. Максимально сохрани узнаваемые черты лица, пропорции, форму глаз, носа, губ, цвет глаз, причёску и индивидуальные особенности внешности. Не изменяй возраст, пол и идентичность человека.
+
+Если фотография не прикреплена, создай нового привлекательного персонажа с естественной, реалистичной внешностью и выразительными чертами лица.
+
+Лицо, шея и плечи персонажа украшены изящными кобальтово-синими цветочными узорами в эстетике делфтского фарфора. Тонкие ботанические орнаменты, детализированные цветы и переплетающиеся стебли органично повторяют анатомические линии лица и тела. Узоры выглядят как тончайшая ручная роспись по коже, создавая визуальную ассоциацию с дорогим бело-голубым фарфором.
+
+Сохрани естественную текстуру кожи, реалистичные глаза, губы и волосы. Макияж минимальный, с акцентом на натуральную красоту и цветочные узоры.
+
+Композиция: портрет от верхней части груди, голова, шея и плечи полностью в кадре. Персонаж смотрит прямо в камеру, подбородок слегка приподнят. Камера расположена немного ниже уровня глаз.
+
+Освещение мягкое, профессиональное студийное, подчёркивающее объём лица, фактуру кожи и детали росписи. Фон нейтральный светло-серый с лёгким тёплым оттенком.
+
+Стиль: high-end editorial beauty photography, Vogue aesthetic, photorealism, ultra-detailed skin texture, 85mm portrait lens, natural color grading.
+
+Вертикальный формат 3:4, высокое разрешение, без текста, логотипов и водяных знаков.`,
   "inspirationExamples.aWomanRestsOnAWhiteCloud": "A woman rests on a white cloud in a room with warm ochre walls",
   "inspirationExamples.sleepingOnACloud": "Sleeping on a cloud",
   "inspirationExamples.aTravelerWithASuitcaseBesideA": "A traveler with a suitcase beside a vintage airplane in the desert",
@@ -395,7 +428,7 @@ export const messagesEn = {
   "workspaceHomeContent.youCanOpenTheWorkspaceAndExplore": "You can open the workspace and explore the catalog for free. Paid models require a sufficient balance.",
   "workspaceLanding.anEasyStartWith": "An easy start with {highlight}",
   "workspaceLanding.ai": "AI",
-  "workspaceLanding.chatsImageGenerationAndUsefulAiTools": "Chats, image generation and useful AI tools in one workspace.",
+  "workspaceLanding.useWithoutVpn": "Use it without a VPN",
   "workspaceLanding.allAiModels": "All AI models",
   "workspaceLanding.popularAiModels": "Popular AI models",
   "workspaceLanding.exploreSpecificModelsTheirCapabilitiesAndCurrent": "Explore specific models, their capabilities and current generation costs.",
@@ -412,6 +445,10 @@ export const messagesEn = {
   "workspaceLanding.storeYourResults": "Store your results",
   "workspaceLanding.generatedAndUploadedMaterialsInOnePlace": "Generated and uploaded materials in one place",
   "workspaceLanding.week": "₽/week",
+  "workspaceLanding.generationPrice": "The cost depends on the model and settings. You’ll see the price before generating.",
+  "workspaceLanding.trialPeriod": "{days}-day trial",
+  "workspaceLanding.trialStarsExpiry": "Unused Lite stars expire at the end of the trial. Stars from top-ups are tracked separately.",
+  "workspaceLanding.liteRenewalTerms": "{plan}: {price} ₽ for {days} days. The plan includes {stars} stars.",
   "workspaceLanding.upTo13ImageGenerations": "up to 13 image generations:",
   "workspaceLanding.nanoBananaImageGeneratorAndGptImage": "Nano Banana, Image Generator and GPT Image 2",
   "workspaceLanding.upTo2VideoGenerations": "up to 2 video generations:",
@@ -448,6 +485,11 @@ export const messagesEn = {
   "workspacePrompt.comeUpWithAPostIdea": "come up with a post idea",
   "workspacePrompt.explainAComplexTopic": "explain a complex topic",
   "workspacePrompt.helpWriteAText": "help write a text",
+  "workspacePrompt.compactPrefix": `${brandName}, `,
+  "workspacePrompt.compactPlan": "make a plan",
+  "workspacePrompt.compactPost": "draft a post",
+  "workspacePrompt.compactExplain": "explain a topic",
+  "workspacePrompt.compactWrite": "write a draft",
   "workspacePrompt.askNeirohubAQuestion": `Ask ${brandName} a question`,
   "workspacePrompt.valueCostValueTokens": "{value1} · Cost: {value2}",
   "workspacePrompt.valueTokensPerResponse": " · {value1} per response",

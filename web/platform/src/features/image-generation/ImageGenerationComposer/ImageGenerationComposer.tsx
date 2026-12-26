@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import { StateNotice } from "@/components/ui/AsyncState/AsyncState";
 import { useMessages, useDictionary } from "@/i18n/LocaleProvider";
 
@@ -13,6 +15,7 @@ import styles from "./ImageGenerationComposer.module.css";
 type ImageGenerationComposerProps = ImageGenerationControlsProps & {
   access?: "authenticated" | "guest";
   canSubmit: boolean;
+  modelSelector?: ReactNode;
   errorMessage: string | null;
   onSubmit: () => void;
   price: number | null;
@@ -28,6 +31,7 @@ export function ImageGenerationComposer({
   allowedAspectRatios,
   aspectRatio,
   canSubmit,
+  modelSelector,
   errorMessage,
   imageQuality,
   isSubmitting,
@@ -54,6 +58,7 @@ export function ImageGenerationComposer({
       }}
     >
       <ChatComposer
+        additionalControls={modelSelector}
         leadingControls={(
           <ImageGenerationControls
             modelID={modelID}

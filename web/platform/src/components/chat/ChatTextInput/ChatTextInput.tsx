@@ -31,10 +31,11 @@ function pixelValue(value: string, fallback = 0) {
 
 type ChatTextInputProps = {
   appearance: ChatTextInputAppearance;
+  ariaLabel?: string;
   disabled: boolean;
   layoutKey?: unknown;
   onChange: ChangeEventHandler<HTMLTextAreaElement>;
-  onSend: () => void;
+  onSend?: () => void;
   placeholder: string;
   rows: number;
   size: ChatTextInputSize;
@@ -43,6 +44,7 @@ type ChatTextInputProps = {
 
 export function ChatTextInput({
   appearance,
+  ariaLabel,
   disabled,
   layoutKey,
   onChange,
@@ -89,7 +91,7 @@ export function ChatTextInput({
     const contentHeight = textarea.scrollHeight;
     const singleLineHeight = lineHeight + verticalChrome;
     setHasMultipleLines(
-      value.includes("\n") || contentHeight > singleLineHeight + 1,
+      value.length > 0 && (value.includes("\n") || contentHeight > singleLineHeight + 1),
     );
     const nextHeight = Math.min(
       Math.max(contentHeight, minimumHeight),
@@ -133,7 +135,7 @@ export function ChatTextInput({
   }, []);
 
   const submitOnEnter = (event: KeyboardEvent<HTMLElement>) => {
-    if (disabled || event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) {
+    if (!onSend || disabled || event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) {
       return;
     }
 
@@ -172,6 +174,7 @@ export function ChatTextInput({
         viewportAs="textarea"
         viewportClassName={`${styles.input} ${styles[appearance]} ${styles[size]} ${placeholder.includes(brandName) ? brandPlaceholderClassName : ""}`}
         viewportProps={{
+          "aria-label": ariaLabel,
           dir: "auto",
           disabled,
           onChange,

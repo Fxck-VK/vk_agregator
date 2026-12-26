@@ -48,8 +48,6 @@ func (c Config) validateKIEText() error {
 // TextModelEnabled reads only an explicit server-side model flag.
 func (c Config) TextModelEnabled(publicID string) bool {
 	switch publicID {
-	case providermodels.PublicTextGPT55:
-		return c.FeatureTextGPT55Enabled
 	case providermodels.PublicTextClaudeOpus47:
 		return c.FeatureTextClaudeOpus47Enabled
 	case providermodels.PublicTextGemini31Pro:

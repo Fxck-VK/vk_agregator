@@ -147,7 +147,7 @@ describe("ConversationHistory", () => {
       .mockReturnValueOnce(new Promise(() => {}));
     render(<ConversationHistory history={initialHistory as never} />);
     const trigger = await screen.findByRole("button", { name: brandedChatLabel });
-    expect(screen.queryByRole("button", { name: ru.conversations.composerSubmit })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: ru.conversations.composerSubmit })).toBeDisabled();
     const input = await setComposerPrompt("Сохрани черновик");
     const submit = screen.getByRole("button", { name: ru.conversations.composerSubmit });
     expect(trigger.closest('[data-ui="chat-composer-trailing-controls"]')).toContainElement(submit);
@@ -742,6 +742,18 @@ describe("ConversationHistory", () => {
     const messageList = await screen.findByRole("list");
     expect(await within(messageList).findByText("First workspace prompt")).toBeTruthy();
     expect(within(messageList).getAllByRole("listitem").at(-1)).toHaveAttribute("data-chat-pending", "assistant");
+    expect(within(messageList).getByText("Думаю…")).toBeVisible();
+  });
+
+  it("keeps the first prompt and thinking status visible while the permanent route loads", () => {
+    savePendingConversationPrompt(conversationId, "First workspace prompt");
+
+    render(<ConversationHistory history={{ kind: "loading" }} conversationId={conversationId} initialRefresh />);
+
+    const messageList = screen.getByRole("list");
+    expect(within(messageList).getByText("First workspace prompt")).toBeVisible();
+    expect(within(messageList).getByText("Думаю…")).toBeVisible();
+    expect(screen.getByRole("textbox", { name: ru.conversations.composerLabel })).toBeDisabled();
   });
 
   it("restores the pending fallback title into the workspace list after a page reload", () => {
@@ -862,7 +874,7 @@ describe("ConversationHistory", () => {
     await vi.waitFor(() => expect(webBrowserFetch).toHaveBeenCalledTimes(1));
     expect(textarea).toBeDisabled();
     expect(textarea).toHaveValue("");
-    expect(screen.queryByRole("button", { name: ru.conversations.composerSubmit })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: ru.conversations.composerSubmit })).toBeDisabled();
     expect(screen.getByRole("status", { name: ru.conversations.composerAwaitingResponse })).toHaveAttribute(
       "aria-live",
       "polite",

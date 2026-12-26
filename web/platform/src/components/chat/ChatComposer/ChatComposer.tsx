@@ -32,6 +32,7 @@ type ChatComposerProps = {
   canSubmit: boolean;
   disabled: boolean;
   generatedMediaHref?: string;
+  hideSubmitWhenEmpty?: boolean;
   label: string;
   leadingControls?: ReactNode;
   mediaLabel: string;
@@ -45,6 +46,7 @@ type ChatComposerProps = {
   onSend: () => void;
   placeholder: string;
   submitLabel: string;
+  submitOnEnter?: boolean;
   uploadedMediaHref?: string;
   value: string;
   variant: ChatComposerVariant;
@@ -59,6 +61,7 @@ export function ChatComposer({
   canSubmit,
   disabled,
   generatedMediaHref,
+  hideSubmitWhenEmpty = false,
   label,
   leadingControls,
   mediaLabel,
@@ -72,6 +75,7 @@ export function ChatComposer({
   onSend,
   placeholder,
   submitLabel,
+  submitOnEnter = true,
   uploadedMediaHref,
   value,
   variant,
@@ -116,6 +120,7 @@ export function ChatComposer({
   return (
     <>
       <InputSurface
+        highlightOnFocus={false}
         ref={inputSurfaceRef}
         className={`${styles.surface} ${styles[variant]}`}
         data-wrap-leading-controls={wrapLeadingControls || undefined}
@@ -142,10 +147,11 @@ export function ChatComposer({
           <span>{label}</span>
           <ChatTextInput
             appearance="composer"
+            ariaLabel={label}
             disabled={disabled}
             layoutKey={inputLayoutKey}
             onChange={onChange}
-            onSend={send}
+            onSend={submitOnEnter ? send : undefined}
             placeholder={placeholder}
             rows={isLandingComposer ? 1 : isExpanded ? 4 : 2}
             size={isLandingComposer ? "compact" : isExpanded ? "expanded" : "compact"}
@@ -176,7 +182,7 @@ export function ChatComposer({
           <div className={styles.trailingControls} data-ui="chat-composer-trailing-controls">
             <div className={styles.additionalControls} ref={additionalControlsRef}>{additionalControls}</div>
             <div className={styles.submitSlot} data-ui="chat-submit-slot">
-              {value.trim().length > 0 && <ChatSubmitButton
+              {(!hideSubmitWhenEmpty || value.trim().length > 0) && <ChatSubmitButton
                 disabled={!canSubmit || disabled || blocked}
                 label={submitLabel}
                 onClick={send}

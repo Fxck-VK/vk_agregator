@@ -19,14 +19,15 @@ export function musicTime(seconds: number) {
   return `${Math.floor(value / 60)}:${String(value % 60).padStart(2, "0")}`;
 }
 
-export function MusicTrackCard({ track, onContinue, continueHref, selected, onSelect, selectLabel, selectionDisabled, showDeleteControl = false }: Readonly<{
+export function MusicTrackCard({ track, onContinue, continueHref, selected, onSelect, selectLabel, selectionDisabled, menuPortalLayer, showDeleteControl = false }: Readonly<{
   track: MusicTrack;
-  onContinue?: (continueAtSec: number) => void;
+  onContinue?: (continueAtSec: number, anchor: HTMLButtonElement | null) => void;
   continueHref?: string;
   selected?: boolean;
   onSelect?: () => void;
   selectLabel?: string;
   selectionDisabled?: boolean;
+  menuPortalLayer?: number;
   showDeleteControl?: boolean;
 }>) {
   const msg = useMessages();
@@ -108,12 +109,12 @@ export function MusicTrackCard({ track, onContinue, continueHref, selected, onSe
           className={styles.menuButton} onClick={() => setMenuOpen(!menuOpen)} ref={menuRef} type="button">⋯</button>
       </div>
       <PopoverPanel align="end" anchorRef={menuRef} id={menuID} isOpen={menuOpen} itemVariant="action"
-        label={msg("music.card.actions", { title })} onClose={() => setMenuOpen(false)} role="menu" width={248}>
+        label={msg("music.card.actions", { title })} onClose={() => setMenuOpen(false)} portalLayer={menuPortalLayer} role="menu" width={248}>
         <div className={styles.menu}>
           {downloads.map(a => <a className={styles.menuItem} download href={a.url} key={a.url} role="menuitem">
             {musicArtifactLabel(a.kind, a.format, msg)}
           </a>)}
-          {onContinue ? <button className={styles.menuItem} onClick={() => { setMenuOpen(false); onContinue(continueAt); }} role="menuitem" type="button">{msg("music.card.continue")}</button> : null}
+          {onContinue ? <button className={styles.menuItem} onClick={() => { setMenuOpen(false); onContinue(continueAt, menuRef.current); }} role="menuitem" type="button">{msg("music.card.continue")}</button> : null}
           {continueHref ? <Link className={styles.menuItem} href={`${continueHref}&continue_at=${continueAt}`} role="menuitem">{msg("music.card.continue")}</Link> : null}
           {track.lyrics ? <button className={styles.menuItem} onClick={() => { setMenuOpen(false); setLyricsOpen(!lyricsOpen); }} role="menuitem" type="button">{msg("music.card.lyrics")}</button> : null}
           {downloads.length === 0 && !onContinue && !continueHref && !track.lyrics ? <span className={styles.empty}>{msg("music.card.noActions")}</span> : null}

@@ -1,13 +1,12 @@
 .surface {
+  composes: controlsSizing from "./ChatComposerRow.module.css";
   --input-control-chevron-size: 0.75rem;
   --input-control-font-size: 0.9375rem;
   --input-control-gap: 0.375rem;
   --input-control-group-gap: 0.25rem;
   --input-control-group-padding-inline: 0.35rem;
-  --input-control-icon-size: 1.125rem;
   --input-control-padding-inline: var(--space-3);
   --input-control-row-gap: var(--space-2);
-  --input-control-size: 2.5rem;
   --input-control-step-font-size: 1.25rem;
   --input-control-step-size: 1.75rem;
   --input-control-value-width: 2.75rem;
@@ -100,6 +99,7 @@
 .trailingControls {
   flex: 0 0 auto;
   justify-content: flex-end;
+  margin-inline-start: auto;
 }
 
 .attachments {

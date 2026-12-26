@@ -275,11 +275,9 @@ describe("WorkspaceFrame", () => {
       expect(header).not.toHaveTextContent(expectedTitle);
     }
     if (["/app/music", "/app/speech", "/app/audio-download"].includes(pathname)) {
-      expect(within(header).getByRole("toolbar", { name: expectedTitle })).toBeInTheDocument();
+      expect(within(header).queryByRole("toolbar", { name: expectedTitle })).not.toBeInTheDocument();
     }
-    const modelSelector = within(header).queryByRole("button", { name: "Model selector" });
-    if (pathname === "/app/audio-download") expect(modelSelector).not.toBeInTheDocument();
-    else expect(modelSelector).toBeInTheDocument();
+    expect(within(header).getByRole("button", { name: "Model selector" })).toBeInTheDocument();
     expect(within(header).getByLabelText("42 звезды")).toBeInTheDocument();
     expect(within(header).getByRole("button", { name: "Выбрать тариф" })).toHaveAttribute("type", "button");
   });

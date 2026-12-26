@@ -1,12 +1,12 @@
 "use client";
 
-import { MediaVideo } from "@/components/media/MediaVideo/MediaVideo";
 import { StateNotice } from "@/components/ui/AsyncState/AsyncState";
-import { useMessages, useDictionary } from "@/i18n/LocaleProvider";
+import { useDictionary, useMessages } from "@/i18n/LocaleProvider";
 
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { AssistantMessageContent } from "@/components/chat/AssistantMessageContent/AssistantMessageContent";
+import { VideoPlayer } from "@/components/media/VideoPlayer/VideoPlayer";
 import { FileCard } from "@/features/files/FileCard/FileCard";
 import { FilePreviewDialog } from "@/features/files/FilePreviewDialog/FilePreviewDialog";
 import { ImageGenerationGrid } from "@/features/image-generation/ImageGenerationGrid/ImageGenerationGrid";
@@ -89,8 +89,8 @@ export function ConversationImageGallery({ children, conversationID, hasMoreBefo
 }
 
 export function ConversationAssistantMessage({ message }: Readonly<{ message: ConversationMessage }>) {
-  const msg = useMessages();
   const t = useDictionary();
+  const msg = useMessages();
   const gallery = useContext(GalleryContext);
   const images = collectConversationImages([message]);
   const deletion = useArtifactDeletion();
@@ -99,10 +99,11 @@ export function ConversationAssistantMessage({ message }: Readonly<{ message: Co
   return (
     <>
       <AssistantMessageContent markdown={message.text} omitImageArtifactIDs={images.map((image) => image.artifact.id)} />
-      {message.videos?.map(video => deletion.isDeleted(video.id, video.deleted) ? <StateNotice inline key={video.id}>{t.files.deleted}</StateNotice> : <MediaVideo
-        aria-label={msg("conversationImageGallery.generatedVideo")} className={styles.video} controls playsInline preload="metadata"
-        key={video.id} src={`/web/v1/video-artifacts/${video.id}`}
-      />)}
+      {message.videos?.map(video => deletion.isDeleted(video.id, video.deleted)
+        ? <StateNotice inline key={video.id}>{t.files.deleted}</StateNotice>
+        : <VideoPlayer key={video.id} layout="message" download title={msg("conversationImageGallery.generatedVideo")}
+            aspectRatio={video.width > 0 && video.height > 0 ? video.width / video.height : undefined}
+            source={{ src: `/web/v1/video-artifacts/${video.id}` }} />)}
       {images.filter(image => deletion.isDeleted(image.artifact.id, image.artifact.deleted)).map(image => <StateNotice inline key={image.artifact.id}>{t.files.deleted}</StateNotice>)}
       {visibleImages.length > 0 && gallery ? (
         <ImageGenerationGrid count={visibleImages.length} aspectRatio={`${visibleImages[0].artifact.width || 1}:${visibleImages[0].artifact.height || 1}`}>

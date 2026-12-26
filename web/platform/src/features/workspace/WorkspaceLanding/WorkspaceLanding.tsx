@@ -62,7 +62,7 @@ export function WorkspaceLanding({ access = "authenticated" }: WorkspaceLandingP
             <h1 id="workspace-home-title">
               <RichMessage id="workspaceLanding.anEasyStartWith" values={{ highlight: <span>{msg("workspaceLanding.ai")}</span> }} />
             </h1>
-            <p>{msg("workspaceLanding.chatsImageGenerationAndUsefulAiTools")}</p>
+            <p>{msg("workspaceLanding.useWithoutVpn")}</p>
           </div>
 
           <WorkspaceHero access={access} modelLinksClassName={styles.toolRail} allModelsLink={(
@@ -82,7 +82,7 @@ export function WorkspaceLanding({ access = "authenticated" }: WorkspaceLandingP
           )} />
         </section>
 
-        <section
+        {access === "authenticated" ? <section
           aria-labelledby="workspace-models-title"
           className={`${styles.section} ${styles.contentFrame}`}
         >
@@ -93,7 +93,7 @@ export function WorkspaceLanding({ access = "authenticated" }: WorkspaceLandingP
             </div>
           </div>
           <FeaturedModels />
-        </section>
+        </section> : null}
 
         <section aria-labelledby="workspace-how-title" className={`${styles.section} ${styles.contentFrame}`}>
           <div className={styles.sectionHeading}>
@@ -141,7 +141,10 @@ export function WorkspaceLanding({ access = "authenticated" }: WorkspaceLandingP
                     width={20}
                   />
                 </span>
-                <span><strong>{copy.sharedStars}</strong> {copy.costs}</span>
+                <span className={styles.planBenefitCopy}>
+                  <strong>{copy.sharedStars}</strong>
+                  <span>{msg("workspaceLanding.generationPrice")}</span>
+                </span>
               </li>
               <li>
                 <span aria-hidden="true" className={styles.planBenefitIcon}>
@@ -153,7 +156,10 @@ export function WorkspaceLanding({ access = "authenticated" }: WorkspaceLandingP
                     width={20}
                   />
                 </span>
-                <span><strong>{trial.period_days} {copy.days}</strong> {copy.expiry}</span>
+                <span className={styles.planBenefitCopy}>
+                  <strong>{msg("workspaceLanding.trialPeriod", { days: trial.period_days })}</strong>
+                  <span>{msg("workspaceLanding.trialStarsExpiry")}</span>
+                </span>
               </li>
               <li>
                 <span aria-hidden="true" className={styles.planBenefitIcon}>
@@ -165,7 +171,15 @@ export function WorkspaceLanding({ access = "authenticated" }: WorkspaceLandingP
                     width={20}
                   />
                 </span>
-                <span><strong>{copy.next}</strong> {next.name} · {formatPaymentPrice(next.amount, locale)} ₽ · {new Intl.NumberFormat(locale).format(next.stars)} {copy.stars} / {next.period_days} {copy.days}</span>
+                <span className={styles.planBenefitCopy}>
+                  <strong>{copy.next}</strong>
+                  <span>{msg("workspaceLanding.liteRenewalTerms", {
+                    plan: next.name,
+                    price: formatPaymentPrice(next.amount, locale),
+                    days: next.period_days,
+                    stars: new Intl.NumberFormat(locale).format(next.stars),
+                  })}</span>
+                </span>
               </li>
             </ul>
           </div>
@@ -180,7 +194,7 @@ export function WorkspaceLanding({ access = "authenticated" }: WorkspaceLandingP
             </div>
           </div>
           <div data-testid="workspace-prompt-examples">
-            <MasonryGrid>
+            <MasonryGrid className={styles.promptGrid}>
               {promptExamples.map((example, index) => (
                 <li key={example.id} data-testid="workspace-prompt-example">
                   <InspirationExampleCard example={example} priority={index === 0} />

@@ -12,6 +12,34 @@ function Reader() {
 }
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.resetAllMocks(); });
 describe("shared generation catalog", () => {
+  it("does not expose a seed or load, refresh or retry the catalogue while disabled", async () => {
+    vi.useFakeTimers();
+    vi.mocked(loadGenerationModelCatalog).mockResolvedValue(seed);
+    render(<GenerationCatalogProvider enabled={false} initial={seed}><Reader /><Reader /></GenerationCatalogProvider>);
+    await act(async () => {});
+    expect(screen.queryAllByText("Seeded model")).toHaveLength(0);
+    expect(screen.getAllByText("ready")).toHaveLength(2);
+    fireEvent.click(screen.getAllByText("refresh")[0]);
+    fireEvent.focus(window);
+    fireEvent(window, new Event("online"));
+    fireEvent(document, new Event("visibilitychange"));
+    await act(async () => { await vi.advanceTimersByTimeAsync(65_000); });
+    expect(loadGenerationModelCatalog).not.toHaveBeenCalled();
+    expect(screen.queryByText("refresh failed")).not.toBeInTheDocument();
+  });
+  it("hides an authenticated snapshot when disabled and resumes loading when re-enabled", async () => {
+    vi.mocked(loadGenerationModelCatalog).mockResolvedValue({ ...seed, items: [{ ...seed.items[0], name: "Fresh model" }] });
+    const view = render(<GenerationCatalogProvider initial={seed}><Reader /></GenerationCatalogProvider>);
+    expect(screen.getByText("Seeded model")).toBeInTheDocument();
+    view.rerender(<GenerationCatalogProvider enabled={false} initial={seed}><Reader /></GenerationCatalogProvider>);
+    expect(screen.queryByText("Seeded model")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText("refresh"));
+    await act(async () => {});
+    expect(loadGenerationModelCatalog).not.toHaveBeenCalled();
+    view.rerender(<GenerationCatalogProvider><Reader /></GenerationCatalogProvider>);
+    expect(await screen.findByText("Fresh model")).toBeInTheDocument();
+    expect(loadGenerationModelCatalog).toHaveBeenCalledTimes(1);
+  });
   it("recovers a transient catalog failure in the background without clearing the seed", async () => {
     vi.useFakeTimers();
     vi.mocked(loadGenerationModelCatalog).mockRejectedValueOnce(new ReadError("unavailable", 503)).mockResolvedValueOnce({ ...seed, items: [{ ...seed.items[0], name: "Recovered model" }] });

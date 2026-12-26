@@ -1,8 +1,11 @@
 # Текстовые модели через KIE и APIMart
 
-Дата: 2026-09-09. Статус: реализовано локально, по умолчанию выключено.
-Каталог содержит 11 платных моделей и прежний чат. Платные запросы, миграция
-на рабочей БД и деплой не выполнялись. Новых Markdown-планов моделей нет.
+Дата: 2026-09-09. Текстовые маршруты включаются отдельными флагами.
+
+19 ноября 2026 года GPT-5.5 исключена из доступных маршрутов после кода 410.
+Её идентификатор и цена сохранены для существующих заданий. Для новых запросов
+в реестре остаются девять моделей KIE и Claude Fable 5.1 через APIMart.
+См. [уведомление KIE](https://docs.kie.ai/market/chat/gpt-5-5).
 
 ## Провайдеры и тарифы
 
@@ -15,7 +18,7 @@
 
 | Модель | Провайдер | Вход / выход, USD | Кредитов за ограниченный ответ |
 | --- | --- | --- | --- |
-| GPT-5.5 | KIE | 1.40 / 8.40 | 20 |
+| GPT-5.5 (архив) | KIE | 1.40 / 8.40 | 20 |
 | Claude Opus 4.7 | KIE | 1.425 / 7.150 | 20 |
 | Gemini 3.1 Pro | KIE | 0.50 / 3.50 | 10 |
 | Claude Opus 4.8 | KIE | 2 / 10 | 25 |
@@ -45,7 +48,6 @@ Endpoint в таблице добавляется к соответствующ�
 
 | Public ID | Upstream model | POST endpoint | Документация |
 | --- | --- | --- | --- |
-| `gpt_5_5` | `gpt-5-5` | `/codex/v1/responses` | [KIE](https://docs.kie.ai/cn/market/chat/gpt-5-5) |
 | `claude_opus_4_7` | `claude-opus-4-7` | `/claude/v1/messages` | [KIE](https://docs.kie.ai/market/claude/claude-opus-4-7) |
 | `gemini_3_1_pro` | `gemini-3.1-pro` | `/gemini-3.1-pro/v1/chat/completions` | [KIE](https://docs.kie.ai/cn/market/gemini/gemini-3-1-pro) |
 | `claude_opus_4_8` | `claude-opus-4-8` | `/claude/v1/messages` | [KIE](https://docs.kie.ai/market/claude/claude-opus-4-8) |
@@ -136,7 +138,6 @@ Capture выполняет существующий account-history delivery р�
 
 | Модель | Флаг |
 | --- | --- |
-| GPT-5.5 | `FEATURE_TEXT_GPT_5_5_ENABLED` |
 | Claude Opus 4.7 | `FEATURE_TEXT_CLAUDE_OPUS_4_7_ENABLED` |
 | Gemini 3.1 Pro | `FEATURE_TEXT_GEMINI_3_1_PRO_ENABLED` |
 | Claude Opus 4.8 | `FEATURE_TEXT_CLAUDE_OPUS_4_8_ENABLED` |

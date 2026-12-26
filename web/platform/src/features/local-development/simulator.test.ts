@@ -96,6 +96,28 @@ describe("local API simulator", () => {
     expect((await simulator.handle("/web/v1/input-artifacts", { method: "POST", body: upload() }))?.status).toBe(400);
     simulator.dispose();
   });
+  it("simulates an audio download with a fixed local artifact and no external request", async () => {
+    const network = vi.fn();
+    vi.stubGlobal("fetch", network);
+    const simulator = createLocalSimulator(() => defaultScenarios);
+    const path = "/web/v1/audio-download-jobs";
+    const id = crypto.randomUUID();
+    const submit = (url: string) => simulator.handle(path, {
+      method: "POST",
+      headers: { "X-Idempotency-Key": id },
+      body: JSON.stringify({ url }),
+    });
+    expect((await submit("https://example.invalid/track"))?.status).toBe(400);
+    expect(await (await submit("https://www.youtube.com/watch?v=example"))?.json()).toEqual({ id, status: "queued", local_preview: true });
+    expect((await submit("https://soundcloud.com/example/sample"))?.status).toBe(409);
+    await vi.advanceTimersByTimeAsync(6500);
+    expect(await (await simulator.handle(`${path}/${id}`))?.json()).toEqual({
+      id, status: "succeeded", artifact_id: expect.any(String), local_preview: true,
+    });
+    expect(network).not.toHaveBeenCalled();
+    simulator.dispose();
+    expect((await simulator.handle(`${path}/${id}`))?.status).toBe(404);
+  });
   it("disposal aborts pending requests and disabled simulation leaves normal transport alone", async () => {
     const simulator = createLocalSimulator(() => defaultScenarios);
     const pending = simulator.handle("/web/v1/input-artifacts", { method: "POST", body: upload() })!;

@@ -73,6 +73,40 @@ describe("ScrollArea", () => {
     expect(screen.getByTestId("scroll-root")).toContainElement(screen.getByText("Содержимое"));
   });
 
+  it("tracks and drags the existing document without adding a second scroll viewport", () => {
+    const html = document.documentElement;
+    const metricNames = ["clientHeight", "scrollHeight", "scrollTop"] as const;
+    const originalMetrics = metricNames.map(name => Object.getOwnPropertyDescriptor(html, name));
+    try {
+      const { container, unmount } = render(<ScrollArea viewportTarget="document" data-testid="document-scroll" />);
+      const root = screen.getByTestId("document-scroll");
+      const track = screen.getByTestId("floating-scrollbar-track");
+      const thumb = screen.getByTestId("floating-scrollbar-thumb");
+      setScrollMetrics(html, track, { clientHeight: 600, scrollHeight: 2400, scrollTop: 900 });
+      fireEvent.scroll(window);
+      expect(container.querySelector("[data-scroll-area-viewport]")).toBeNull();
+      expect(root).toHaveAttribute("data-document-ready", "true");
+      expect(thumb.style.getPropertyValue("--scroll-area-thumb-size")).toBe("150px");
+      expect(thumb.style.getPropertyValue("--scroll-area-thumb-offset")).toBe("225px");
+
+      fireEvent.pointerDown(thumb, { pointerId: 1, clientY: 225 });
+      fireEvent.pointerMove(thumb, { pointerId: 1, clientY: 300 });
+      fireEvent.pointerUp(thumb, { pointerId: 1, clientY: 300 });
+      expect(html.scrollTop).toBe(1200);
+      unmount();
+      expect(document.querySelector('[data-testid="document-scroll"]')).toBeNull();
+      html.scrollTop = 0;
+      fireEvent.scroll(window);
+      expect(thumb.style.getPropertyValue("--scroll-area-thumb-offset")).toBe("225px");
+    } finally {
+      metricNames.forEach((name, index) => {
+        const descriptor = originalMetrics[index];
+        if (descriptor) Object.defineProperty(html, name, descriptor);
+        else Reflect.deleteProperty(html, name);
+      });
+    }
+  });
+
   it("uses a textarea as the native viewport and refreshes its thumb after input", () => {
     const onInput = vi.fn();
     render(

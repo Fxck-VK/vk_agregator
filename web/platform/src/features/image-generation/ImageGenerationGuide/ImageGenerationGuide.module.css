@@ -58,7 +58,7 @@
 .steps {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(var(--space-4), 3vw, var(--space-6));
+  gap: var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -70,64 +70,90 @@
 
 .visual {
   position: relative;
-  display: grid;
-  place-items: stretch;
-  min-block-size: 14rem;
+  display: flex;
+  flex-direction: column;
+  block-size: 16.5rem;
+  padding: var(--space-4);
   overflow: hidden;
 }
 
 .resultVisual {
-  padding: var(--space-3);
-  border: 0.0625rem solid color-mix(in srgb, var(--color-border) 88%, transparent);
-  border-radius: var(--radius-lg);
-  background:
-    linear-gradient(145deg, color-mix(in srgb, var(--color-surface-raised) 92%, transparent), var(--color-surface));
+  padding: 0;
+  border: 0;
 }
 
-.promptPreview {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  min-block-size: 100%;
-  padding: var(--space-4);
+.visualLabel {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  text-transform: uppercase;
 }
 
-.promptPreview p {
-  margin: 0;
+.ideaPrompt {
+  margin: auto 0;
   color: var(--color-text);
-  font-size: var(--font-size-body);
-  font-weight: var(--font-weight-regular);
+  font-size: var(--font-size-supporting);
+  font-weight: var(--font-weight-semibold);
   line-height: var(--line-height-body);
 }
 
-.promptPreviewCompact {
-  gap: var(--space-4);
+.ideaHint {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-accent);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
 }
 
-.previewControls {
+.parameterIcons {
   display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-block: auto;
+}
+
+.parameterIcon {
+  --input-control-icon-size: 1.5rem;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 3rem;
+  block-size: 3rem;
+  border: 0.0625rem solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  background: transparent;
+}
+
+.parameterPlus {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-supporting);
+}
+
+.parameterTags {
+  display: flex;
+  justify-content: center;
   flex-wrap: wrap;
   gap: var(--space-2);
 }
 
-.previewControl {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-block-size: 2.5rem;
+.parameterTags span {
+  padding-block: 0.2rem;
   padding-inline: var(--space-3);
   border: 0.0625rem solid var(--color-border);
-  border-radius: 999rem;
+  border-radius: var(--radius-sm);
   color: var(--color-text);
-  font-size: var(--font-size-ui);
-  font-weight: var(--font-weight-medium);
-  line-height: var(--line-height-ui);
-  background: color-mix(in srgb, var(--color-surface-raised) 80%, transparent);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  background: transparent;
 }
 
 .controlIcon {
-  inline-size: 1.15rem;
-  block-size: 1.15rem;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
   fill: none;
   stroke: currentColor;
   stroke-linecap: round;
@@ -135,58 +161,12 @@
   stroke-width: 1.7;
 }
 
-.resultPreview {
-  position: relative;
-  min-block-size: 100%;
-  perspective: 40rem;
-}
-
-.resultLayerBack,
-.resultLayerFront {
-  position: absolute;
-  overflow: hidden;
-  border-radius: calc(var(--radius-lg) - var(--space-2));
-  box-shadow: 0 1.25rem 2.75rem color-mix(in srgb, #000 34%, transparent);
-}
-
-.resultLayerBack {
-  inset: 0.15rem 1.2rem 3.5rem 0.15rem;
-  transform: rotate(-3deg);
-  background:
-    radial-gradient(circle at 72% 32%, #ffb15b 0 8%, transparent 9%),
-    linear-gradient(145deg, #5d3a33, #261d2c 72%);
-}
-
-.resultLayerFront {
-  inset: 3.15rem 0.1rem 0.1rem 1.35rem;
-  transform: rotate(2deg);
-  background: linear-gradient(165deg, #a8dcff 0 42%, #4e91ba 43% 55%, #263b63 56% 100%);
-}
-
-.resultSun {
-  position: absolute;
-  inset: 18% 18% auto auto;
-  inline-size: 2.25rem;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: #fff2a6;
-}
-
-.resultMountain {
-  position: absolute;
-  inset: auto -8% -24% 14%;
-  block-size: 72%;
-  transform: rotate(11deg);
-  border-radius: 35% 10% 0 0;
-  background: linear-gradient(145deg, #e7eef2, #5b7790 52%, #334558 53%);
-}
-
 .stepNumber {
   display: block;
-  margin-block-start: var(--space-4);
+  margin-block-start: var(--space-3);
   color: var(--color-text-muted);
   font-size: var(--font-size-caption);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-regular);
   line-height: var(--line-height-caption);
 }
 
@@ -228,9 +208,6 @@
     grid-template-columns: 1fr;
   }
 
-  .visual {
-    min-block-size: 16rem;
-  }
 }
 
 @media (max-width: 40rem) {
@@ -240,8 +217,5 @@
 
   .tabs {
     gap: var(--space-4);
-  }
-  .visual {
-    min-block-size: 13rem;
   }
 }

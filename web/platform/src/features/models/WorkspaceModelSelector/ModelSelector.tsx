@@ -44,6 +44,7 @@ import styles from "./WorkspaceModelSelector.module.css";
 
 export type ModelSelectorCategory = "popular" | "images" | "text" | "video" | "audio";
 export type ModelSelectorModel = ModelCardModel & {
+  disabled?: boolean;
   capabilities?: ChatModel["capabilities"];
   categories?: string[];
   category: Exclude<ModelSelectorCategory, "popular">;
@@ -65,6 +66,7 @@ type ModelSelectorProps = {
   models: readonly ModelSelectorModel[];
   onSelect: (model: ModelSelectorModel) => void;
   renderInPortal?: boolean;
+  scaleWithRootFont?: boolean;
   selectedModelId: string;
   status?: ModelSelectorStatus;
   triggerAriaLabel?: (name: string, isOpen: boolean) => string;
@@ -78,7 +80,7 @@ type PortalLayout = {
   insetBlockStart: CSSProperties["insetBlockStart"];
   insetInlineStart: number;
   maxBlockSize: number;
-  placement: "bottom" | "top";
+  placement: "bottom" | "top" | "left" | "right" | "viewport";
 };
 
 const compactNameLimit = 40;
@@ -105,6 +107,7 @@ export function ModelSelector({
   models,
   onSelect,
   renderInPortal = false,
+  scaleWithRootFont = false,
   selectedModelId,
   status = "ready",
   triggerAriaLabel: requestedTriggerAriaLabel,
@@ -244,18 +247,43 @@ export function ModelSelector({
       const triggerBounds = trigger.getBoundingClientRect();
       const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
       const viewportHeight = document.documentElement.clientHeight || window.innerHeight;
-      const inlineSize = Math.min(popoverMaximumWidth, viewportWidth - portalEdge * 2);
+      const rootFontSize = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      const scale = scaleWithRootFont ? rootFontSize / 16 : 1;
+      const edge = portalEdge * scale;
+      const gap = popoverGap * scale;
+      const maximumHeight = popoverMaximumHeight * scale;
+      const inlineSize = Math.min(popoverMaximumWidth * scale, viewportWidth - edge * 2);
       const insetInlineStart = Math.min(
-        Math.max(portalEdge, triggerBounds.left),
-        Math.max(portalEdge, viewportWidth - inlineSize - portalEdge),
+        Math.max(edge, triggerBounds.left),
+        Math.max(edge, viewportWidth - inlineSize - edge),
       );
-      const spaceBelow = Math.max(0, viewportHeight - triggerBounds.bottom - popoverGap - portalEdge);
-      const spaceAbove = Math.max(0, triggerBounds.top - popoverGap - portalEdge);
+      const spaceBelow = Math.max(0, viewportHeight - triggerBounds.bottom - gap - edge);
+      const spaceAbove = Math.max(0, triggerBounds.top - gap - edge);
       const desiredHeight = Math.min(
-        variant === "composer" ? composerPopoverHeight : popover.scrollHeight || popoverMaximumHeight,
-        popoverMaximumHeight,
-        viewportHeight - portalEdge * 2,
+        variant === "composer" ? composerPopoverHeight * scale : popover.scrollHeight || maximumHeight,
+        maximumHeight,
+        viewportHeight - edge * 2,
       );
+      // A long prompt can leave little room above and below its trigger.
+      // Keep the composer list usable beside it, or within the viewport on phones.
+      if (variant === "composer" && Math.max(spaceBelow, spaceAbove) < desiredHeight) {
+        const left = triggerBounds.left - inlineSize - gap;
+        const right = triggerBounds.right + gap;
+        const placement = left >= edge ? "left"
+          : right + inlineSize <= viewportWidth - edge ? "right" : "viewport";
+        setPortalLayout({
+          inlineSize,
+          insetInlineStart: placement === "left" ? left : placement === "right" ? right : insetInlineStart,
+          insetBlockStart: Math.min(
+            Math.max(edge, triggerBounds.top + triggerBounds.height / 2 - desiredHeight / 2),
+            viewportHeight - edge - desiredHeight,
+          ),
+          insetBlockEnd: "auto",
+          maxBlockSize: desiredHeight,
+          placement,
+        });
+        return;
+      }
       const placement = spaceBelow >= desiredHeight || spaceBelow >= spaceAbove
         ? "bottom"
         : "top";
@@ -264,12 +292,12 @@ export function ModelSelector({
       setPortalLayout({
         inlineSize,
         insetBlockEnd: placement === "top"
-          ? viewportHeight - triggerBounds.top + popoverGap
+          ? viewportHeight - triggerBounds.top + gap
           : "auto",
-        insetBlockStart: placement === "bottom" ? triggerBounds.bottom + popoverGap : "auto",
+        insetBlockStart: placement === "bottom" ? triggerBounds.bottom + gap : "auto",
         insetInlineStart,
         maxBlockSize: Math.min(
-          variant === "composer" ? desiredHeight : popoverMaximumHeight,
+          variant === "composer" ? desiredHeight : maximumHeight,
           Math.max(0, availableHeight),
         ),
         placement,
@@ -283,7 +311,7 @@ export function ModelSelector({
       window.removeEventListener("resize", updateLayout);
       window.removeEventListener("scroll", updateLayout, true);
     };
-  }, [popoverState, renderInPortal, variant]);
+  }, [popoverState, renderInPortal, scaleWithRootFont, variant]);
 
   useLayoutEffect(() => {
     if (listViewportRef.current) listViewportRef.current.scrollTop = 0;
@@ -303,7 +331,7 @@ export function ModelSelector({
 
   const selectModel = (model: ModelCardModel) => {
     const selected = options.find((candidate) => candidate.id === model.id);
-    if (!selected) return;
+    if (disabled || !selected || selected.disabled) return;
     onSelect(selected);
     requestClose(true);
   };
@@ -370,6 +398,7 @@ export function ModelSelector({
                 {section.models.length > 0 ? <ul className={styles.options}>
                   {section.models.map((model) => (
                     <ModelSelectorOption
+                      disabled={disabled || model.disabled === true}
                       descriptionMode={descriptionMode}
                       isDescriptionActive={activeDescriptionId === `${section.id}:${model.id}`}
                       isOpen={isOpen}

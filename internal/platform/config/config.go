@@ -59,7 +59,6 @@ type Config struct {
 	FeatureTextClaudeFable51Enabled bool
 	FeatureTextClaudeFable5Enabled  bool
 	FeatureTextGemini36FlashEnabled bool
-	FeatureTextGPT55Enabled         bool
 	FeatureTextClaudeOpus47Enabled  bool
 	FeatureTextGemini31ProEnabled   bool
 	// Env is the deployment environment ("development", "staging" or
@@ -1391,7 +1390,6 @@ func Load() Config {
 		FeatureTextClaudeFable51Enabled:          envBool("FEATURE_TEXT_CLAUDE_FABLE_5_1_ENABLED", false),
 		FeatureTextClaudeFable5Enabled:           envBool("FEATURE_TEXT_CLAUDE_FABLE_5_ENABLED", false),
 		FeatureTextGemini36FlashEnabled:          envBool("FEATURE_TEXT_GEMINI_3_6_FLASH_ENABLED", false),
-		FeatureTextGPT55Enabled:                  envBool("FEATURE_TEXT_GPT_5_5_ENABLED", false),
 		FeatureTextClaudeOpus47Enabled:           envBool("FEATURE_TEXT_CLAUDE_OPUS_4_7_ENABLED", false),
 		FeatureTextGemini31ProEnabled:            envBool("FEATURE_TEXT_GEMINI_3_1_PRO_ENABLED", false),
 		ProviderBalanceBotEnabled:                envBool("PROVIDER_BALANCE_BOT_ENABLED", false),

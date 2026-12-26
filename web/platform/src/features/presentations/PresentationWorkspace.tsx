@@ -37,7 +37,7 @@ export function PresentationWorkspace({ run, newPresentation = false, preview }:
       </header>
       {studio ? <div className={[styles.page, styles.workspaceStudio].join(" ")}>
         <PresentationStudio key={[profile.account_id, run?.conversation, run?.job].join(":")}
-          accountId={profile.account_id} initialRun={run} local={preview} localApiUnavailable={preview} />
+          accountId={preview ? undefined : profile.account_id} initialRun={run} local={preview} localApiUnavailable={preview} />
       </div> : <PresentationHistory key={profile.account_id} />}
     </section>
   </WorkspacePageFrame>;

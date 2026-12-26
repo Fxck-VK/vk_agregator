@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { conversationMessageRatingResponseSchema } from "@/lib/web-api/contracts";
 import type { ConversationItem, ConversationMessage, ConversationMessageList, ConversationImage, ImageModel } from "@/lib/web-api/contracts";
 import { createPreviewImage } from "./preview-image";
 import type { BrowserRequestInit } from "@/lib/web-api/development-transport";
@@ -62,6 +63,20 @@ export function createConversationSimulator({ seed, scenario, hasArtifact, reply
       const conversation: ConversationItem = { id: crypto.randomUUID(), title: "", created_at: now(), updated_at: now() };
       conversations.set(conversation.id, conversation); messages.set(conversation.id, []); created.set(key, conversation.id);
       return json(conversation, 201);
+    }
+    const ratingMatch = url.pathname.match(/^\/web\/v1\/conversations\/([^/]+)\/messages\/([^/]+)\/rating$/);
+    if (method === "PUT" && ratingMatch) {
+      const [, conversationID, messageID] = ratingMatch;
+      const message = messages.get(conversationID)?.find(item => item.id === messageID && item.role === "assistant");
+      if (!message) return json({ error: "Message not found" }, 404);
+      if (typeof init.body !== "string") return json({ error: "Invalid rating" }, 400);
+      try {
+        const { rating } = conversationMessageRatingResponseSchema.parse(JSON.parse(init.body));
+        message.rating = rating;
+        return json({ rating });
+      } catch {
+        return json({ error: "Invalid rating" }, 400);
+      }
     }
     const match = url.pathname.match(/^\/web\/v1\/conversations\/([^/]+)(?:\/(messages|jobs)(?:\/([^/]+))?)?$/);
     if (!match) return undefined;

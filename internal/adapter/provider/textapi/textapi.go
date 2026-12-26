@@ -53,7 +53,7 @@ func New(cfg Config) *Provider {
 	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	enabled := map[string]bool{}
 	for _, m := range cfg.EnabledModels {
-		if providermodels.IsPaidTextRoute(cfg.Provider, m) {
+		if _, runnable := route(m); runnable && providermodels.IsPaidTextRoute(cfg.Provider, m) {
 			enabled[m] = true
 		}
 	}

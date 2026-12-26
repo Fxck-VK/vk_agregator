@@ -103,7 +103,11 @@ export const assetPaths = {
         tokens20000: "/assets/images/credits/token-package-20000.png",
       },
     },
+    imageGeneration: {
+      candyWonderland: "/assets/images/image-generation/candy-wonderland.png",
+    },
     inspiration: {
+      porcelainBeauty: "/assets/images/inspiration/porcelain-beauty.png",
       videoOnePoster: "/assets/images/inspiration/video-1-poster.webp",
       videoTwoPoster: "/assets/images/inspiration/video-2-poster.webp",
       birthdayPhotoStrip: "/assets/images/inspiration/birthday-photo-strip.png",

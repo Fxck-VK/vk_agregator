@@ -294,30 +294,18 @@
   margin: 0;
 }
 
-.renewalNotice {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0 0 var(--space-5);
-  color: var(--panel-surface-text);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
+.dialogFooter button.detailsButton {
+  border-radius: var(--radius-sm);
+  font-weight: var(--font-weight-medium);
 }
 
-.renewalNotice p {
-  margin: 0;
+.recurringLink {
+  text-decoration: none;
 }
 
-.renewalDetails {
-  max-inline-size: 48rem;
-  text-align: start;
-}
-
-.renewalDetails summary {
-  cursor: pointer;
-}
-
-.renewalDetails p {
-  margin-block-start: var(--space-3);
+.recurringLink:hover,
+.recurringLink:focus-visible {
+  text-decoration: underline;
 }
 
 @keyframes dialogIn {

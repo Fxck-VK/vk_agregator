@@ -421,12 +421,17 @@
   align-items: center;
   gap: var(--space-3);
   color: var(--color-text);
-  font-weight: var(--font-weight-medium);
   line-height: 1.35;
 }
 
-.planBenefits strong {
-  font-weight: inherit;
+.planBenefitCopy {
+  display: grid;
+  gap: var(--space-1);
+  font-weight: var(--font-weight-regular);
+}
+
+.planBenefitCopy strong {
+  font-weight: var(--font-weight-semibold);
 }
 
 .planBenefitIcon {
@@ -538,6 +543,16 @@
   .contentFrame {
     margin-inline-end: 0;
   }
+
+  .heroCopy h1 {
+    white-space: normal;
+  }
+}
+
+@media (width < 64rem) {
+  .planCard {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (width < 48rem) {
@@ -564,8 +579,7 @@
     flex-direction: column;
   }
 
-  .capabilityMosaic,
-  .planCard {
+  .capabilityMosaic {
     grid-template-columns: 1fr;
   }
 
@@ -598,6 +612,12 @@
 
   .capabilityLarge .capabilityVisual {
     aspect-ratio: 4 / 3;
+  }
+}
+
+@media (width < 40rem) {
+  .promptGrid > li:nth-child(n + 4) {
+    display: none;
   }
 }
 

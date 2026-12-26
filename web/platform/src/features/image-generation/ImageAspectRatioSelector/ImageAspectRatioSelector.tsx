@@ -49,7 +49,7 @@ export function ImageAspectRatioSelector({ disabled, onChange, portalLayer, valu
         onClick={() => setIsOpen((current) => !current)}
         ref={triggerRef}
       >
-        <RatioIcon ratio={value} />
+        <ImageAspectRatioIcon ratio={value} />
         <span>{value}</span>
       </InputControlChip>
 
@@ -77,7 +77,7 @@ export function ImageAspectRatioSelector({ disabled, onChange, portalLayer, valu
                 }}
                 selected={selected}
               >
-                <RatioIcon ratio={ratio} />
+                <ImageAspectRatioIcon ratio={ratio} />
                 <span>{ratio}</span>
               </PopoverOption>
             );
@@ -88,7 +88,7 @@ export function ImageAspectRatioSelector({ disabled, onChange, portalLayer, valu
   );
 }
 
-function RatioIcon({ ratio }: Readonly<{ ratio: string }>) {
+export function ImageAspectRatioIcon({ ratio }: Readonly<{ ratio: string }>) {
   const iconPath = ASPECT_RATIO_ICON_PATHS[ratio as keyof typeof ASPECT_RATIO_ICON_PATHS]
     ?? ASPECT_RATIO_ICON_PATHS["1:1"];
 

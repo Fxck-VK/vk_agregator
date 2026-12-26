@@ -26,7 +26,7 @@ type ImageTemplatePickerProps = {
   onSelect: (template: InspirationExample) => void;
 };
 
-function TemplateIcon() {
+export function ImageTemplateIcon() {
   return (
     <Image
       alt=""
@@ -75,7 +75,7 @@ export function ImageTemplatePicker({ disabled = false, onSelect }: Readonly<Ima
         onClick={() => setIsOpen(true)}
         ref={triggerRef}
       >
-        <TemplateIcon />
+        <ImageTemplateIcon />
         <span>{t.imageGeneration.templatePicker.open}</span>
       </InputControlChip>
 

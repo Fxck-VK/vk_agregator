@@ -1,6 +1,8 @@
 package providermodels
 
 import (
+	"slices"
+
 	"vk-ai-aggregator/internal/domain"
 	"vk-ai-aggregator/internal/service/pricingcatalog"
 )
@@ -42,6 +44,10 @@ const (
 )
 
 func PaidTextModels() []TextAlias {
+	return slices.DeleteFunc(registeredPaidTextModels(), func(model TextAlias) bool { return model.Retired })
+}
+
+func registeredPaidTextModels() []TextAlias {
 	var out []TextAlias
 	for _, m := range []struct {
 		id, name, model, flag string
@@ -64,6 +70,7 @@ func PaidTextModels() []TextAlias {
 			readiness = ProviderReadiness{ProviderEnabledFlag: "APIMART_TEXT_LIMITS_VERIFIED", RequiredConfigKeys: []string{ConfigKeyAPIMartAPIKey, ConfigKeyAPIMartBaseURL}}
 		}
 		out = append(out, TextAlias{PublicID: m.id, DisplayName: m.name, Provider: m.provider, ProviderModelID: m.model, FeatureFlag: m.flag,
+			Retired:     m.id == PublicTextGPT55,
 			Readiness:   readiness,
 			PricingKeys: []pricingcatalog.ProductKey{{Operation: domain.OperationTextGenerate, Modality: domain.ModalityText, TextModelID: m.id}}})
 	}

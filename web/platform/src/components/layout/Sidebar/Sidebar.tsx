@@ -3,7 +3,7 @@
 import { BrandName } from "@/components/brand/BrandName/BrandName";
 import { BrandLogo } from "@/components/brand/BrandLogo/BrandLogo";
 
-import { useDictionary } from "@/i18n/LocaleProvider";
+import { useDictionary, useMessages } from "@/i18n/LocaleProvider";
 import { useReleaseView } from "@/features/release/ReleaseViewProvider";
 import { presentationWorkspacePath } from "@/features/presentations/route";
 
@@ -23,6 +23,7 @@ import {
 } from "react";
 
 import { assetPaths } from "@/assets/asset-paths";
+import { AssetIcon } from "@/components/icons/AssetIcon";
 import { EditIcon } from "@/components/icons/EditIcon";
 import { FileIcon } from "@/components/icons/FileIcon";
 import { GridIcon } from "@/components/icons/GridIcon";
@@ -30,6 +31,7 @@ import { ImageIcon } from "@/components/icons/ImageIcon";
 import { MenuIcon } from "@/components/icons/MenuIcon";
 import { MonitorIcon } from "@/components/icons/MonitorIcon";
 import { MusicIcon } from "@/components/icons/MusicIcon";
+import { MegaphoneIcon } from "@/components/icons/MegaphoneIcon";
 import { Button } from "@/components/ui/Button/Button";
 import { TooltipBubble } from "@/components/ui/Tooltip/Tooltip";
 import { SidebarConversationsActivityProvider } from "@/features/conversations/SidebarConversations/SidebarConversationsActivity";
@@ -56,19 +58,23 @@ export const getWorkspaceNavigationItems = (t: Dictionary) => [
   { href: "/app/files", icon: "file", label: t.navigation.files, prefetch: true },
   { href: "/app/models", icon: "grid", label: t.navigation.models, prefetch: true },
   { href: "/app/music", icon: "music", label: t.navigation.audio, prefetch: true },
-  { href: presentationWorkspacePath, icon: "monitor", label: t.navigation.presentations, prefetch: true },
   { href: "/app/inspiration", icon: "image", label: t.navigation.inspiration, prefetch: true },
+  { href: "/app/workflows", icon: "monitor", label: t.navigation.workflows, prefetch: true },
 ] as const;
 
 export const workspaceNavigationItems = getWorkspaceNavigationItems(getDictionary("ru"));
 
 const workspaceNavigationIcons = {
+  download: ({ className }: { className?: string }) => (
+    <AssetIcon className={className} iconName="download" source="/assets/icons/ui/download-white.svg" />
+  ),
   edit: EditIcon,
   file: FileIcon,
   grid: GridIcon,
   image: ImageIcon,
   music: MusicIcon,
   monitor: MonitorIcon,
+  speech: MegaphoneIcon,
 } as const;
 
 type SidebarProps = {
@@ -80,13 +86,19 @@ type SidebarProps = {
 
 export function Sidebar({ account, conversations, isDesktopCollapsed = false, onDesktopToggle }: SidebarProps) {
   const t = useDictionary();
+  const msg = useMessages();
   const { allowsPath } = useReleaseView();
-  const navigationItems = getWorkspaceNavigationItems(t)
-    .map(item => item.href === "/app/music" && !allowsPath(item.href)
-      ? { ...item, href: "/app/audio-download" }
-      : item)
-    .filter(item => allowsPath(item.href));
   const pathname = usePathname();
+  const audioItems = [
+    { href: "/app/music", icon: "music", label: t.navigation.music, prefetch: true },
+    { href: "/app/speech", icon: "speech", label: t.navigation.speech, prefetch: true },
+    { href: "/app/audio-download", icon: "download", label: msg("audioDownload.title"), prefetch: true },
+  ] as const;
+  const isAudioSection = audioItems.some(({ href }) => pathname === href || pathname?.startsWith(href + "/"));
+  const availableAudioItems = audioItems.filter(item => allowsPath(item.href));
+  const navigationItems = isAudioSection ? availableAudioItems : getWorkspaceNavigationItems(t)
+    .map(item => item.href === "/app/music" && availableAudioItems[0] ? { ...item, href: availableAudioItems[0].href } : item)
+    .filter(item => allowsPath(item.href));
   const [isNarrowViewport, setIsNarrowViewport] = useState<boolean | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [desktopTransition, setDesktopTransition] = useState<"in" | "out" | null>(null);
@@ -106,7 +118,7 @@ export function Sidebar({ account, conversations, isDesktopCollapsed = false, on
   const navigationId = "workspace-navigation";
   const desktopRailIsCollapsed = isDesktopCollapsed && isNarrowViewport === false;
   const panelIsVisible = isNarrowViewport === false || isOpen;
-  const conversationControlsAreActive = (isNarrowViewport === false && !isDesktopCollapsed) || isOpen;
+  const conversationControlsAreActive = !isAudioSection && ((isNarrowViewport === false && !isDesktopCollapsed) || isOpen);
   const panelIsInactive = isNarrowViewport === true && !isOpen;
 
   const closeNavigation = (restoreFocus = false) => {
@@ -448,14 +460,32 @@ export function Sidebar({ account, conversations, isDesktopCollapsed = false, on
         </div>
         <div className={styles.scrollArea}>
           <nav aria-label={t.navigation.label} id={navigationId}>
+            {isAudioSection ? (
+              <Link
+                aria-label={t.navigation.returnToEpifera}
+                className={styles.returnLink}
+                data-sidebar-tooltip={t.navigation.returnToEpifera}
+                href="/app"
+                onClick={() => closeNavigation(true)}
+                prefetch
+              >
+                <svg aria-hidden="true" className={styles.navigationIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="m10 5-7 7 7 7M3 12h18" />
+                </svg>
+                <span className={styles.navigationLabel}>{t.navigation.returnToEpifera}</span>
+              </Link>
+            ) : null}
             <ul className={styles.navigationList}>
               {navigationItems.map((item) => {
                 const Icon = workspaceNavigationIcons[item.icon];
+                const active = pathname === item.href || pathname?.startsWith(item.href + "/")
+                  || (item.href === "/app/workflows" && pathname === presentationWorkspacePath);
 
                 return (
                   <li key={item.href}>
                     <Link
-                      aria-current={pathname === item.href || (item.href === "/app/music" && (pathname === "/app/speech" || pathname === "/app/audio-download")) ? "page" : undefined}
+                      aria-current={active ? "page" : undefined}
+                      aria-label={item.label}
                       data-sidebar-tooltip={item.label}
                       href={item.href}
                       id={item.href === "/app/chats" ? "sidebar-new-chat" : undefined}
@@ -470,7 +500,7 @@ export function Sidebar({ account, conversations, isDesktopCollapsed = false, on
               })}
             </ul>
           </nav>
-          {conversations ? (
+          {conversations && !isAudioSection ? (
             <div className={styles.conversationsSlot} onClickCapture={closeAfterConversationSelection}>
               <SidebarConversationsActivityProvider
                 isActive={conversationControlsAreActive}

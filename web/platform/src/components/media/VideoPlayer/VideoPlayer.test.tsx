@@ -41,7 +41,7 @@ describe("VideoPlayer", () => {
     const { container } = render(deferredPlayer);
     viewport.intersect(false);
     expect(container.querySelector("video")).not.toHaveAttribute("poster");
-    expect(screen.getByTestId("video-poster-overlay")).toHaveStyle({ "--video-player-poster": "none" });
+    expect(container.querySelector('[data-ui="video-player"]')).toHaveStyle({ "--video-player-poster": "none" });
     expect(container.querySelector("video")).toHaveAttribute("preload", "none");
   });
 
@@ -52,7 +52,7 @@ describe("VideoPlayer", () => {
     expect(Number.parseInt(viewport.options?.rootMargin ?? "0", 10)).toBeGreaterThan(0);
     viewport.intersect(true);
     expect(screen.getByLabelText("Demo")).toHaveAttribute("poster", "/poster.webp");
-    expect(screen.getByTestId("video-poster-overlay")).toHaveStyle({ "--video-player-poster": 'url("/poster.webp")' });
+    expect(screen.getByTestId("video-poster-overlay").parentElement).toHaveStyle({ "--video-player-poster": 'url("/poster.webp")' });
     expect(viewport.disconnect).toHaveBeenCalled();
     viewport.intersect(false);
     expect(screen.getByLabelText("Demo")).toHaveAttribute("poster", "/poster.webp");
@@ -78,12 +78,13 @@ describe("VideoPlayer", () => {
     expect(play).toHaveBeenCalledOnce();
     expect(video.muted).toBe(false);
     expect(video).not.toHaveAttribute("autoplay");
-    expect(video).toHaveAttribute("controls");
+    expect(video).not.toHaveAttribute("controls");
+    expect(screen.getByRole("button", { name: "Пауза" })).toBeVisible();
     fireEvent.pause(video);
-    fireEvent.click(screen.getByRole("button"));
+    fireEvent.click(screen.getByRole("button", { name: "Продолжить: Demo" }));
     expect(play).toHaveBeenCalledTimes(2);
     fireEvent.ended(video);
-    fireEvent.click(screen.getByRole("button"));
+    fireEvent.click(screen.getByRole("button", { name: "Продолжить: Demo" }));
     expect(play).toHaveBeenCalledTimes(3);
   });
 
@@ -122,7 +123,7 @@ describe("VideoPlayer", () => {
 
     expect(playButton).toBeVisible();
     expect(playButton).toBe(posterOverlay);
-    expect(posterOverlay).toHaveStyle({
+    expect(posterOverlay.parentElement).toHaveStyle({
       "--video-player-poster": 'url("/assets/images/video/how-it-works-poster.webp")',
     });
     expect(screen.queryByText("Видео скоро появится")).not.toBeInTheDocument();
@@ -139,7 +140,9 @@ describe("VideoPlayer", () => {
 
     await waitFor(() => expect(play).toHaveBeenCalledOnce());
     expect(screen.queryByRole("button", { name: "Воспроизвести: Как работает NeiroHub" })).toBeNull();
-    expect(video).toHaveAttribute("controls");
+    expect(video).not.toHaveAttribute("controls");
+    expect(screen.getByRole("button", { name: "Скорость воспроизведения" })).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Скачать видео" })).toBeNull();
   });
 
   it("restores the start overlay when playback cannot begin", async () => {
@@ -224,7 +227,7 @@ describe("VideoPlayer", () => {
     });
   });
 
-  it("uses the video's real playback state after seeking with native controls", () => {
+  it("uses the video's real playback state after seeking", () => {
     vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
     const pause = vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => undefined);
     render(
@@ -240,6 +243,8 @@ describe("VideoPlayer", () => {
     fireEvent.pause(video);
     Object.defineProperty(video, "paused", { configurable: true, value: false });
 
+    fireEvent.seeked(video);
+    expect(screen.queryByRole("button", { name: "Продолжить: Как работает NeiroHub" })).toBeNull();
     fireEvent.keyDown(video, { code: "Space", key: " " });
     expect(pause).toHaveBeenCalledOnce();
   });
@@ -256,5 +261,7 @@ describe("VideoPlayer", () => {
 
     expect(screen.getByText("Видео временно недоступно")).toBeVisible();
     expect(screen.queryByLabelText("Как работает NeiroHub")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Повторить" }));
+    expect(screen.getByRole("button", { name: "Воспроизвести: Как работает NeiroHub" })).toBeVisible();
   });
 });

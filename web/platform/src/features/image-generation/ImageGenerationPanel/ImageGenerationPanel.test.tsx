@@ -169,12 +169,13 @@ describe("ImageGenerationPanel", () => {
     expect(webBrowserMutation).not.toHaveBeenCalled();
   });
 
-  it("loads the compact composer without a duplicated model selector", async () => {
+  it("reuses the shared model selector inside the composer without a native select", async () => {
     vi.mocked(loadImageModelCatalog).mockResolvedValueOnce(modelsResponse);
     render(<ImageGenerationPanel />);
 
     expect(await screen.findByRole("textbox", { name: ru.imageGeneration.promptLabel })).toBeEnabled();
     expect(screen.queryByRole("combobox", { name: ru.imageGeneration.modelLabel })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Выбрана нейросеть Nano Banana 2/ })).toBeVisible();
     expect(getQualityButton("1K")).toBeVisible();
     expect(loadImageModelCatalog).toHaveBeenCalledTimes(1);
   });
@@ -365,7 +366,7 @@ describe("ImageGenerationPanel", () => {
 
     await screen.findByRole("textbox", { name: ru.imageGeneration.promptLabel });
     expect(screen.getByLabelText(`${ru.imageGeneration.priceLabel}: 16 звёзд`)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: ru.imageGeneration.generate })).toBeNull();
+    expect(screen.getByRole("button", { name: ru.imageGeneration.generate })).toBeDisabled();
     expect(webBrowserMutation).not.toHaveBeenCalled();
   });
 

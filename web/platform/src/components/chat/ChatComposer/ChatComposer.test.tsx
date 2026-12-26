@@ -40,7 +40,7 @@ describe("ChatComposer", () => {
     );
   });
 
-  it.each(["conversation", "hero", "newChat", "workspace"] as const)("hides the send action until the %s draft contains text and hides it again when cleared", (variant) => {
+  it.each(["conversation", "hero", "newChat", "workspace"] as const)("keeps the send action visible by default in the %s composer", (variant) => {
     const props = {
       canSubmit: false, disabled: false, label: "Черновик", mediaLabel: "Загрузить медиа",
       onChange: vi.fn(), onSend: vi.fn(), placeholder: "Спросите Epifera", submitLabel: "Отправить", variant,
@@ -51,12 +51,23 @@ describe("ChatComposer", () => {
       rerender(<ChatComposer {...props} value={value} />);
       expect(screen.getByRole("textbox")).toBe(textarea);
       expect(container.querySelector('[data-ui="chat-submit-slot"]')).not.toBeNull();
-      if (value.trim()) {
-        expect(screen.getByRole("button", { name: "Отправить" })).toBeDisabled();
-      } else {
-        expect(screen.queryByRole("button", { name: "Отправить" })).toBeNull();
-        expect(screen.queryByText("Отправить", { selector: '[role="tooltip"]' })).toBeNull();
-      }
+      expect(screen.getByRole("button", { name: "Отправить" })).toBeDisabled();
+      fireEvent.click(screen.getByRole("button", { name: "Отправить" }));
+      expect(props.onSend).not.toHaveBeenCalled();
+    }
+  });
+
+  it("hides empty send actions only when explicitly requested by the home page", () => {
+    const props = {
+      canSubmit: false, disabled: false, hideSubmitWhenEmpty: true,
+      label: "Главный запрос", mediaLabel: "Медиа", onChange: vi.fn(), onSend: vi.fn(),
+      placeholder: "Спроси Epifera", submitLabel: "Отправить", variant: "hero" as const,
+    };
+    const { rerender } = render(<ChatComposer {...props} value="" />);
+    for (const value of ["", " \n\t ", "Запрос", ""]) {
+      rerender(<ChatComposer {...props} value={value} />);
+      if (value.trim()) expect(screen.getByRole("button", { name: "Отправить" })).toBeDisabled();
+      else expect(screen.queryByRole("button", { name: "Отправить" })).not.toBeInTheDocument();
     }
   });
 
@@ -79,6 +90,19 @@ describe("ChatComposer", () => {
 
     fireEvent.keyDown(screen.getByLabelText("Новый чат"), { key: "Enter" });
 
+    expect(onSend).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps native newlines for a domain composer while its send button remains usable", () => {
+    const onSend = vi.fn();
+    render(<ChatComposer canSubmit disabled={false} label="Описание трека" mediaLabel="Медиа"
+      onChange={vi.fn()} onSend={onSend} placeholder="О чём песня?" submitLabel="Создать песню"
+      submitOnEnter={false} value="Идея трека" variant="conversation" />);
+    const enter = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "Enter" });
+    fireEvent(screen.getByRole("textbox", { name: "Описание трека" }), enter);
+    expect(enter.defaultPrevented).toBe(false);
+    expect(onSend).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Создать песню" }));
     expect(onSend).toHaveBeenCalledTimes(1);
   });
 

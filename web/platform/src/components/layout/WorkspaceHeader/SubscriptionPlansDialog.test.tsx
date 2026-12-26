@@ -53,14 +53,14 @@ describe("subscription promo dialog", () => {
     expect(push).toHaveBeenCalledExactlyOnceWith("/ru/pricing");
   });
 
-  it("provides payment and agreement links without implying automatic renewal consent", () => {
+  it("shows the reference purchase sentence with working agreement and recurring payment links", () => {
     render(<SubscriptionPlansDialog onClose={() => {}} />);
-    const agreement = screen.getByRole("link", { name: "Пользовательское соглашение" });
+    const agreement = screen.getByRole("link", { name: "Пользовательским соглашением" });
     expect(agreement).toHaveAttribute("href", "/ru/legal/user-agreement");
     expect(agreement).toHaveAttribute("target", "_blank");
     expect(agreement).toHaveAttribute("rel", "noopener noreferrer");
-    expect(screen.getByRole("link", { name: "Условия оплаты и автопродления" })).toHaveAttribute("href", "/ru/legal/paid-access");
-    expect(agreement.closest("p")).toHaveTextContent("Пользовательское соглашение · Условия оплаты и автопродления");
+    expect(screen.getByRole("link", { name: "рекуррентными платежами" })).toHaveAttribute("href", "/ru/legal/paid-access");
+    expect(agreement.closest("p")).toHaveTextContent("Покупая подписку, ты соглашаешься с Пользовательским соглашением и рекуррентными платежами");
   });
   it.each([["Start+", "−13%"], ["Pro", "−16%"], ["Ultima", "−23%"], ["Elite", "−28%"]])("calculates the %s badge from the displayed prices without overstating it", (name, discount) => {
     render(<SubscriptionPlansDialog onClose={() => {}} />);
@@ -75,7 +75,12 @@ describe("subscription promo dialog", () => {
     expect(screen.getByText(/Популярное/)).toBeVisible();
     expect(container.querySelectorAll("del")).toHaveLength(4);
     expect(screen.getAllByRole("button", { name: "Активировать подписку" })).toHaveLength(5);
-    expect(container.querySelectorAll("li").length).toBeGreaterThan(15);
+    const individualCards = within(container).getAllByRole("button", { name: "Активировать подписку" })
+      .map(button => button.closest("article")!);
+    for (const card of individualCards) {
+      expect(within(card).queryByText(/генераци[яий] презентаций/i)).not.toBeInTheDocument();
+      expect(within(card).getAllByRole("listitem")).toHaveLength(3);
+    }
     const pro = screen.getByRole("heading", { name: "Pro" }).closest("article")!;
     expect(pro).toHaveTextContent(/2\s*100/);
     expect(screen.queryByRole("dialog", { name: "Условия подписки" })).toBeNull();

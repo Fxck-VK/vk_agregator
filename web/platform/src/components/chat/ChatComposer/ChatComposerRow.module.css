@@ -1,0 +1,11 @@
+.controlsSizing {
+  --input-control-size: 2.5rem;
+  --input-control-icon-size: 1.125rem;
+}
+
+.row {
+  composes: controlsSizing;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-3);
+}

@@ -4,7 +4,7 @@
   background: var(--panel-surface-background);
 }
 
-.surface:has(:is(input, textarea, [contenteditable="true"]):focus) {
+.surface:not([data-focus-highlight="false"]):has(:is(input, textarea, [contenteditable="true"]):focus) {
   border-color: var(--input-focus-border-color);
   box-shadow: var(--input-focus-ring);
 }

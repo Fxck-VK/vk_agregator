@@ -18,7 +18,7 @@ import styles from "./ConversationModelSelector.module.css";
 const subscribePreference = () => () => {};
 const serverPreference = () => "";
 
-export function useConversationModelSelection(conversationId: string) {
+export function useConversationModelSelection(conversationId: string, initialModelId?: string) {
   const { catalog: workspaceCatalog, status } = useGenerationCatalog();
   const catalog = useMemo(() => {
     if (!workspaceCatalog) return null;
@@ -35,7 +35,7 @@ export function useConversationModelSelection(conversationId: string) {
     try { return window.sessionStorage.getItem(storageKey) ?? ""; } catch { return ""; }
   }, [storageKey]);
   const savedPreference = useSyncExternalStore(subscribePreference, readPreference, serverPreference);
-  const preferredId = preference?.conversationId === conversationId ? preference.modelId : savedPreference;
+  const preferredId = preference?.conversationId === conversationId ? preference.modelId : savedPreference || initialModelId;
   const selectedModelId = catalog?.items.find(model => model.id === preferredId)?.id
     ?? catalog?.default_model_id ?? "";
   useEffect(() => {

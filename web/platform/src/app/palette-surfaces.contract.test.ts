@@ -17,7 +17,7 @@ function rule(stylesheet: string, selector: string) {
 
 describe("palette surface roles", () => {
   it.each([
-    ["src/features/models/ModelCard/ModelCard.module.css", "\\.card", "--color-panel"],
+    ["src/components/ui/CardSurface/CardSurface.module.css", "\\.surface", "--color-panel"],
     ["src/features/files/FileCard/FileCard.module.css", "\\.card", "--color-panel"],
     ["src/features/account/ProfileBalanceCard/ProfileBalanceCard.module.css", "\\.card", "--color-panel"],
     ["src/features/account/ProfileIdentityCard/ProfileIdentityCard.module.css", "\\.card", "--color-panel"],

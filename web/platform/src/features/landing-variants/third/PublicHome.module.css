@@ -1,20 +1,5 @@
 @font-face { font-family: "Landing Display"; src: url("/assets/fonts/public-home/display-extrabold.woff2") format("woff2"); font-weight: 800; font-style: normal; font-display: swap; }
-:global(html):has(.page) { scrollbar-color: #fff var(--palette-workspace-dark); }
-@supports selector(::-webkit-scrollbar) {
-  :global(html):has(.page) { scrollbar-color: auto; }
-  :global(html):has(.page)::-webkit-scrollbar { width: 15px; background: var(--palette-workspace-dark); }
-  :global(html):has(.page)::-webkit-scrollbar-track { background: var(--palette-workspace-dark); }
-  :global(html):has(.page)::-webkit-scrollbar-thumb { min-height: 32px; border: 4px solid var(--palette-workspace-dark); border-radius: 999px; background: #fff; }
-  :global(html):has(.page)::-webkit-scrollbar-button { display: none; }
-  :global(html):has(.page)::-webkit-scrollbar-button:vertical:decrement:start,
-  :global(html):has(.page)::-webkit-scrollbar-button:vertical:increment:end {
-    display: block; height: 15px; background-color: var(--palette-workspace-dark);
-    background-repeat: no-repeat; background-size: 4px 4px;
-    background-position: calc(50% - 2px) 50%, calc(50% + 2px) 50%;
-  }
-  :global(html):has(.page)::-webkit-scrollbar-button:vertical:decrement:start { background-image: linear-gradient(135deg, transparent 50%, #fff 50%), linear-gradient(225deg, transparent 50%, #fff 50%); }
-  :global(html):has(.page)::-webkit-scrollbar-button:vertical:increment:end { background-image: linear-gradient(45deg, transparent 50%, #fff 50%), linear-gradient(315deg, transparent 50%, #fff 50%); }
-}
+:global(html):has(.page) { scrollbar-color: #000 transparent; scrollbar-width: thin; }
 .page { --landing-heading-color: var(--palette-workspace-dark); --landing-copy-color: var(--palette-panel-dark); --landing-action-background: var(--palette-workspace-dark); --landing-action-hover-background: var(--palette-panel-dark); --landing-footer-background: var(--palette-panel-dark); --landing-display: "Landing Display", var(--font-sans); --landing-banner-height: 0px; --color-text: var(--palette-panel-dark); --color-text-muted: var(--landing-muted-light); --color-panel: #fff; --color-card-border: var(--landing-line-light); position: relative; overflow: clip; min-block-size: 100svh; color: var(--palette-workspace-dark); background: var(--landing-paper); font-family: var(--font-sans); font-feature-settings: "ss02" on; }
 .page :is(button,a,input):focus-visible { outline: 2px solid var(--landing-accent); outline-offset: 4px; }
 .page button { cursor: pointer; }

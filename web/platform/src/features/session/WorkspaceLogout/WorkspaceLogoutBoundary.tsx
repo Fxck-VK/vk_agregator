@@ -71,7 +71,7 @@ export function WorkspaceLogoutBoundary({ children, guest }: WorkspaceLogoutBoun
   }, []);
 
   const navigateAfterConfirmation = useCallback(() => {
-    router.replace(loginRequestedRef.current ? "/login" : "/app");
+    router.replace(loginRequestedRef.current ? "/login" : "/");
     router.refresh();
   }, [router]);
 

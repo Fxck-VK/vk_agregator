@@ -1,11 +1,14 @@
 .frame {
+  --video-toolbar-background: linear-gradient(transparent, rgb(0 0 0 / 72%) 50%, rgb(0 0 0 / 90%));
+
   position: relative;
+  container-type: inline-size;
   display: grid;
   place-items: center;
   align-content: center;
   gap: var(--space-4);
   inline-size: 100%;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: var(--video-player-ratio);
   border: 0.0625rem solid var(--color-border);
   border-radius: 1.5rem;
   overflow: hidden;
@@ -16,6 +19,23 @@
   color: var(--color-text-muted);
 }
 
+.frame[data-layout="message"] {
+  inline-size: min(100%, calc(min(60dvh, 650px) * var(--video-player-ratio)));
+  margin-block-start: var(--space-3);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: #000;
+}
+
+.frame:fullscreen {
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: #000;
+}
+
 .video {
   position: absolute;
   inset: 0;
@@ -24,6 +44,7 @@
   block-size: 100%;
   background: #000;
   object-fit: contain;
+  cursor: pointer;
 }
 
 .posterOverlay {
@@ -77,8 +98,10 @@
   transition: border-color var(--motion-fast), translate var(--motion-fast);
 }
 
-.playButton span {
-  padding-inline-start: 0.15em;
+.playButton svg {
+  inline-size: 45%;
+  block-size: 45%;
+  translate: 5% 0;
 }
 
 .playButton:hover,
@@ -122,4 +145,212 @@
   }
 }
 
-.waiting { position: absolute; inset: 0; display: grid; pointer-events: none; --state-background: transparent; }
+.waiting {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  pointer-events: none;
+  --state-background: transparent;
+  --media-state-min-size: 0;
+}
+
+.controls {
+  position: absolute;
+  z-index: 4;
+  inset-inline: 0;
+  inset-block-end: 0;
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-2) var(--space-2);
+  color: #fff;
+  background: var(--video-toolbar-background);
+}
+
+@media (hover: hover) {
+  .controls {
+    transition: opacity var(--motion-fast);
+  }
+
+  .frame:not(:hover, :has(.controls :focus-visible, .controls :active, .control[aria-expanded="true"])) .controls {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+.toolbar,
+.actions,
+.volumeGroup {
+  display: flex;
+  align-items: center;
+}
+
+.toolbar,
+.actions {
+  gap: var(--space-1);
+}
+
+.toolbar {
+  flex-wrap: wrap;
+}
+
+.actions {
+  margin-inline-start: auto;
+}
+
+.control {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  padding: 0;
+  border: 0.0625rem solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: border-color var(--motion-fast);
+}
+
+.control:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  border-color: var(--color-accent);
+}
+
+.control :is(svg, [data-icon]) {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+}
+
+.time {
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.timeline {
+  --video-played: 0%;
+
+  display: block;
+  appearance: none;
+  inline-size: 100%;
+  min-inline-size: 0;
+  block-size: 1rem;
+  margin: 0;
+  border-radius: 0.25rem;
+  background: transparent;
+  cursor: pointer;
+}
+
+.timeline:focus-visible {
+  box-shadow: inset 0 0 0 0.0625rem var(--color-accent);
+}
+
+.timeline:disabled {
+  cursor: default;
+}
+
+.timeline::-webkit-slider-runnable-track {
+  block-size: 0.25rem;
+  border-radius: 1rem;
+  background: linear-gradient(to right, var(--color-accent) var(--video-played), rgb(255 255 255 / 30%) var(--video-played));
+}
+
+.timeline::-moz-range-track {
+  block-size: 0.25rem;
+  border-radius: 1rem;
+  background: linear-gradient(to right, var(--color-accent) var(--video-played), rgb(255 255 255 / 30%) var(--video-played));
+}
+
+.timeline::-webkit-slider-thumb {
+  appearance: none;
+  inline-size: 0.625rem;
+  block-size: 0.625rem;
+  margin-block-start: -0.1875rem;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.timeline::-moz-range-thumb {
+  inline-size: 0.625rem;
+  block-size: 0.625rem;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.volumeGroup {
+  --video-volume-width: 4.5rem;
+
+  flex: none;
+}
+
+.volumeSlider {
+  inline-size: 0;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    inline-size var(--motion-fast),
+    opacity var(--motion-fast),
+    visibility var(--motion-fast);
+}
+
+.volumeSlider .timeline {
+  inline-size: calc(var(--video-volume-width) - 0.5rem);
+  margin-inline: 0.25rem;
+}
+
+.volumeGroup:not([data-volume-dismissed]):is([data-touch-open], :has(:focus-visible), :has(input:active)) .volumeSlider {
+  inline-size: var(--video-volume-width);
+  opacity: 1;
+  visibility: visible;
+}
+
+@media (hover: hover) {
+  .volumeGroup:not([data-volume-dismissed]):hover .volumeSlider {
+    inline-size: var(--video-volume-width);
+    opacity: 1;
+    visibility: visible;
+  }
+}
+
+.speedGroup {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-caption);
+}
+
+.speeds {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+
+.rate {
+  padding: var(--space-1);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+@container (width < 23rem) {
+  .volumeGroup {
+    --video-volume-width: 3rem;
+  }
+}
+
+@media (width < 40rem) {
+  .control {
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .controls,
+  .volumeSlider,
+  .playButton {
+    transition: none;
+  }
+}

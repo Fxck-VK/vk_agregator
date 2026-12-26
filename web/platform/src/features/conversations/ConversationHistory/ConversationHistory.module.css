@@ -8,7 +8,7 @@
   flex: 1;
   inline-size: min(100%, var(--workspace-page-shell-width));
   margin-inline: auto;
-  padding-block: clamp(3rem, 7vw, 6rem);
+  padding-block-start: clamp(var(--header-height), 7vw, 6rem);
   padding-inline: var(--workspace-page-inline-gutter);
   padding-block-end: var(--space-8);
 }
