@@ -58,7 +58,10 @@ async function handleSource(request: Request): Promise<Response> {
     if (match) {
       if (request.headers.get("Origin") !== requestURL.origin) return previewJsonError(403);
       const id = match[1];
-      if (!localWorkspacePreviewImageArtifactPaths[id] && !decodePreviewImageID(id)) return previewJsonError(404);
+      if (!localWorkspacePreviewImageArtifactPaths[id] && !decodePreviewImageID(id)) {
+        const { readImportedPreviewVideoFiles } = await import("@/features/local-development/imported-conversation.server");
+        if (!(await readImportedPreviewVideoFiles()).some(({ job }) => job.id === id)) return previewJsonError(404);
+      }
       await markPreviewArtifactDeleted(id);
       return new Response(null, { status: 202, headers: { "Cache-Control": "no-store" } });
     }
@@ -113,6 +116,14 @@ async function handleSource(request: Request): Promise<Response> {
     }
     if (requestURL.pathname === "/web/v1/image-jobs") {
       return previewJson(localWorkspacePreviewImageJobs);
+    }
+    const videoResultID = requestURL.pathname.match(/^\/web\/v1\/video-jobs\/([a-f0-9-]{36})\/result$/i)?.[1];
+    if (requestURL.pathname === "/web/v1/video-jobs" || videoResultID) {
+      const { readImportedPreviewVideoFiles } = await import("@/features/local-development/imported-conversation.server");
+      const files = await readImportedPreviewVideoFiles();
+      if (!videoResultID) return previewJson({ items: files.map(({ job }) => job), has_more: false, next_cursor: null });
+      const file = files.find(({ job }) => job.id === videoResultID);
+      return file ? previewJson(file.result) : previewJsonError(404);
     }
     if (requestURL.pathname === "/web/v1/music-jobs") {
       return previewJson({ items: [], has_more: false, next_cursor: null });

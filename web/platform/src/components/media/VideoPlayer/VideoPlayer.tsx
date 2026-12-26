@@ -19,9 +19,10 @@ export type VideoSource = {
 
 type VideoPlayerProps = {
   aspectRatio?: number;
+  autoPlayMuted?: boolean;
   deferPoster?: boolean;
   download?: boolean;
-  layout?: "wide" | "message";
+  layout?: "wide" | "message" | "preview";
   poster?: string;
   source?: VideoSource;
   title: string;
@@ -68,7 +69,7 @@ export function VideoPlayer(props: Readonly<VideoPlayerProps>) {
 }
 
 function VideoPlayerSession({
-  aspectRatio = 16 / 9, deferPoster = false, download = false, layout = "wide", onRetry, poster, source, title,
+  aspectRatio = 16 / 9, autoPlayMuted = false, deferPoster = false, download = false, layout = "wide", onRetry, poster, source, title,
 }: Readonly<VideoPlayerProps & { onRetry: () => void }>) {
   const msg = useMessages();
   const playerRef = useRef<HTMLDivElement>(null);
@@ -89,14 +90,14 @@ function VideoPlayerSession({
   const [hasPlaybackError, setHasPlaybackError] = useState(false);
   const [isWaiting, setIsWaiting] = useState(false);
   const [posterRequested, setPosterRequested] = useState(false);
-  const [volume, setVolume] = useState(1);
+  const [volume, setVolume] = useState(autoPlayMuted ? 0 : 1);
   const [fullscreenContainer, setFullscreenContainer] = useState<HTMLElement | null>(null);
   const [canFullscreen, setCanFullscreen] = useState(false);
   const [canPictureInPicture, setCanPictureInPicture] = useState(false);
   const [duration, setDuration] = useState(0);
   const [currentSecond, setCurrentSecond] = useState(0);
   const [speed, setSpeed] = useState(1);
-  const isMessage = layout === "message";
+  const usesPreviewFrame = layout !== "wide";
   const sourceURL = source?.src;
   const activePoster = !deferPoster || posterRequested ? poster : undefined;
   const frameStyle = {
@@ -320,7 +321,7 @@ function VideoPlayerSession({
     <div className={styles.frame} data-layout={layout} data-ui="video-player"
       onFocusCapture={() => setPosterRequested(true)} ref={playerRef} style={frameStyle}>
       <video
-        aria-label={title} className={styles.video} poster={activePoster}
+        aria-label={title} autoPlay={autoPlayMuted} className={styles.video} muted={autoPlayMuted} poster={activePoster}
         onCanPlay={() => setIsWaiting(false)}
         onClick={togglePlayback}
         onDurationChange={updateDuration}
@@ -346,7 +347,7 @@ function VideoPlayerSession({
         onTimeUpdate={event => syncPosition(event.currentTarget)}
         onVolumeChange={event => syncVolume(event.currentTarget)}
         onWaiting={() => setIsWaiting(true)}
-        playsInline preload={isMessage ? "metadata" : "none"} ref={videoRef}
+        playsInline preload={usesPreviewFrame ? "metadata" : "none"} ref={videoRef}
         src={source.type ? undefined : source.src} tabIndex={-1}
       >
         {source.type ? <source src={source.src} type={source.type} onError={() => setHasPlaybackError(true)} /> : null}
@@ -354,14 +355,14 @@ function VideoPlayerSession({
       </video>
       {isWaiting && playing
         ? <div className={styles.waiting}><MediaState label={msg("videoPlayer.loading")} /></div> : null}
-      {!hasStarted && !isMessage ? (
+      {!hasStarted && !usesPreviewFrame ? (
         <button aria-label={msg("videoPlayer.playValue", { value1: title })}
           className={styles.posterOverlay} data-testid="video-poster-overlay"
           onClick={playFromOverlay} type="button">
           <span aria-hidden="true" className={styles.playButton}><VideoIcon name="play" /></span>
         </button>
       ) : null}
-      {!playing && (hasStarted || isMessage) ? (
+      {!playing && (hasStarted || usesPreviewFrame) ? (
         <div className={styles.pauseOverlay} data-testid={hasStarted ? "video-pause-overlay" : undefined}>
           <button aria-label={msg(hasStarted ? "videoPlayer.resumeValue" : "videoPlayer.playValue", { value1: title })}
             className={styles.playButton}

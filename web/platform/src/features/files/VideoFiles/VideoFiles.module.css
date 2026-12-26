@@ -9,6 +9,34 @@
   gap: var(--space-3);
 }
 
+.trigger {
+  overflow: hidden;
+  border-radius: inherit;
+  background: var(--color-surface);
+}
+
+.info {
+  display: grid;
+  min-inline-size: 0;
+  gap: var(--space-4);
+  overflow-wrap: anywhere;
+}
+
+.prompt {
+  min-inline-size: 0;
+}
+
+.prompt > .promptHeader {
+  flex-wrap: wrap;
+  margin-block-start: 0;
+}
+
+.details {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-ui);
+}
+
 .meta {
   display: grid;
   gap: var(--space-2);
@@ -21,6 +49,10 @@
 }
 
 .meta h2 {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   font-size: var(--font-size-ui);
   font-weight: var(--font-weight-semibold);
   line-height: var(--line-height-caption);

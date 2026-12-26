@@ -5,7 +5,7 @@ import { LoadFeedback } from "@/components/ui/AsyncState/LoadFeedback";
 import { useDictionary } from "@/i18n/LocaleProvider";
 
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { WorkspacePageFrame } from "@/components/layout/WorkspacePageFrame/WorkspacePageFrame";
 import { Button } from "@/components/ui/Button/Button";
@@ -570,6 +570,25 @@ export function FilesWorkspace({ initialCategory = "all" }: Readonly<FilesWorksp
     : previewItems.findIndex((item) => "artifact" in item && item.artifact.id === selectedPreviewArtifactID);
   const hasImageCategory = isImageCategory(fileCategory);
   const hasImageJobs = readyJobs.some(job => !resultsByJobID[job.id] || resultsByJobID[job.id].artifacts.some(artifact => !artifact.deleted && !deletedIDs.includes(artifact.id)));
+  const renderMediaGrid = (videoCards: readonly ReactNode[] = []) => {
+    const showImages = hasLoaded && hasImageJobs;
+    if (!showImages && videoCards.length === 0) return null;
+
+    return (
+      <FilesGrid
+        jobs={showImages ? readyJobs : []}
+        onOpenPreview={openPreview}
+        onRequestResult={requestResult}
+        onRetryJob={(job) => void retryJob(job)}
+        packColumns={fileCategory === "all"}
+        resultsByJobID={resultsByJobID}
+        resultStatesByJobID={resultStatesByJobID}
+        retryingJobIDs={busyRetryJobIDs}
+      >
+        {videoCards}
+      </FilesGrid>
+    );
+  };
 
   return (
     <WorkspacePageFrame>
@@ -605,17 +624,13 @@ export function FilesWorkspace({ initialCategory = "all" }: Readonly<FilesWorksp
           {fileCategory === "images" && hasLoaded && !hasImageJobs ? (
             <FilesEmptyState description={t.files.emptyAllDescription} title={t.files.emptyLibraryTitle} />
           ) : null}
-          {hasImageCategory && hasLoaded && hasImageJobs ? (
-            <FilesGrid
-              jobs={readyJobs}
-              onOpenPreview={openPreview}
-              onRequestResult={requestResult}
-              onRetryJob={(job) => void retryJob(job)}
-              resultsByJobID={resultsByJobID}
-              resultStatesByJobID={resultStatesByJobID}
-              retryingJobIDs={busyRetryJobIDs}
-            />
-          ) : null}
+          {fileCategory === "images" ? renderMediaGrid() : null}
+          <VideoFiles
+            visible={fileCategory === "all" || fileCategory === "video"}
+            showEmpty={fileCategory === "video"}
+            onHasFilesChange={setVideoHasFiles}
+            renderGrid={fileCategory === "all" ? renderMediaGrid : undefined}
+          />
 
           {hasImageCategory && loadFailed && hasLoaded ? <StateNotice inline kind="error" action={{ label: t.files.retry, onClick: () => void loadPage() }}>{t.files.loadFailure}</StateNotice> : null}
           {hasImageCategory && nextCursor !== null ? (
@@ -623,11 +638,6 @@ export function FilesWorkspace({ initialCategory = "all" }: Readonly<FilesWorksp
               {isLoadingMore ? <><LoadingIndicator label={t.files.loadingMore} />{t.files.loadingMore}</> : t.files.loadMore}
             </Button>
           ) : null}
-          <VideoFiles
-            visible={fileCategory === "all" || fileCategory === "video"}
-            showEmpty={fileCategory === "video"}
-            onHasFilesChange={setVideoHasFiles}
-          />
           <MusicFiles visible={fileCategory === "all" || fileCategory === "music"}
             showEmpty={fileCategory === "music"} onHasFilesChange={setMusicHasFiles} />
           {fileCategory === "all" && hasLoaded && !hasImageJobs && videoHasFiles === false && musicHasFiles === false

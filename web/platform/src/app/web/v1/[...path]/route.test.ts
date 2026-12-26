@@ -10,6 +10,11 @@ vi.mock("../../../../lib/web-api/proxy", () => ({
   proxyWebApiRequest: vi.fn(async () => new Response(null, { status: 204 })),
 }));
 
+vi.mock("@/features/local-development/imported-conversation.server", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/features/local-development/imported-conversation.server")>(),
+  readImportedPreviewVideoFiles: vi.fn(async () => []),
+}));
+
 import { getWebApiInternalOrigin } from "../../../../lib/web-api/internal-origin";
 import { proxyWebApiRequest } from "../../../../lib/web-api/proxy";
 import {
@@ -21,6 +26,7 @@ import {
 import { GET, POST } from "./route";
 import { parseModelCatalog, projectChatModelCatalog, projectImageModelCatalog } from "@/features/models/model-catalog-contract";
 import { createPreviewImage } from "@/features/local-development/preview-image";
+import { readImportedPreviewVideoFiles } from "@/features/local-development/imported-conversation.server";
 import sharp from "sharp";
 
 describe("web API route local workspace preview", () => {
@@ -98,6 +104,35 @@ describe("web API route local workspace preview", () => {
     } else {
       expect(proxyWebApiRequest).toHaveBeenCalledWith(request, "/web/v1/music-jobs?limit=8", "http://backend.internal:8080");
     }
+  });
+
+  it("lists imported videos and their results only in local preview", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("NEIROHUB_LOCAL_WORKSPACE_PREVIEW", "1");
+    const id = "f54135e2-8806-42bb-90b3-77b7be416be1";
+    const job = {
+      id, model_id: "happywan", model_name: "HappyWan Standard", prompt: "Проверка просмотра",
+      duration_sec: 10, resolution: "720p", aspect_ratio: "16:9", cost_estimate: 0, status: "succeeded" as const,
+      created_at: "2026-12-26T08:00:00Z", updated_at: "2026-12-26T08:00:00Z",
+    };
+    const result = {
+      job_id: id, status: "succeeded" as const,
+      artifacts: [{ id, mime_type: "video/mp4", size_bytes: 4096, duration_ms: 10_000, width: 1280, height: 720 }],
+    };
+    vi.mocked(readImportedPreviewVideoFiles).mockResolvedValueOnce([{ job, result }]).mockResolvedValueOnce([{ job, result }]);
+    const path = "/web/v1/video-jobs?limit=12";
+    const request = new Request(`http://localhost:7159${path}`);
+
+    const page = await GET(request);
+    expect(await page.json()).toEqual({ items: [job], has_more: false, next_cursor: null });
+    const detail = await GET(new Request(`http://localhost:7159/web/v1/video-jobs/${id}/result`));
+    expect(await detail.json()).toEqual(result);
+    expect(proxyWebApiRequest).not.toHaveBeenCalled();
+
+    vi.stubEnv("NODE_ENV", "production");
+    await GET(request);
+    expect(readImportedPreviewVideoFiles).toHaveBeenCalledTimes(2);
+    expect(proxyWebApiRequest).toHaveBeenCalledWith(request, path, "http://backend.internal:8080");
   });
 
   it("serves bounded image fixtures at the requested ratio only in local preview", async () => {

@@ -27,6 +27,13 @@
   background: #000;
 }
 
+.frame[data-layout="preview"] {
+  block-size: 100%;
+  border: 0;
+  border-radius: inherit;
+  background: #000;
+}
+
 .frame:fullscreen {
   inline-size: 100%;
   block-size: 100%;

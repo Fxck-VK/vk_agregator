@@ -1,8 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
-import { MediaVideo } from "@/components/media/MediaVideo/MediaVideo";
 import { MediaState, SkeletonGrid, StateNotice } from "@/components/ui/AsyncState/AsyncState";
 import { Button } from "@/components/ui/Button/Button";
 import { MasonryGrid } from "@/components/ui/MasonryGrid/MasonryGrid";
@@ -10,18 +9,19 @@ import { useOptionalWorkspaceDataCache } from "@/features/workspace/WorkspaceDat
 import { useDictionary, useMessages } from "@/i18n/LocaleProvider";
 
 import type { Dictionary } from "@/i18n/dictionary";
+import type { Translator } from "@/i18n/messages";
 
 import fileCardStyles from "../FileCard/FileCard.module.css";
 import { ArtifactDeleteButton } from "../ArtifactDeleteButton";
 import { useArtifactDeletion } from "../artifact-deletion";
 import styles from "./VideoFiles.module.css";
+import { VideoFilePreviewButton, VideoFilePreviewDialog, type VideoPreviewItem } from "./VideoFilePreview";
 import {
   createVideoFilePreviewQueue,
   fetchVideoFilesPage,
   type VideoJob,
   type VideoJobList,
   type VideoJobResult,
-  videoArtifactPath,
 } from "./video-data";
 
 type ResultState = "idle" | "loading" | "error";
@@ -29,13 +29,15 @@ type PageState = "idle" | "loading" | "ready" | "error";
 
 type VideoFilesProps = {
   visible: boolean;
+  renderGrid?: (videoCards: readonly ReactNode[]) => ReactNode;
   showEmpty?: boolean;
   onHasFilesChange?: (hasFiles: boolean) => void;
 };
 
-export function VideoFiles({ showEmpty = true, visible, onHasFilesChange }: Readonly<VideoFilesProps>) {
+export function VideoFiles({ showEmpty = true, visible, onHasFilesChange, renderGrid }: Readonly<VideoFilesProps>) {
   const { deletedIDs } = useArtifactDeletion();
   const t = useDictionary();
+  const msg = useMessages();
   const cache = useOptionalWorkspaceDataCache();
   const [cachedFirstPage] = useState(() => cache?.getVideoFilesFirstPage());
   const [jobs, setJobs] = useState<VideoJob[]>(cachedFirstPage?.items ?? []);
@@ -45,6 +47,7 @@ export function VideoFiles({ showEmpty = true, visible, onHasFilesChange }: Read
   const [loadMoreState, setLoadMoreState] = useState<ResultState>("idle");
   const [results, setResults] = useState<Record<string, VideoJobResult>>(() => cache?.getVideoResults() ?? {});
   const [resultStates, setResultStates] = useState<Record<string, ResultState>>({});
+  const [preview, setPreview] = useState<{ id: string; trigger: HTMLButtonElement } | null>(null);
   const mounted = useRef(false);
   const initialRequestStarted = useRef(false);
   const listRequestID = useRef(0);
@@ -162,15 +165,42 @@ export function VideoFiles({ showEmpty = true, visible, onHasFilesChange }: Read
   }, [hasLoaded, jobs, results, deletedIDs, onHasFilesChange]);
 
   if (!visible) {
+    if (preview) setPreview(null);
     return null;
   }
 
   const initialLoading = pageState === "loading" && !hasLoaded;
-  const visibleJobs = jobs.filter(job => !results[job.id] || results[job.id].artifacts.some(artifact => !artifact.deleted && !deletedIDs.includes(artifact.id)));
-  const empty = hasLoaded && visibleJobs.length === 0;
+  const cards = jobs.map(job => {
+    const result = results[job.id];
+    const videos = result?.artifacts.filter(artifact => !artifact.deleted && !deletedIDs.includes(artifact.id)).map((artifact): VideoPreviewItem => ({
+      id: artifact.id,
+      width: artifact.width,
+      height: artifact.height,
+      title: job.prompt,
+      prompt: job.prompt,
+      model: { id: job.model_id, name: job.model_name },
+      details: videoJobDetails(job, msg),
+      aspectRatio: job.aspect_ratio,
+    }));
+    return { job, videos };
+  }).filter(({ videos }) => videos?.length !== 0);
+  const previewItems = cards.flatMap(({ videos }) => videos ?? []);
+  const previewIndex = previewItems.findIndex(item => item.id === preview?.id);
+  const empty = hasLoaded && cards.length === 0;
+  const cardItems = cards.map(({ job, videos }) => (
+    <li key={`video-${job.id}`}>
+      <VideoFileCard
+        job={job}
+        onOpenPreview={(id, trigger) => setPreview({ id, trigger })}
+        onRequestResult={requestResult}
+        resultState={resultStates[job.id] ?? "idle"}
+        videos={videos}
+      />
+    </li>
+  ));
 
   return (
-    <section aria-busy={pageState === "loading" || loadMoreState === "loading" || undefined} aria-label={t.files.categories.video} className={styles.root}>
+    <section aria-busy={pageState === "loading" || loadMoreState === "loading" || undefined} aria-label={renderGrid ? undefined : t.files.categories.video} className={styles.root}>
       {initialLoading ? <SkeletonGrid count={6} label={t.files.loading} /> : null}
       {pageState === "error" ? (
         <StateNotice action={{ label: t.files.retry, onClick: () => void loadFirstPage() }} kind="error">
@@ -183,20 +213,7 @@ export function VideoFiles({ showEmpty = true, visible, onHasFilesChange }: Read
         </StateNotice>
       ) : null}
 
-      {visibleJobs.length > 0 ? (
-        <MasonryGrid>
-          {visibleJobs.map((job) => (
-            <li key={job.id}>
-              <VideoFileCard
-                job={job}
-                onRequestResult={requestResult}
-                result={results[job.id] ?? null}
-                resultState={resultStates[job.id] ?? "idle"}
-              />
-            </li>
-          ))}
-        </MasonryGrid>
-      ) : null}
+      {renderGrid ? renderGrid(cardItems) : cards.length > 0 ? <MasonryGrid>{cardItems}</MasonryGrid> : null}
 
       {loadMoreState === "error" ? (
         <StateNotice action={{ label: t.files.retry, onClick: () => void loadMore() }} kind="error">
@@ -210,53 +227,42 @@ export function VideoFiles({ showEmpty = true, visible, onHasFilesChange }: Read
           </Button>
         </div>
       ) : null}
+      {preview && previewIndex >= 0 ? (
+        <VideoFilePreviewDialog
+          items={previewItems}
+          onClose={() => setPreview(null)}
+          onSelect={index => setPreview({ ...preview, id: previewItems[index].id })}
+          returnFocusTo={preview.trigger}
+          selectedIndex={previewIndex}
+        />
+      ) : null}
     </section>
   );
 }
 
-function VideoFileCard({ job, onRequestResult, result, resultState }: Readonly<{
+function VideoFileCard({ job, onOpenPreview, onRequestResult, resultState, videos }: Readonly<{
   job: VideoJob;
+  onOpenPreview: (id: string, trigger: HTMLButtonElement) => void;
   onRequestResult: (job: VideoJob) => void;
-  result: VideoJobResult | null;
   resultState: ResultState;
+  videos?: VideoPreviewItem[];
 }>) {
   const t = useDictionary();
-  const deletion = useArtifactDeletion();
-  const canPreview = job.status === "succeeded";
 
-  if (result !== null) {
-    const artifacts = result.artifacts.filter(artifact => !deletion.isDeleted(artifact.id, artifact.deleted));
-    if (!artifacts.length) return null;
+  if (videos) {
     return (
       <article aria-label={job.prompt} className={`${fileCardStyles.card} ${fileCardStyles.mediaCard}`}>
-        {artifacts.map((artifact) => {
-          const artifactPath = videoArtifactPath(artifact.id);
-
-          return (
-            <div className={fileCardStyles.mediaItem} key={artifact.id}>
-              <ArtifactDeleteButton artifactID={artifact.id} className={fileCardStyles.deleteControl} />
-              <MediaVideo
-                aria-label={`${t.files.categories.video}: ${job.prompt}`}
-                className={fileCardStyles.media}
-                controls
-                height={artifact.height || undefined}
-                playsInline
-                preload="metadata"
-                src={artifactPath}
-                width={artifact.width || undefined}
-              />
-              <a aria-label={`${t.files.download}: ${job.prompt}`} className={fileCardStyles.downloadLabel} download href={artifactPath}>
-                <span>{t.files.download}</span>
-              </a>
-            </div>
-          );
-        })}
-        <VideoJobMetadata job={job} />
+        {videos.map(item => (
+          <div className={fileCardStyles.mediaItem} key={item.id}>
+            <ArtifactDeleteButton artifactID={item.id} className={fileCardStyles.deleteControl} />
+            <VideoFilePreviewButton item={item} onOpen={event => onOpenPreview(item.id, event.currentTarget)} />
+          </div>
+        ))}
       </article>
     );
   }
 
-  if (canPreview) {
+  if (job.status === "succeeded") {
     return (
       <article aria-label={job.prompt} className={fileCardStyles.card}>
         <div className={fileCardStyles.pendingMedia} style={videoAspectRatio(job)}>
@@ -266,7 +272,7 @@ function VideoFileCard({ job, onRequestResult, result, resultState }: Readonly<{
             state={resultState === "error" ? "error" : "loading"}
           />
         </div>
-        <VideoJobMetadata job={job} />
+        <span className={fileCardStyles.accessibleMetadata}>{job.prompt}</span>
       </article>
     );
   }
@@ -284,15 +290,21 @@ function VideoFileCard({ job, onRequestResult, result, resultState }: Readonly<{
 function VideoJobMetadata({ job }: Readonly<{ job: VideoJob }>) {
   const msg = useMessages();
   const t = useDictionary();
-  const durationLabel = msg("generationOptions.valueS", { value1: job.duration_sec });
 
   return (
     <div className={styles.meta}>
       <p className={fileCardStyles.status}>{statusLabel(job.status, t)}</p>
       <h2>{job.prompt}</h2>
-      <p>{[job.model_name, job.resolution, durationLabel, job.aspect_ratio === "auto" ? null : job.aspect_ratio].filter(Boolean).join(" · ")}</p>
+      <p>{job.model_name} · {videoJobDetails(job, msg)}</p>
     </div>
   );
+}
+
+function videoJobDetails(job: VideoJob, msg: Translator) {
+  const duration = msg("generationOptions.valueS", { value1: job.duration_sec });
+  return job.aspect_ratio === "auto"
+    ? `${job.resolution} · ${duration}`
+    : `${job.resolution} · ${duration} · ${job.aspect_ratio}`;
 }
 
 function applyFirstPage(page: VideoJobList, setJobs: (jobs: VideoJob[]) => void, setNextCursor: (cursor: string | null) => void) {

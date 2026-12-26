@@ -86,15 +86,15 @@ describe("VideoFiles", () => {
       <WorkspaceDataCacheProvider>{open ? <VideoFiles visible /> : null}</WorkspaceDataCacheProvider>
     );
     const view = render(workspace(true));
-    await screen.findByLabelText(`${ru.files.categories.video}: ${firstJob.prompt}`);
+    await screen.findByRole("button", { name: `Открыть файл: ${firstJob.prompt}` });
     view.rerender(workspace(false));
     view.rerender(workspace(true));
 
-    const player = screen.getByLabelText(`${ru.files.categories.video}: ${firstJob.prompt}`);
+    const trigger = screen.getByRole("button", { name: `Открыть файл: ${firstJob.prompt}` });
     expect(document.querySelector('[data-ui="skeleton"]')).toBeNull();
     expect(webBrowserFetch).toHaveBeenCalledTimes(3);
     await act(async () => { finish(listResponse([{ ...firstJob, prompt: "updated video title" }])); });
-    expect(screen.getByLabelText(`${ru.files.categories.video}: updated video title`)).toBe(player);
+    expect(screen.getByRole("button", { name: "Открыть файл: updated video title" })).toBe(trigger);
     expect(webBrowserFetch).toHaveBeenCalledTimes(3);
   });
 
@@ -109,14 +109,14 @@ describe("VideoFiles", () => {
       <WorkspaceDataCacheProvider>{open ? <VideoFiles visible /> : null}</WorkspaceDataCacheProvider>
     );
     const view = render(workspace(true));
-    await screen.findByLabelText(`${ru.files.categories.video}: ${firstJob.prompt}`);
+    await screen.findByRole("button", { name: `Открыть файл: ${firstJob.prompt}` });
     view.rerender(workspace(false));
     view.rerender(workspace(true));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(ru.files.loadFailure);
-    expect(screen.getByLabelText(`${ru.files.categories.video}: ${firstJob.prompt}`)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: `Открыть файл: ${firstJob.prompt}` })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: ru.files.retry }));
-    expect(await screen.findByLabelText(`${ru.files.categories.video}: ${secondJob.prompt}`)).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: `Открыть файл: ${secondJob.prompt}` })).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
@@ -152,7 +152,7 @@ describe("VideoFiles", () => {
         </WorkspaceDataCacheProvider>
       </StrictMode>,
     );
-    await screen.findByLabelText(`${ru.files.categories.video}: ${secondJob.prompt}`);
+    await screen.findByRole("button", { name: `Открыть файл: ${secondJob.prompt}` });
     const discardedSignal = vi.mocked(webBrowserFetch).mock.calls[0]![1]?.signal;
     expect(discardedSignal?.aborted).toBe(true);
     await act(async () => { finishOld(listResponse([firstJob])); });
@@ -173,17 +173,17 @@ describe("VideoFiles", () => {
       <WorkspaceDataCacheProvider key={accountId}>{open ? <VideoFiles visible /> : null}</WorkspaceDataCacheProvider>
     );
     const view = render(workspace("account-a", true));
-    await screen.findByLabelText(`${ru.files.categories.video}: ${firstJob.prompt}`);
+    await screen.findByRole("button", { name: `Открыть файл: ${firstJob.prompt}` });
     view.rerender(workspace("account-a", false));
     view.rerender(workspace("account-a", true));
-    expect(screen.getByText(firstJob.prompt)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: `Открыть файл: ${firstJob.prompt}` })).toBeInTheDocument();
     view.rerender(workspace("account-b", true));
-    expect(screen.queryByText(firstJob.prompt)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: `Открыть файл: ${firstJob.prompt}` })).not.toBeInTheDocument();
     expect(vi.mocked(webBrowserFetch).mock.calls[2]![1]?.signal?.aborted).toBe(true);
     await act(async () => { finishOld(listResponse([thirdJob])); });
     expect(screen.queryByText(thirdJob.prompt)).not.toBeInTheDocument();
     await act(async () => { finishNew(listResponse([secondJob])); });
-    expect(await screen.findByLabelText(`${ru.files.categories.video}: ${secondJob.prompt}`)).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: `Открыть файл: ${secondJob.prompt}` })).toBeInTheDocument();
   });
 
   it("loads Motion Control results with reference-derived framing", async () => {
@@ -192,8 +192,12 @@ describe("VideoFiles", () => {
       .mockResolvedValueOnce(listResponse([motionJob]))
       .mockResolvedValueOnce(Response.json(firstResult));
     render(<VideoFiles visible />);
-    expect(await screen.findByLabelText(`${ru.files.categories.video}: ${motionJob.prompt}`)).toHaveAttribute("src", `/web/v1/video-artifacts/${firstResult.artifacts[0]!.id}`);
-    expect(screen.getByText(`Kling 2.6 Motion Control · std · ${getTranslator("ru")("generationOptions.valueS", { value1: 5 })}`)).toBeInTheDocument();
+    const trigger = await screen.findByRole("button", { name: `Открыть файл: ${motionJob.prompt}` });
+    fireEvent.click(trigger);
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByLabelText(motionJob.prompt)).toHaveAttribute("src", `/web/v1/video-artifacts/${firstResult.artifacts[0]!.id}`);
+    expect(within(dialog).getByText("Kling 2.6 Motion Control")).toBeInTheDocument();
+    expect(within(dialog).getByText(`std · ${getTranslator("ru")("generationOptions.valueS", { value1: 5 })}`)).toBeInTheDocument();
   });
 
   it("does not fetch while hidden and keeps loaded videos across visibility switches", async () => {
@@ -205,19 +209,31 @@ describe("VideoFiles", () => {
     expect(webBrowserFetch).not.toHaveBeenCalled();
     view.rerender(<VideoFiles visible />);
 
-    const video = await screen.findByLabelText(`${ru.files.categories.video}: ${firstJob.prompt}`);
+    const trigger = await screen.findByRole("button", { name: `Открыть файл: ${firstJob.prompt}` });
     expect(webBrowserFetch).toHaveBeenNthCalledWith(1, "/web/v1/video-jobs?limit=12", expect.objectContaining({ signal: expect.any(AbortSignal) }));
     expect(webBrowserFetch).toHaveBeenNthCalledWith(2, `/web/v1/video-jobs/${firstJob.id}/result`, expect.objectContaining({ signal: expect.any(AbortSignal) }));
-    expect(video).toHaveAttribute("controls");
-    expect(video).toHaveAttribute("src", `/web/v1/video-artifacts/${firstResult.artifacts[0]!.id}`);
+    const cardVideo = trigger.querySelector("video")!;
+    expect(cardVideo).not.toHaveAttribute("controls");
+    expect(cardVideo).not.toHaveAttribute("autoplay");
+    fireEvent.loadedData(cardVideo);
+    expect(trigger.querySelector("svg")).toBeNull();
     expect(screen.getByRole("link", { name: `${ru.files.download}: ${firstJob.prompt}` })).toHaveAttribute("href", `/web/v1/video-artifacts/${firstResult.artifacts[0]!.id}`);
-    expect(screen.getByRole("heading", { name: firstJob.prompt })).toBeInTheDocument();
-    expect(screen.getByText(`Seedance 2.5 · 1080p · ${getTranslator("ru")("generationOptions.valueS", { value1: 5 })} · 16:9`)).toBeInTheDocument();
+    expect(screen.queryByText(firstJob.prompt)).not.toBeInTheDocument();
+    fireEvent.click(trigger);
+    const dialog = within(screen.getByRole("dialog", { name: `${ru.files.previewDialogLabel}: ${firstJob.prompt}` }));
+    const video = dialog.getByLabelText(firstJob.prompt);
+    expect(video).toHaveAttribute("src", `/web/v1/video-artifacts/${firstResult.artifacts[0]!.id}`);
+    expect(video).toHaveAttribute("autoplay");
+    expect(video).toHaveProperty("muted", true);
+    expect(dialog.getByText(firstJob.prompt)).toBeInTheDocument();
+    expect(dialog.getByRole("link", { name: ru.files.previewDownloadLabel })).toHaveAttribute("download");
+    expect(dialog.getByText(`1080p · ${getTranslator("ru")("generationOptions.valueS", { value1: 5 })} · 16:9`)).toBeInTheDocument();
 
     view.rerender(<VideoFiles visible={false} />);
-    expect(screen.queryByLabelText(`${ru.files.categories.video}: ${firstJob.prompt}`)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: `Открыть файл: ${firstJob.prompt}` })).not.toBeInTheDocument();
     view.rerender(<VideoFiles visible />);
-    expect(await screen.findByLabelText(`${ru.files.categories.video}: ${firstJob.prompt}`)).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: `Открыть файл: ${firstJob.prompt}` })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(webBrowserFetch).toHaveBeenCalledTimes(2);
   });
 
@@ -241,12 +257,14 @@ describe("VideoFiles", () => {
     });
 
     render(<VideoFiles visible />);
-    await screen.findByText(firstJob.prompt);
+    await screen.findByRole("button", { name: `Открыть файл: ${firstJob.prompt}` });
     fireEvent.click(screen.getByRole("button", { name: ru.files.loadMore }));
-    expect(await screen.findByText(secondJob.prompt)).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: `Открыть файл: ${secondJob.prompt}` })).toBeInTheDocument();
     expect(webBrowserFetch).toHaveBeenCalledWith("/web/v1/video-jobs?limit=12&cursor=next-page", expect.objectContaining({ signal: expect.any(AbortSignal) }));
 
-    expect(screen.getByText(firstJob.prompt)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: `Открыть файл: ${firstJob.prompt}` }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: ru.files.previewNextFile }));
+    expect(screen.getByRole("dialog")).toHaveAccessibleName(`${ru.files.previewDialogLabel}: ${secondJob.prompt}`);
     expect(screen.queryByRole("button", { name: ru.files.loadMore })).not.toBeInTheDocument();
     expect(firstPageRequests).toBe(1);
   });
@@ -266,7 +284,7 @@ describe("VideoFiles", () => {
     const card = await screen.findByRole("article", { name: firstJob.prompt });
     const retry = await within(card).findByRole("button", { name: ru.files.previewRetry });
     fireEvent.click(retry);
-    expect(await screen.findByLabelText(`${ru.files.categories.video}: ${firstJob.prompt}`)).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: `Открыть файл: ${firstJob.prompt}` })).toBeInTheDocument();
   });
 
   it("caps concurrent result fetches at two", async () => {

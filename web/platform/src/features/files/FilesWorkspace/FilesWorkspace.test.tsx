@@ -21,7 +21,10 @@ vi.mock("@/lib/web-api/browser", () => ({
 // Video loading/playback has its own real component regression tests. Keep
 // this suite focused on workspace category routing and image interactions.
 vi.mock("@/features/files/VideoFiles/VideoFiles", () => ({
-  VideoFiles: ({ visible }: { visible: boolean }) => visible ? <div data-testid="video-files" /> : null,
+  VideoFiles: ({ renderGrid, visible }: { renderGrid?: (cards: React.ReactNode[]) => React.ReactNode; visible: boolean }) => {
+    if (!visible) return null;
+    return renderGrid ? renderGrid([<li key="video" data-testid="video-files" />]) : <div data-testid="video-files" />;
+  },
 }));
 vi.mock("@/features/files/MusicFiles/MusicFiles", () => ({
   MusicFiles: ({ visible }: { visible: boolean }) => visible ? <div data-testid="music-files" /> : null,
@@ -188,6 +191,7 @@ describe("FilesWorkspace", () => {
     renderFilesWorkspace();
 
     const image = await screen.findByRole("img", { name: ru.files.generatedImageAlt });
+    expect(image.closest("ol")).toBe(screen.getByTestId("video-files").parentElement);
     expect(webBrowserFetch).toHaveBeenNthCalledWith(1, "/web/v1/image-jobs?limit=12");
     expect(webBrowserFetch).toHaveBeenNthCalledWith(2, `/web/v1/image-jobs/${firstSucceededJob.id}/result`, expect.objectContaining({ signal: expect.any(AbortSignal) }));
     expect(image).toHaveAttribute("src", "/web/v1/image-artifacts/6ca96a58-a902-4f23-a92a-6726e1a0cd20?preview=1");
