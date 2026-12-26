@@ -3,7 +3,7 @@ package pricingcatalog
 import "vk-ai-aggregator/internal/domain"
 
 // Default-group effective USD rates, without membership/cache discounts, checked
-// 2026-09-28/29 at https://api.apimart.ai/api/pricing/model?model=<native-id>.
+// 2026-09-28/29 and 2026-12-26 at https://api.apimart.ai/api/pricing/model?model=<native-id>.
 // Public source facts are retained in the dated testdata/apimart-text-*.json.
 // Tiered rates apply below their first threshold (the reply cap is 8192 input tokens).
 // These prices enter runtime only through the explicit DEV supplement.
@@ -29,6 +29,8 @@ func TextCandidateQuote(model string) (PricingSnapshot, error) {
 		{"gemini_2_5_flash", 20260928, 240000, 1999920},
 		{"gemini_2_5_flash_lite", 20260928, 80000, 320000},
 		{"deepseek_v4_pro", 20260928, 1028572, 3085715},
+		// Use the peak window, never the temporary off-peak discount.
+		{"deepseek_v4_1_flash", 20261226, 228572, 914286},
 		{"deepseek_v4_flash", 20260928, 342857, 1028572},
 		{"deepseek_v3_2", 20260928, 205600, 308400},
 		{"deepseek_v3_2_exp", 20260928, 205600, 308400},

@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"vk-ai-aggregator/internal/domain"
+	"vk-ai-aggregator/internal/service/pricingcatalog"
 	"vk-ai-aggregator/internal/service/productcatalog"
 	"vk-ai-aggregator/internal/service/providermodels"
 	"vk-ai-aggregator/internal/service/textgeneration"
@@ -51,6 +52,10 @@ func releaseModelFeature(id, kind string) string {
 
 func (h *Handler) releaseModelAllowed(r *http.Request, id, kind string) bool {
 	profile := h.releaseProfile(r)
+	// Internal presentation stage only.
+	if id == pricingcatalog.PresentationScriptModelID {
+		return false
+	}
 	if id == string(domain.VideoRouteKling26Motion) && profile != "dev" {
 		return false
 	}

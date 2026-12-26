@@ -1,0 +1,3345 @@
+{
+  "source": "https://github.com/fanquanpp/slide-forge/tree/4d6bf3ea06e883ffb4956148b82c633310d8e02e",
+  "license": "MIT License\n\nCopyright (c) 2026 SlideForge Contributors\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.",
+  "templates": [
+    {
+      "id": "bauhaus",
+      "file": "_potx/slideforge-bauhaus.potx",
+      "cover": {
+        "background": "#F4F1EA",
+        "ink": "#111111",
+        "accent": "#E2231A",
+        "font": "Segoe UI",
+        "art": [
+          {
+            "x": 7800,
+            "y": -1333,
+            "width": 2400,
+            "height": 4267,
+            "shape": "ellipse",
+            "opacity": 0.9,
+            "color": "#E2231A"
+          },
+          {
+            "x": 8925,
+            "y": 2000,
+            "width": 1575,
+            "height": 2800,
+            "shape": "ellipse",
+            "opacity": 0.9,
+            "color": "#F5C518"
+          },
+          {
+            "x": 7725,
+            "y": 4267,
+            "width": 1125,
+            "height": 2000,
+            "shape": "rect",
+            "opacity": 0.85,
+            "color": "#1F49C4"
+          },
+          {
+            "x": 675,
+            "y": 2733,
+            "width": 675,
+            "height": 133,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#E2231A"
+          }
+        ],
+        "center": false,
+        "numbered": false,
+        "title": {
+          "x": 675,
+          "y": 3200,
+          "width": 6875,
+          "height": 2233
+        },
+        "body": {
+          "x": 675,
+          "y": 5533,
+          "width": 6875,
+          "height": 3867
+        }
+      },
+      "content": {
+        "background": "#F4F1EA",
+        "ink": "#111111",
+        "accent": "#E2231A",
+        "font": "Segoe UI",
+        "art": [
+          {
+            "x": 675,
+            "y": 2293,
+            "width": 465,
+            "height": 73,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#E2231A"
+          },
+          {
+            "x": 675,
+            "y": 9173,
+            "width": 8650,
+            "height": 11,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#DCD8CE"
+          }
+        ],
+        "center": false,
+        "numbered": false,
+        "title": {
+          "x": 675,
+          "y": 1267,
+          "width": 8700,
+          "height": 926
+        },
+        "body": {
+          "x": 675,
+          "y": 3133,
+          "width": 8550,
+          "height": 6267
+        }
+      }
+    },
+    {
+      "id": "blueprint",
+      "file": "_potx/slideforge-blueprint.potx",
+      "cover": {
+        "background": "#0E2A47",
+        "ink": "#EAF3FF",
+        "accent": "#6FD3FF",
+        "font": "Consolas",
+        "art": [
+          {
+            "x": 750,
+            "y": 0,
+            "width": 4,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#1E4470"
+          },
+          {
+            "x": 1500,
+            "y": 0,
+            "width": 4,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#1E4470"
+          },
+          {
+            "x": 2250,
+            "y": 0,
+            "width": 4,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#1E4470"
+          },
+          {
+            "x": 3000,
+            "y": 0,
+            "width": 4,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#1E4470"
+          },
+          {
+            "x": 3750,
+            "y": 0,
+            "width": 4,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#1E4470"
+          },
+          {
+            "x": 4500,
+            "y": 0,
+            "width": 4,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#1E4470"
+          },
+          {
+            "x": 5250,
+            "y": 0,
+            "width": 4,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#1E4470"
+          },
+          {
+            "x": 6000,
+            "y": 0,
+            "width": 4,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#1E4470"
+          },
+          {
+            "x": 6750,
+            "y": 0,
+            "width": 4,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#1E4470"
+          },
+          {
+            "x": 7500,
+            "y": 0,
+            "width": 4,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#1E4470"
+          },
+          {
+            "x": 8250,
+            "y": 0,
+            "width": 4,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#1E4470"
+          },
+          {
+            "x": 9000,
+            "y": 0,
+            "width": 4,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#1E4470"
+          },
+          {
+            "x": 675,
+            "y": 0,
+            "width": 38,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#6FD3FF"
+          },
+          {
+            "x": 0,
+            "y": 0,
+            "width": 4050,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 0.95,
+            "color": "#6FD3FF"
+          }
+        ],
+        "center": false,
+        "numbered": false,
+        "title": {
+          "x": 4500,
+          "y": 3333,
+          "width": 4950,
+          "height": 2700
+        },
+        "body": {
+          "x": 4500,
+          "y": 6133,
+          "width": 4800,
+          "height": 3267
+        }
+      },
+      "content": {
+        "background": "#0E2A47",
+        "ink": "#EAF3FF",
+        "accent": "#6FD3FF",
+        "font": "Consolas",
+        "art": [
+          {
+            "x": 675,
+            "y": 2293,
+            "width": 465,
+            "height": 73,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#6FD3FF"
+          },
+          {
+            "x": 675,
+            "y": 9173,
+            "width": 8650,
+            "height": 11,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#1E4470"
+          }
+        ],
+        "center": false,
+        "numbered": true,
+        "title": {
+          "x": 675,
+          "y": 1267,
+          "width": 8700,
+          "height": 926
+        },
+        "body": {
+          "x": 1575,
+          "y": 3067,
+          "width": 7500,
+          "height": 6333
+        }
+      }
+    },
+    {
+      "id": "organic",
+      "file": "_potx/slideforge-organic.potx",
+      "cover": {
+        "background": "#F3EFE6",
+        "ink": "#33352E",
+        "accent": "#6B8E5A",
+        "font": "Segoe UI",
+        "art": [
+          {
+            "x": 7950,
+            "y": -1600,
+            "width": 2700,
+            "height": 4800,
+            "shape": "ellipse",
+            "opacity": 0.2,
+            "color": "#6B8E5A"
+          },
+          {
+            "x": 8700,
+            "y": 2933,
+            "width": 1950,
+            "height": 3467,
+            "shape": "ellipse",
+            "opacity": 0.22,
+            "color": "#C98A5E"
+          },
+          {
+            "x": 4662,
+            "y": 5667,
+            "width": 675,
+            "height": 133,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#6B8E5A"
+          }
+        ],
+        "center": true,
+        "numbered": false,
+        "title": {
+          "x": 900,
+          "y": 3467,
+          "width": 8175,
+          "height": 2100
+        },
+        "body": {
+          "x": 900,
+          "y": 6000,
+          "width": 8175,
+          "height": 3400
+        }
+      },
+      "content": {
+        "background": "#F3EFE6",
+        "ink": "#33352E",
+        "accent": "#6B8E5A",
+        "font": "Segoe UI",
+        "art": [
+          {
+            "x": 675,
+            "y": 2293,
+            "width": 465,
+            "height": 73,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#6B8E5A"
+          },
+          {
+            "x": 675,
+            "y": 3067,
+            "width": 8550,
+            "height": 933,
+            "shape": "roundRect",
+            "opacity": 1,
+            "color": "#FFFFFF"
+          },
+          {
+            "x": 675,
+            "y": 4213,
+            "width": 8550,
+            "height": 933,
+            "shape": "roundRect",
+            "opacity": 1,
+            "color": "#FFFFFF"
+          },
+          {
+            "x": 675,
+            "y": 5360,
+            "width": 8550,
+            "height": 933,
+            "shape": "roundRect",
+            "opacity": 1,
+            "color": "#FFFFFF"
+          },
+          {
+            "x": 675,
+            "y": 6507,
+            "width": 8550,
+            "height": 933,
+            "shape": "roundRect",
+            "opacity": 1,
+            "color": "#FFFFFF"
+          },
+          {
+            "x": 675,
+            "y": 9173,
+            "width": 8650,
+            "height": 11,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#E3DCCB"
+          }
+        ],
+        "center": false,
+        "numbered": true,
+        "title": {
+          "x": 675,
+          "y": 1267,
+          "width": 8700,
+          "height": 926
+        },
+        "body": {
+          "x": 1500,
+          "y": 3253,
+          "width": 7500,
+          "height": 6147
+        }
+      }
+    },
+    {
+      "id": "luxury",
+      "file": "_potx/slideforge-luxury.potx",
+      "cover": {
+        "background": "#14120F",
+        "ink": "#F5EFE3",
+        "accent": "#C9A227",
+        "font": "Georgia",
+        "art": [
+          {
+            "x": 675,
+            "y": 693,
+            "width": 1800,
+            "height": 27,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#C9A227"
+          },
+          {
+            "x": 0,
+            "y": 0,
+            "width": 4050,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 0.95,
+            "color": "#C9A227"
+          }
+        ],
+        "center": false,
+        "numbered": false,
+        "title": {
+          "x": 4500,
+          "y": 3333,
+          "width": 4950,
+          "height": 2700
+        },
+        "body": {
+          "x": 4500,
+          "y": 6133,
+          "width": 4800,
+          "height": 3267
+        }
+      },
+      "content": {
+        "background": "#14120F",
+        "ink": "#F5EFE3",
+        "accent": "#C9A227",
+        "font": "Georgia",
+        "art": [
+          {
+            "x": 675,
+            "y": 2293,
+            "width": 465,
+            "height": 73,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#C9A227"
+          },
+          {
+            "x": 675,
+            "y": 9173,
+            "width": 8650,
+            "height": 11,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#2E2A22"
+          }
+        ],
+        "center": false,
+        "numbered": true,
+        "title": {
+          "x": 675,
+          "y": 1267,
+          "width": 8700,
+          "height": 926
+        },
+        "body": {
+          "x": 1575,
+          "y": 3067,
+          "width": 7500,
+          "height": 6333
+        }
+      }
+    },
+    {
+      "id": "glass",
+      "file": "_potx/slideforge-glass.potx",
+      "cover": {
+        "background": "#101826",
+        "ink": "#F2F6FF",
+        "accent": "#7CC4FF",
+        "font": "Segoe UI",
+        "art": [
+          {
+            "x": 6750,
+            "y": -1867,
+            "width": 4500,
+            "height": 8000,
+            "shape": "ellipse",
+            "opacity": 0.2,
+            "color": "#7CC4FF"
+          },
+          {
+            "x": 6150,
+            "y": 3467,
+            "width": 5400,
+            "height": 9600,
+            "shape": "ellipse",
+            "opacity": 0.14,
+            "color": "#A78BFA"
+          },
+          {
+            "x": 675,
+            "y": 2733,
+            "width": 675,
+            "height": 133,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#7CC4FF"
+          }
+        ],
+        "center": false,
+        "numbered": false,
+        "title": {
+          "x": 675,
+          "y": 3200,
+          "width": 7950,
+          "height": 2233
+        },
+        "body": {
+          "x": 675,
+          "y": 5533,
+          "width": 7500,
+          "height": 3867
+        }
+      },
+      "content": {
+        "background": "#101826",
+        "ink": "#F2F6FF",
+        "accent": "#7CC4FF",
+        "font": "Segoe UI",
+        "art": [
+          {
+            "x": 675,
+            "y": 2293,
+            "width": 465,
+            "height": 73,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#7CC4FF"
+          },
+          {
+            "x": 675,
+            "y": 9173,
+            "width": 8650,
+            "height": 11,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#33456B"
+          }
+        ],
+        "center": false,
+        "numbered": false,
+        "title": {
+          "x": 675,
+          "y": 1267,
+          "width": 8700,
+          "height": 926
+        },
+        "body": {
+          "x": 675,
+          "y": 3133,
+          "width": 8550,
+          "height": 6267
+        }
+      }
+    },
+    {
+      "id": "editorial",
+      "file": "_potx/slideforge-editorial.potx",
+      "cover": {
+        "background": "#FAF6F0",
+        "ink": "#1C1B19",
+        "accent": "#B23A2E",
+        "font": "Georgia",
+        "art": [
+          {
+            "x": 675,
+            "y": 693,
+            "width": 1800,
+            "height": 27,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#B23A2E"
+          },
+          {
+            "x": 0,
+            "y": 0,
+            "width": 4050,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 0.95,
+            "color": "#B23A2E"
+          }
+        ],
+        "center": false,
+        "numbered": false,
+        "title": {
+          "x": 4500,
+          "y": 3333,
+          "width": 4950,
+          "height": 2700
+        },
+        "body": {
+          "x": 4500,
+          "y": 6133,
+          "width": 4800,
+          "height": 3267
+        }
+      },
+      "content": {
+        "background": "#FAF6F0",
+        "ink": "#1C1B19",
+        "accent": "#B23A2E",
+        "font": "Georgia",
+        "art": [
+          {
+            "x": 675,
+            "y": 2293,
+            "width": 465,
+            "height": 73,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#B23A2E"
+          },
+          {
+            "x": 675,
+            "y": 9173,
+            "width": 8650,
+            "height": 11,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#E7DFD2"
+          }
+        ],
+        "center": false,
+        "numbered": true,
+        "title": {
+          "x": 675,
+          "y": 1267,
+          "width": 8700,
+          "height": 926
+        },
+        "body": {
+          "x": 1575,
+          "y": 3067,
+          "width": 7500,
+          "height": 6333
+        }
+      }
+    },
+    {
+      "id": "terminal",
+      "file": "_potx/slideforge-terminal.potx",
+      "cover": {
+        "background": "#0A0E0A",
+        "ink": "#C8FACC",
+        "accent": "#38D39F",
+        "font": "Consolas",
+        "art": [
+          {
+            "x": 9563,
+            "y": 960,
+            "width": 105,
+            "height": 373,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#38D39F"
+          },
+          {
+            "x": 675,
+            "y": 2733,
+            "width": 675,
+            "height": 133,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#38D39F"
+          }
+        ],
+        "center": false,
+        "numbered": false,
+        "title": {
+          "x": 675,
+          "y": 3200,
+          "width": 7950,
+          "height": 2233
+        },
+        "body": {
+          "x": 675,
+          "y": 5533,
+          "width": 7500,
+          "height": 3867
+        }
+      },
+      "content": {
+        "background": "#0A0E0A",
+        "ink": "#C8FACC",
+        "accent": "#38D39F",
+        "font": "Consolas",
+        "art": [
+          {
+            "x": 675,
+            "y": 2293,
+            "width": 465,
+            "height": 73,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#38D39F"
+          },
+          {
+            "x": 675,
+            "y": 9173,
+            "width": 8650,
+            "height": 11,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#1E2A1E"
+          }
+        ],
+        "center": false,
+        "numbered": false,
+        "title": {
+          "x": 675,
+          "y": 1267,
+          "width": 8700,
+          "height": 926
+        },
+        "body": {
+          "x": 675,
+          "y": 3133,
+          "width": 8550,
+          "height": 6267
+        }
+      }
+    },
+    {
+      "id": "corporate",
+      "file": "_potx/slideforge-corporate.potx",
+      "cover": {
+        "background": "#FFFFFF",
+        "ink": "#10233F",
+        "accent": "#1E5FBF",
+        "font": "Segoe UI",
+        "art": [
+          {
+            "x": 0,
+            "y": 0,
+            "width": 10000,
+            "height": 213,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#1E5FBF"
+          },
+          {
+            "x": 0,
+            "y": 213,
+            "width": 10000,
+            "height": 80,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#C9A227"
+          },
+          {
+            "x": 4662,
+            "y": 5667,
+            "width": 675,
+            "height": 133,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#1E5FBF"
+          }
+        ],
+        "center": true,
+        "numbered": false,
+        "title": {
+          "x": 900,
+          "y": 3467,
+          "width": 8175,
+          "height": 2100
+        },
+        "body": {
+          "x": 900,
+          "y": 6000,
+          "width": 8175,
+          "height": 3400
+        }
+      },
+      "content": {
+        "background": "#FFFFFF",
+        "ink": "#10233F",
+        "accent": "#1E5FBF",
+        "font": "Segoe UI",
+        "art": [
+          {
+            "x": 675,
+            "y": 2293,
+            "width": 465,
+            "height": 73,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#1E5FBF"
+          },
+          {
+            "x": 675,
+            "y": 3067,
+            "width": 8550,
+            "height": 933,
+            "shape": "roundRect",
+            "opacity": 1,
+            "color": "#F2F5FA"
+          },
+          {
+            "x": 675,
+            "y": 4213,
+            "width": 8550,
+            "height": 933,
+            "shape": "roundRect",
+            "opacity": 1,
+            "color": "#F2F5FA"
+          },
+          {
+            "x": 675,
+            "y": 5360,
+            "width": 8550,
+            "height": 933,
+            "shape": "roundRect",
+            "opacity": 1,
+            "color": "#F2F5FA"
+          },
+          {
+            "x": 675,
+            "y": 6507,
+            "width": 8550,
+            "height": 933,
+            "shape": "roundRect",
+            "opacity": 1,
+            "color": "#F2F5FA"
+          },
+          {
+            "x": 675,
+            "y": 9173,
+            "width": 8650,
+            "height": 11,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#D7E0EE"
+          }
+        ],
+        "center": false,
+        "numbered": true,
+        "title": {
+          "x": 675,
+          "y": 1267,
+          "width": 8700,
+          "height": 926
+        },
+        "body": {
+          "x": 1500,
+          "y": 3253,
+          "width": 7500,
+          "height": 6147
+        }
+      }
+    },
+    {
+      "id": "pastel",
+      "file": "_potx/slideforge-pastel.potx",
+      "cover": {
+        "background": "#FDF7F9",
+        "ink": "#3A3A44",
+        "accent": "#F49AC1",
+        "font": "Segoe UI",
+        "art": [
+          {
+            "x": 7050,
+            "y": -2133,
+            "width": 4500,
+            "height": 8000,
+            "shape": "ellipse",
+            "opacity": 0.14,
+            "color": "#F49AC1"
+          },
+          {
+            "x": 0,
+            "y": 0,
+            "width": 4050,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 0.95,
+            "color": "#F49AC1"
+          }
+        ],
+        "center": false,
+        "numbered": false,
+        "title": {
+          "x": 4500,
+          "y": 3333,
+          "width": 4950,
+          "height": 2700
+        },
+        "body": {
+          "x": 4500,
+          "y": 6133,
+          "width": 4800,
+          "height": 3267
+        }
+      },
+      "content": {
+        "background": "#FDF7F9",
+        "ink": "#3A3A44",
+        "accent": "#F49AC1",
+        "font": "Segoe UI",
+        "art": [
+          {
+            "x": 675,
+            "y": 2293,
+            "width": 465,
+            "height": 73,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#F49AC1"
+          },
+          {
+            "x": 675,
+            "y": 9173,
+            "width": 8650,
+            "height": 11,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#F0E3EA"
+          }
+        ],
+        "center": false,
+        "numbered": true,
+        "title": {
+          "x": 675,
+          "y": 1267,
+          "width": 8700,
+          "height": 926
+        },
+        "body": {
+          "x": 1575,
+          "y": 3067,
+          "width": 7500,
+          "height": 6333
+        }
+      }
+    },
+    {
+      "id": "memphis",
+      "file": "_potx/slideforge-memphis.potx",
+      "cover": {
+        "background": "#FFFFFF",
+        "ink": "#111111",
+        "accent": "#FF4D6D",
+        "font": "Segoe UI",
+        "art": [
+          {
+            "x": 7800,
+            "y": -1333,
+            "width": 2400,
+            "height": 4267,
+            "shape": "ellipse",
+            "opacity": 0.9,
+            "color": "#FF4D6D"
+          },
+          {
+            "x": 8925,
+            "y": 2000,
+            "width": 1575,
+            "height": 2800,
+            "shape": "ellipse",
+            "opacity": 0.9,
+            "color": "#FFB703"
+          },
+          {
+            "x": 7725,
+            "y": 4267,
+            "width": 1125,
+            "height": 2000,
+            "shape": "rect",
+            "opacity": 0.85,
+            "color": "#2EC4B6"
+          },
+          {
+            "x": 4662,
+            "y": 5667,
+            "width": 675,
+            "height": 133,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#FF4D6D"
+          }
+        ],
+        "center": true,
+        "numbered": false,
+        "title": {
+          "x": 900,
+          "y": 3467,
+          "width": 8175,
+          "height": 2100
+        },
+        "body": {
+          "x": 900,
+          "y": 6000,
+          "width": 8175,
+          "height": 3400
+        }
+      },
+      "content": {
+        "background": "#FFFFFF",
+        "ink": "#111111",
+        "accent": "#FF4D6D",
+        "font": "Segoe UI",
+        "art": [
+          {
+            "x": 675,
+            "y": 2293,
+            "width": 465,
+            "height": 73,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#FF4D6D"
+          },
+          {
+            "x": 675,
+            "y": 3067,
+            "width": 8550,
+            "height": 933,
+            "shape": "roundRect",
+            "opacity": 1,
+            "color": "#FFF7F2"
+          },
+          {
+            "x": 675,
+            "y": 4213,
+            "width": 8550,
+            "height": 933,
+            "shape": "roundRect",
+            "opacity": 1,
+            "color": "#FFF7F2"
+          },
+          {
+            "x": 675,
+            "y": 5360,
+            "width": 8550,
+            "height": 933,
+            "shape": "roundRect",
+            "opacity": 1,
+            "color": "#FFF7F2"
+          },
+          {
+            "x": 675,
+            "y": 6507,
+            "width": 8550,
+            "height": 933,
+            "shape": "roundRect",
+            "opacity": 1,
+            "color": "#FFF7F2"
+          },
+          {
+            "x": 675,
+            "y": 9173,
+            "width": 8650,
+            "height": 11,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#F0D9E0"
+          }
+        ],
+        "center": false,
+        "numbered": true,
+        "title": {
+          "x": 675,
+          "y": 1267,
+          "width": 8700,
+          "height": 926
+        },
+        "body": {
+          "x": 1500,
+          "y": 3253,
+          "width": 7500,
+          "height": 6147
+        }
+      }
+    },
+    {
+      "id": "brockmann",
+      "file": "_potx/slideforge-brockmann.potx",
+      "cover": {
+        "background": "#FFFFFF",
+        "ink": "#111111",
+        "accent": "#E2231A",
+        "font": "Segoe UI",
+        "art": [
+          {
+            "x": 750,
+            "y": 0,
+            "width": 4,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#D8D8D4"
+          },
+          {
+            "x": 1500,
+            "y": 0,
+            "width": 4,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#D8D8D4"
+          },
+          {
+            "x": 2250,
+            "y": 0,
+            "width": 4,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#D8D8D4"
+          },
+          {
+            "x": 3000,
+            "y": 0,
+            "width": 4,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#D8D8D4"
+          },
+          {
+            "x": 3750,
+            "y": 0,
+            "width": 4,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#D8D8D4"
+          },
+          {
+            "x": 4500,
+            "y": 0,
+            "width": 4,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#D8D8D4"
+          },
+          {
+            "x": 5250,
+            "y": 0,
+            "width": 4,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#D8D8D4"
+          },
+          {
+            "x": 6000,
+            "y": 0,
+            "width": 4,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#D8D8D4"
+          },
+          {
+            "x": 6750,
+            "y": 0,
+            "width": 4,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#D8D8D4"
+          },
+          {
+            "x": 7500,
+            "y": 0,
+            "width": 4,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#D8D8D4"
+          },
+          {
+            "x": 8250,
+            "y": 0,
+            "width": 4,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#D8D8D4"
+          },
+          {
+            "x": 9000,
+            "y": 0,
+            "width": 4,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#D8D8D4"
+          },
+          {
+            "x": 675,
+            "y": 0,
+            "width": 38,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#E2231A"
+          },
+          {
+            "x": 0,
+            "y": 0,
+            "width": 4050,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 0.95,
+            "color": "#E2231A"
+          }
+        ],
+        "center": false,
+        "numbered": false,
+        "title": {
+          "x": 4500,
+          "y": 3333,
+          "width": 4950,
+          "height": 2700
+        },
+        "body": {
+          "x": 4500,
+          "y": 6133,
+          "width": 4800,
+          "height": 3267
+        }
+      },
+      "content": {
+        "background": "#FFFFFF",
+        "ink": "#111111",
+        "accent": "#E2231A",
+        "font": "Segoe UI",
+        "art": [
+          {
+            "x": 675,
+            "y": 2293,
+            "width": 465,
+            "height": 73,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#E2231A"
+          },
+          {
+            "x": 675,
+            "y": 9173,
+            "width": 8650,
+            "height": 11,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#D8D8D4"
+          }
+        ],
+        "center": false,
+        "numbered": true,
+        "title": {
+          "x": 675,
+          "y": 1267,
+          "width": 8700,
+          "height": 926
+        },
+        "body": {
+          "x": 1575,
+          "y": 3067,
+          "width": 7500,
+          "height": 6333
+        }
+      }
+    },
+    {
+      "id": "retropixel",
+      "file": "_potx/slideforge-retropixel.potx",
+      "cover": {
+        "background": "#1B1B2F",
+        "ink": "#F4F4F8",
+        "accent": "#FF6B6B",
+        "font": "Consolas",
+        "art": [
+          {
+            "x": 8550,
+            "y": 933,
+            "width": 255,
+            "height": 453,
+            "shape": "rect",
+            "opacity": 0.85,
+            "color": "#FF6B6B"
+          },
+          {
+            "x": 8865,
+            "y": 933,
+            "width": 255,
+            "height": 453,
+            "shape": "rect",
+            "opacity": 0.55,
+            "color": "#FFD93D"
+          },
+          {
+            "x": 9180,
+            "y": 933,
+            "width": 255,
+            "height": 453,
+            "shape": "rect",
+            "opacity": 0.85,
+            "color": "#FF6B6B"
+          },
+          {
+            "x": 8550,
+            "y": 1493,
+            "width": 255,
+            "height": 453,
+            "shape": "rect",
+            "opacity": 0.55,
+            "color": "#FFD93D"
+          },
+          {
+            "x": 8865,
+            "y": 1493,
+            "width": 255,
+            "height": 453,
+            "shape": "rect",
+            "opacity": 0.85,
+            "color": "#FF6B6B"
+          },
+          {
+            "x": 9180,
+            "y": 1493,
+            "width": 255,
+            "height": 453,
+            "shape": "rect",
+            "opacity": 0.55,
+            "color": "#FFD93D"
+          },
+          {
+            "x": 675,
+            "y": 2733,
+            "width": 675,
+            "height": 133,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#FF6B6B"
+          }
+        ],
+        "center": false,
+        "numbered": false,
+        "title": {
+          "x": 675,
+          "y": 3200,
+          "width": 7950,
+          "height": 2233
+        },
+        "body": {
+          "x": 675,
+          "y": 5533,
+          "width": 7500,
+          "height": 3867
+        }
+      },
+      "content": {
+        "background": "#1B1B2F",
+        "ink": "#F4F4F8",
+        "accent": "#FF6B6B",
+        "font": "Consolas",
+        "art": [
+          {
+            "x": 675,
+            "y": 2293,
+            "width": 465,
+            "height": 73,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#FF6B6B"
+          },
+          {
+            "x": 675,
+            "y": 9173,
+            "width": 8650,
+            "height": 11,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#3B3B63"
+          }
+        ],
+        "center": false,
+        "numbered": false,
+        "title": {
+          "x": 675,
+          "y": 1267,
+          "width": 8700,
+          "height": 926
+        },
+        "body": {
+          "x": 675,
+          "y": 3133,
+          "width": 8550,
+          "height": 6267
+        }
+      }
+    },
+    {
+      "id": "academic",
+      "file": "_potx/slideforge-academic.potx",
+      "cover": {
+        "background": "#FFFFFF",
+        "ink": "#22252A",
+        "accent": "#34508C",
+        "font": "Georgia",
+        "art": [
+          {
+            "x": 675,
+            "y": 693,
+            "width": 1800,
+            "height": 27,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#34508C"
+          },
+          {
+            "x": 0,
+            "y": 0,
+            "width": 4050,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 0.95,
+            "color": "#34508C"
+          }
+        ],
+        "center": false,
+        "numbered": false,
+        "title": {
+          "x": 4500,
+          "y": 3333,
+          "width": 4950,
+          "height": 2700
+        },
+        "body": {
+          "x": 4500,
+          "y": 6133,
+          "width": 4800,
+          "height": 3267
+        }
+      },
+      "content": {
+        "background": "#FFFFFF",
+        "ink": "#22252A",
+        "accent": "#34508C",
+        "font": "Georgia",
+        "art": [
+          {
+            "x": 675,
+            "y": 2293,
+            "width": 465,
+            "height": 73,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#34508C"
+          },
+          {
+            "x": 675,
+            "y": 9173,
+            "width": 8650,
+            "height": 11,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#DDE3EA"
+          }
+        ],
+        "center": false,
+        "numbered": true,
+        "title": {
+          "x": 675,
+          "y": 1267,
+          "width": 8700,
+          "height": 926
+        },
+        "body": {
+          "x": 1575,
+          "y": 3067,
+          "width": 7500,
+          "height": 6333
+        }
+      }
+    },
+    {
+      "id": "bubble",
+      "file": "_potx/slideforge-bubble.potx",
+      "cover": {
+        "background": "#FFFDF8",
+        "ink": "#1F1B2E",
+        "accent": "#FF5FA2",
+        "font": "Segoe UI",
+        "art": [
+          {
+            "x": 7800,
+            "y": -1333,
+            "width": 2400,
+            "height": 4267,
+            "shape": "ellipse",
+            "opacity": 0.9,
+            "color": "#FF5FA2"
+          },
+          {
+            "x": 8925,
+            "y": 2000,
+            "width": 1575,
+            "height": 2800,
+            "shape": "ellipse",
+            "opacity": 0.9,
+            "color": "#FFD24D"
+          },
+          {
+            "x": 7725,
+            "y": 4267,
+            "width": 1125,
+            "height": 2000,
+            "shape": "rect",
+            "opacity": 0.85,
+            "color": "#3EC6FF"
+          },
+          {
+            "x": 675,
+            "y": 2733,
+            "width": 675,
+            "height": 133,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#FF5FA2"
+          }
+        ],
+        "center": false,
+        "numbered": false,
+        "title": {
+          "x": 675,
+          "y": 3200,
+          "width": 6875,
+          "height": 2233
+        },
+        "body": {
+          "x": 675,
+          "y": 5533,
+          "width": 6875,
+          "height": 3867
+        }
+      },
+      "content": {
+        "background": "#FFFDF8",
+        "ink": "#1F1B2E",
+        "accent": "#FF5FA2",
+        "font": "Segoe UI",
+        "art": [
+          {
+            "x": 675,
+            "y": 2293,
+            "width": 465,
+            "height": 73,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#FF5FA2"
+          },
+          {
+            "x": 675,
+            "y": 9173,
+            "width": 8650,
+            "height": 11,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#F0E9F5"
+          }
+        ],
+        "center": false,
+        "numbered": false,
+        "title": {
+          "x": 675,
+          "y": 1267,
+          "width": 8700,
+          "height": 926
+        },
+        "body": {
+          "x": 675,
+          "y": 3133,
+          "width": 8550,
+          "height": 6267
+        }
+      }
+    },
+    {
+      "id": "chalk",
+      "file": "_potx/slideforge-chalk.potx",
+      "cover": {
+        "background": "#1E2A26",
+        "ink": "#F1F3EE",
+        "accent": "#F5D67B",
+        "font": "Consolas",
+        "art": [
+          {
+            "x": 7950,
+            "y": -1600,
+            "width": 2700,
+            "height": 4800,
+            "shape": "ellipse",
+            "opacity": 0.2,
+            "color": "#F5D67B"
+          },
+          {
+            "x": 8700,
+            "y": 2933,
+            "width": 1950,
+            "height": 3467,
+            "shape": "ellipse",
+            "opacity": 0.22,
+            "color": "#8FD3C7"
+          },
+          {
+            "x": 0,
+            "y": 0,
+            "width": 4050,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 0.95,
+            "color": "#F5D67B"
+          }
+        ],
+        "center": false,
+        "numbered": false,
+        "title": {
+          "x": 4500,
+          "y": 3333,
+          "width": 4950,
+          "height": 2700
+        },
+        "body": {
+          "x": 4500,
+          "y": 6133,
+          "width": 4800,
+          "height": 3267
+        }
+      },
+      "content": {
+        "background": "#1E2A26",
+        "ink": "#F1F3EE",
+        "accent": "#F5D67B",
+        "font": "Consolas",
+        "art": [
+          {
+            "x": 675,
+            "y": 2293,
+            "width": 465,
+            "height": 73,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#F5D67B"
+          },
+          {
+            "x": 675,
+            "y": 9173,
+            "width": 8650,
+            "height": 11,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#33423B"
+          }
+        ],
+        "center": false,
+        "numbered": true,
+        "title": {
+          "x": 675,
+          "y": 1267,
+          "width": 8700,
+          "height": 926
+        },
+        "body": {
+          "x": 1575,
+          "y": 3067,
+          "width": 7500,
+          "height": 6333
+        }
+      }
+    },
+    {
+      "id": "build",
+      "file": "_potx/slideforge-build.potx",
+      "cover": {
+        "background": "#FBFBFA",
+        "ink": "#1A1A1A",
+        "accent": "#2F6BFF",
+        "font": "Segoe UI",
+        "art": [
+          {
+            "x": 675,
+            "y": 2733,
+            "width": 675,
+            "height": 133,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#2F6BFF"
+          }
+        ],
+        "center": false,
+        "numbered": false,
+        "title": {
+          "x": 675,
+          "y": 3200,
+          "width": 7950,
+          "height": 2233
+        },
+        "body": {
+          "x": 675,
+          "y": 5533,
+          "width": 7500,
+          "height": 3867
+        }
+      },
+      "content": {
+        "background": "#FBFBFA",
+        "ink": "#1A1A1A",
+        "accent": "#2F6BFF",
+        "font": "Segoe UI",
+        "art": [
+          {
+            "x": 675,
+            "y": 2293,
+            "width": 465,
+            "height": 73,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#2F6BFF"
+          },
+          {
+            "x": 675,
+            "y": 9173,
+            "width": 8650,
+            "height": 11,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#E6E6E6"
+          }
+        ],
+        "center": false,
+        "numbered": false,
+        "title": {
+          "x": 675,
+          "y": 1267,
+          "width": 8700,
+          "height": 926
+        },
+        "body": {
+          "x": 675,
+          "y": 3133,
+          "width": 8550,
+          "height": 6267
+        }
+      }
+    },
+    {
+      "id": "darkneon",
+      "file": "_potx/slideforge-darkneon.potx",
+      "cover": {
+        "background": "#0B0F1A",
+        "ink": "#EAF2FF",
+        "accent": "#22D3EE",
+        "font": "Segoe UI",
+        "art": [
+          {
+            "x": 7200,
+            "y": -2133,
+            "width": 4650,
+            "height": 8267,
+            "shape": "ellipse",
+            "opacity": 0.16,
+            "color": "#22D3EE"
+          },
+          {
+            "x": -1350,
+            "y": 6133,
+            "width": 4050,
+            "height": 7200,
+            "shape": "ellipse",
+            "opacity": 0.13,
+            "color": "#F472B6"
+          },
+          {
+            "x": 0,
+            "y": 0,
+            "width": 4050,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 0.95,
+            "color": "#22D3EE"
+          }
+        ],
+        "center": false,
+        "numbered": false,
+        "title": {
+          "x": 4500,
+          "y": 3333,
+          "width": 4950,
+          "height": 2700
+        },
+        "body": {
+          "x": 4500,
+          "y": 6133,
+          "width": 4800,
+          "height": 3267
+        }
+      },
+      "content": {
+        "background": "#0B0F1A",
+        "ink": "#EAF2FF",
+        "accent": "#22D3EE",
+        "font": "Segoe UI",
+        "art": [
+          {
+            "x": 675,
+            "y": 2293,
+            "width": 465,
+            "height": 73,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#22D3EE"
+          },
+          {
+            "x": 675,
+            "y": 9173,
+            "width": 8650,
+            "height": 11,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#26314B"
+          }
+        ],
+        "center": false,
+        "numbered": true,
+        "title": {
+          "x": 675,
+          "y": 1267,
+          "width": 8700,
+          "height": 926
+        },
+        "body": {
+          "x": 1575,
+          "y": 3067,
+          "width": 7500,
+          "height": 6333
+        }
+      }
+    },
+    {
+      "id": "gradient",
+      "file": "_potx/slideforge-gradient.potx",
+      "cover": {
+        "background": "#141A2E",
+        "ink": "#EEF2FF",
+        "accent": "#6C8CFF",
+        "font": "Segoe UI",
+        "art": [
+          {
+            "x": 6750,
+            "y": -1867,
+            "width": 4500,
+            "height": 8000,
+            "shape": "ellipse",
+            "opacity": 0.2,
+            "color": "#6C8CFF"
+          },
+          {
+            "x": 6150,
+            "y": 3467,
+            "width": 5400,
+            "height": 9600,
+            "shape": "ellipse",
+            "opacity": 0.14,
+            "color": "#FF8FB1"
+          },
+          {
+            "x": 0,
+            "y": 0,
+            "width": 4050,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 0.95,
+            "color": "#6C8CFF"
+          }
+        ],
+        "center": false,
+        "numbered": false,
+        "title": {
+          "x": 4500,
+          "y": 3333,
+          "width": 4950,
+          "height": 2700
+        },
+        "body": {
+          "x": 4500,
+          "y": 6133,
+          "width": 4800,
+          "height": 3267
+        }
+      },
+      "content": {
+        "background": "#141A2E",
+        "ink": "#EEF2FF",
+        "accent": "#6C8CFF",
+        "font": "Segoe UI",
+        "art": [
+          {
+            "x": 675,
+            "y": 2293,
+            "width": 465,
+            "height": 73,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#6C8CFF"
+          },
+          {
+            "x": 675,
+            "y": 9173,
+            "width": 8650,
+            "height": 11,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#2A3556"
+          }
+        ],
+        "center": false,
+        "numbered": true,
+        "title": {
+          "x": 675,
+          "y": 1267,
+          "width": 8700,
+          "height": 926
+        },
+        "body": {
+          "x": 1575,
+          "y": 3067,
+          "width": 7500,
+          "height": 6333
+        }
+      }
+    },
+    {
+      "id": "isometric",
+      "file": "_potx/slideforge-isometric.potx",
+      "cover": {
+        "background": "#F2F5F3",
+        "ink": "#1E2A26",
+        "accent": "#1FA97A",
+        "font": "Segoe UI",
+        "art": [
+          {
+            "x": 7050,
+            "y": -2133,
+            "width": 4500,
+            "height": 8000,
+            "shape": "ellipse",
+            "opacity": 0.14,
+            "color": "#1FA97A"
+          },
+          {
+            "x": 675,
+            "y": 2733,
+            "width": 675,
+            "height": 133,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#1FA97A"
+          }
+        ],
+        "center": false,
+        "numbered": false,
+        "title": {
+          "x": 675,
+          "y": 3200,
+          "width": 7950,
+          "height": 2233
+        },
+        "body": {
+          "x": 675,
+          "y": 5533,
+          "width": 7500,
+          "height": 3867
+        }
+      },
+      "content": {
+        "background": "#F2F5F3",
+        "ink": "#1E2A26",
+        "accent": "#1FA97A",
+        "font": "Segoe UI",
+        "art": [
+          {
+            "x": 675,
+            "y": 2293,
+            "width": 465,
+            "height": 73,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#1FA97A"
+          },
+          {
+            "x": 675,
+            "y": 9173,
+            "width": 8650,
+            "height": 11,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#DDE6E1"
+          }
+        ],
+        "center": false,
+        "numbered": false,
+        "title": {
+          "x": 675,
+          "y": 1267,
+          "width": 8700,
+          "height": 926
+        },
+        "body": {
+          "x": 675,
+          "y": 3133,
+          "width": 8550,
+          "height": 6267
+        }
+      }
+    },
+    {
+      "id": "monochrome",
+      "file": "_potx/slideforge-monochrome.potx",
+      "cover": {
+        "background": "#FFFFFF",
+        "ink": "#0A0A0A",
+        "accent": "#0A0A0A",
+        "font": "Segoe UI",
+        "art": [
+          {
+            "x": 675,
+            "y": 693,
+            "width": 1800,
+            "height": 27,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#0A0A0A"
+          },
+          {
+            "x": 0,
+            "y": 0,
+            "width": 4050,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 0.95,
+            "color": "#0A0A0A"
+          }
+        ],
+        "center": false,
+        "numbered": false,
+        "title": {
+          "x": 4500,
+          "y": 3333,
+          "width": 4950,
+          "height": 2700
+        },
+        "body": {
+          "x": 4500,
+          "y": 6133,
+          "width": 4800,
+          "height": 3267
+        }
+      },
+      "content": {
+        "background": "#FFFFFF",
+        "ink": "#0A0A0A",
+        "accent": "#0A0A0A",
+        "font": "Segoe UI",
+        "art": [
+          {
+            "x": 675,
+            "y": 2293,
+            "width": 465,
+            "height": 73,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#0A0A0A"
+          },
+          {
+            "x": 675,
+            "y": 9173,
+            "width": 8650,
+            "height": 11,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#E0E0E0"
+          }
+        ],
+        "center": false,
+        "numbered": true,
+        "title": {
+          "x": 675,
+          "y": 1267,
+          "width": 8700,
+          "height": 926
+        },
+        "body": {
+          "x": 1575,
+          "y": 3067,
+          "width": 7500,
+          "height": 6333
+        }
+      }
+    },
+    {
+      "id": "newspaper",
+      "file": "_potx/slideforge-newspaper.potx",
+      "cover": {
+        "background": "#FBF9F4",
+        "ink": "#16130E",
+        "accent": "#8C1D18",
+        "font": "Georgia",
+        "art": [
+          {
+            "x": 675,
+            "y": 693,
+            "width": 1800,
+            "height": 27,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#8C1D18"
+          },
+          {
+            "x": 4662,
+            "y": 5667,
+            "width": 675,
+            "height": 133,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#8C1D18"
+          }
+        ],
+        "center": true,
+        "numbered": false,
+        "title": {
+          "x": 900,
+          "y": 3467,
+          "width": 8175,
+          "height": 2100
+        },
+        "body": {
+          "x": 900,
+          "y": 6000,
+          "width": 8175,
+          "height": 3400
+        }
+      },
+      "content": {
+        "background": "#FBF9F4",
+        "ink": "#16130E",
+        "accent": "#8C1D18",
+        "font": "Georgia",
+        "art": [
+          {
+            "x": 675,
+            "y": 2293,
+            "width": 465,
+            "height": 73,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#8C1D18"
+          },
+          {
+            "x": 675,
+            "y": 3067,
+            "width": 8550,
+            "height": 933,
+            "shape": "roundRect",
+            "opacity": 1,
+            "color": "#FFFFFF"
+          },
+          {
+            "x": 675,
+            "y": 4213,
+            "width": 8550,
+            "height": 933,
+            "shape": "roundRect",
+            "opacity": 1,
+            "color": "#FFFFFF"
+          },
+          {
+            "x": 675,
+            "y": 5360,
+            "width": 8550,
+            "height": 933,
+            "shape": "roundRect",
+            "opacity": 1,
+            "color": "#FFFFFF"
+          },
+          {
+            "x": 675,
+            "y": 6507,
+            "width": 8550,
+            "height": 933,
+            "shape": "roundRect",
+            "opacity": 1,
+            "color": "#FFFFFF"
+          },
+          {
+            "x": 675,
+            "y": 9173,
+            "width": 8650,
+            "height": 11,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#DDD6C8"
+          }
+        ],
+        "center": false,
+        "numbered": true,
+        "title": {
+          "x": 675,
+          "y": 1267,
+          "width": 8700,
+          "height": 926
+        },
+        "body": {
+          "x": 1500,
+          "y": 3253,
+          "width": 7500,
+          "height": 6147
+        }
+      }
+    },
+    {
+      "id": "nordic",
+      "file": "_potx/slideforge-nordic.potx",
+      "cover": {
+        "background": "#F7F8FA",
+        "ink": "#22303C",
+        "accent": "#4C7CA8",
+        "font": "Segoe UI",
+        "art": [
+          {
+            "x": 675,
+            "y": 693,
+            "width": 1800,
+            "height": 27,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#4C7CA8"
+          },
+          {
+            "x": 0,
+            "y": 0,
+            "width": 4050,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 0.95,
+            "color": "#4C7CA8"
+          }
+        ],
+        "center": false,
+        "numbered": false,
+        "title": {
+          "x": 4500,
+          "y": 3333,
+          "width": 4950,
+          "height": 2700
+        },
+        "body": {
+          "x": 4500,
+          "y": 6133,
+          "width": 4800,
+          "height": 3267
+        }
+      },
+      "content": {
+        "background": "#F7F8FA",
+        "ink": "#22303C",
+        "accent": "#4C7CA8",
+        "font": "Segoe UI",
+        "art": [
+          {
+            "x": 675,
+            "y": 2293,
+            "width": 465,
+            "height": 73,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#4C7CA8"
+          },
+          {
+            "x": 675,
+            "y": 9173,
+            "width": 8650,
+            "height": 11,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#E2E7EC"
+          }
+        ],
+        "center": false,
+        "numbered": true,
+        "title": {
+          "x": 675,
+          "y": 1267,
+          "width": 8700,
+          "height": 926
+        },
+        "body": {
+          "x": 1575,
+          "y": 3067,
+          "width": 7500,
+          "height": 6333
+        }
+      }
+    },
+    {
+      "id": "risograph",
+      "file": "_potx/slideforge-risograph.potx",
+      "cover": {
+        "background": "#F7F3EC",
+        "ink": "#20242C",
+        "accent": "#FF4A5E",
+        "font": "Segoe UI",
+        "art": [
+          {
+            "x": 7800,
+            "y": -1333,
+            "width": 2400,
+            "height": 4267,
+            "shape": "ellipse",
+            "opacity": 0.9,
+            "color": "#FF4A5E"
+          },
+          {
+            "x": 8925,
+            "y": 2000,
+            "width": 1575,
+            "height": 2800,
+            "shape": "ellipse",
+            "opacity": 0.9,
+            "color": "#FFC93C"
+          },
+          {
+            "x": 7725,
+            "y": 4267,
+            "width": 1125,
+            "height": 2000,
+            "shape": "rect",
+            "opacity": 0.85,
+            "color": "#2A6BE2"
+          },
+          {
+            "x": 4662,
+            "y": 5667,
+            "width": 675,
+            "height": 133,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#FF4A5E"
+          }
+        ],
+        "center": true,
+        "numbered": false,
+        "title": {
+          "x": 900,
+          "y": 3467,
+          "width": 8175,
+          "height": 2100
+        },
+        "body": {
+          "x": 900,
+          "y": 6000,
+          "width": 8175,
+          "height": 3400
+        }
+      },
+      "content": {
+        "background": "#F7F3EC",
+        "ink": "#20242C",
+        "accent": "#FF4A5E",
+        "font": "Segoe UI",
+        "art": [
+          {
+            "x": 675,
+            "y": 2293,
+            "width": 465,
+            "height": 73,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#FF4A5E"
+          },
+          {
+            "x": 675,
+            "y": 3067,
+            "width": 8550,
+            "height": 933,
+            "shape": "roundRect",
+            "opacity": 1,
+            "color": "#FFFFFF"
+          },
+          {
+            "x": 675,
+            "y": 4213,
+            "width": 8550,
+            "height": 933,
+            "shape": "roundRect",
+            "opacity": 1,
+            "color": "#FFFFFF"
+          },
+          {
+            "x": 675,
+            "y": 5360,
+            "width": 8550,
+            "height": 933,
+            "shape": "roundRect",
+            "opacity": 1,
+            "color": "#FFFFFF"
+          },
+          {
+            "x": 675,
+            "y": 6507,
+            "width": 8550,
+            "height": 933,
+            "shape": "roundRect",
+            "opacity": 1,
+            "color": "#FFFFFF"
+          },
+          {
+            "x": 675,
+            "y": 9173,
+            "width": 8650,
+            "height": 11,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#E7DFD2"
+          }
+        ],
+        "center": false,
+        "numbered": true,
+        "title": {
+          "x": 675,
+          "y": 1267,
+          "width": 8700,
+          "height": 926
+        },
+        "body": {
+          "x": 1500,
+          "y": 3253,
+          "width": 7500,
+          "height": 6147
+        }
+      }
+    },
+    {
+      "id": "takram",
+      "file": "_potx/slideforge-takram.potx",
+      "cover": {
+        "background": "#F5F3EF",
+        "ink": "#2B2B2B",
+        "accent": "#3FA88C",
+        "font": "Segoe UI",
+        "art": [
+          {
+            "x": 7050,
+            "y": -2133,
+            "width": 4500,
+            "height": 8000,
+            "shape": "ellipse",
+            "opacity": 0.14,
+            "color": "#3FA88C"
+          },
+          {
+            "x": 0,
+            "y": 0,
+            "width": 4050,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 0.95,
+            "color": "#3FA88C"
+          }
+        ],
+        "center": false,
+        "numbered": false,
+        "title": {
+          "x": 4500,
+          "y": 3333,
+          "width": 4950,
+          "height": 2700
+        },
+        "body": {
+          "x": 4500,
+          "y": 6133,
+          "width": 4800,
+          "height": 3267
+        }
+      },
+      "content": {
+        "background": "#F5F3EF",
+        "ink": "#2B2B2B",
+        "accent": "#3FA88C",
+        "font": "Segoe UI",
+        "art": [
+          {
+            "x": 675,
+            "y": 2293,
+            "width": 465,
+            "height": 73,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#3FA88C"
+          },
+          {
+            "x": 675,
+            "y": 9173,
+            "width": 8650,
+            "height": 11,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#E4E0D8"
+          }
+        ],
+        "center": false,
+        "numbered": true,
+        "title": {
+          "x": 675,
+          "y": 1267,
+          "width": 8700,
+          "height": 926
+        },
+        "body": {
+          "x": 1575,
+          "y": 3067,
+          "width": 7500,
+          "height": 6333
+        }
+      }
+    },
+    {
+      "id": "vaporwave",
+      "file": "_potx/slideforge-vaporwave.potx",
+      "cover": {
+        "background": "#1A1036",
+        "ink": "#F6E9FF",
+        "accent": "#FF5FD2",
+        "font": "Segoe UI",
+        "art": [
+          {
+            "x": 7200,
+            "y": -2133,
+            "width": 4650,
+            "height": 8267,
+            "shape": "ellipse",
+            "opacity": 0.16,
+            "color": "#FF5FD2"
+          },
+          {
+            "x": -1350,
+            "y": 6133,
+            "width": 4050,
+            "height": 7200,
+            "shape": "ellipse",
+            "opacity": 0.13,
+            "color": "#37E6D0"
+          },
+          {
+            "x": 0,
+            "y": 0,
+            "width": 4050,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 0.95,
+            "color": "#FF5FD2"
+          }
+        ],
+        "center": false,
+        "numbered": false,
+        "title": {
+          "x": 4500,
+          "y": 3333,
+          "width": 4950,
+          "height": 2700
+        },
+        "body": {
+          "x": 4500,
+          "y": 6133,
+          "width": 4800,
+          "height": 3267
+        }
+      },
+      "content": {
+        "background": "#1A1036",
+        "ink": "#F6E9FF",
+        "accent": "#FF5FD2",
+        "font": "Segoe UI",
+        "art": [
+          {
+            "x": 675,
+            "y": 2293,
+            "width": 465,
+            "height": 73,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#FF5FD2"
+          },
+          {
+            "x": 675,
+            "y": 9173,
+            "width": 8650,
+            "height": 11,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#3A2A66"
+          }
+        ],
+        "center": false,
+        "numbered": true,
+        "title": {
+          "x": 675,
+          "y": 1267,
+          "width": 8700,
+          "height": 926
+        },
+        "body": {
+          "x": 1575,
+          "y": 3067,
+          "width": 7500,
+          "height": 6333
+        }
+      }
+    },
+    {
+      "id": "08-memphis",
+      "file": "08-promo-event-promo/08__memphis.pptx",
+      "cover": {
+        "background": "#FFFFFF",
+        "ink": "#111111",
+        "accent": "#FF4D6D",
+        "font": "Segoe UI",
+        "art": [
+          {
+            "x": 7800,
+            "y": -1333,
+            "width": 2400,
+            "height": 4267,
+            "shape": "ellipse",
+            "opacity": 0.9,
+            "color": "#FF4D6D"
+          },
+          {
+            "x": 8925,
+            "y": 2000,
+            "width": 1575,
+            "height": 2800,
+            "shape": "ellipse",
+            "opacity": 0.9,
+            "color": "#FFB703"
+          },
+          {
+            "x": 7725,
+            "y": 4267,
+            "width": 1125,
+            "height": 2000,
+            "shape": "rect",
+            "opacity": 0.85,
+            "color": "#2EC4B6"
+          },
+          {
+            "x": 0,
+            "y": 0,
+            "width": 4050,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 0.95,
+            "color": "#FF4D6D"
+          }
+        ],
+        "center": false,
+        "numbered": false,
+        "title": {
+          "x": 4500,
+          "y": 3333,
+          "width": 3050,
+          "height": 2700
+        },
+        "body": {
+          "x": 4500,
+          "y": 6133,
+          "width": 3050,
+          "height": 3267
+        }
+      },
+      "content": {
+        "background": "#FFFFFF",
+        "ink": "#111111",
+        "accent": "#FF4D6D",
+        "font": "Segoe UI",
+        "art": [
+          {
+            "x": 675,
+            "y": 2293,
+            "width": 465,
+            "height": 73,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#FF4D6D"
+          },
+          {
+            "x": 675,
+            "y": 9173,
+            "width": 8650,
+            "height": 11,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#F0D9E0"
+          }
+        ],
+        "center": false,
+        "numbered": true,
+        "title": {
+          "x": 675,
+          "y": 1267,
+          "width": 8700,
+          "height": 926
+        },
+        "body": {
+          "x": 1575,
+          "y": 3067,
+          "width": 7500,
+          "height": 6333
+        }
+      }
+    },
+    {
+      "id": "09-glass",
+      "file": "09-dashboard-data-dashboard/09__glass.pptx",
+      "cover": {
+        "background": "#101826",
+        "ink": "#F2F6FF",
+        "accent": "#7CC4FF",
+        "font": "Segoe UI",
+        "art": [
+          {
+            "x": 6750,
+            "y": -1867,
+            "width": 4500,
+            "height": 8000,
+            "shape": "ellipse",
+            "opacity": 0.2,
+            "color": "#7CC4FF"
+          },
+          {
+            "x": 6150,
+            "y": 3467,
+            "width": 5400,
+            "height": 9600,
+            "shape": "ellipse",
+            "opacity": 0.14,
+            "color": "#A78BFA"
+          },
+          {
+            "x": 4662,
+            "y": 5667,
+            "width": 675,
+            "height": 133,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#7CC4FF"
+          }
+        ],
+        "center": true,
+        "numbered": false,
+        "title": {
+          "x": 900,
+          "y": 3467,
+          "width": 8175,
+          "height": 2100
+        },
+        "body": {
+          "x": 900,
+          "y": 6000,
+          "width": 8175,
+          "height": 3400
+        }
+      },
+      "content": {
+        "background": "#101826",
+        "ink": "#F2F6FF",
+        "accent": "#7CC4FF",
+        "font": "Segoe UI",
+        "art": [
+          {
+            "x": 675,
+            "y": 2293,
+            "width": 465,
+            "height": 73,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#7CC4FF"
+          },
+          {
+            "x": 675,
+            "y": 3067,
+            "width": 8550,
+            "height": 933,
+            "shape": "roundRect",
+            "opacity": 1,
+            "color": "#1B2A44"
+          },
+          {
+            "x": 675,
+            "y": 4213,
+            "width": 8550,
+            "height": 933,
+            "shape": "roundRect",
+            "opacity": 1,
+            "color": "#1B2A44"
+          },
+          {
+            "x": 675,
+            "y": 5360,
+            "width": 8550,
+            "height": 933,
+            "shape": "roundRect",
+            "opacity": 1,
+            "color": "#1B2A44"
+          },
+          {
+            "x": 675,
+            "y": 6507,
+            "width": 8550,
+            "height": 933,
+            "shape": "roundRect",
+            "opacity": 1,
+            "color": "#1B2A44"
+          },
+          {
+            "x": 675,
+            "y": 9173,
+            "width": 8650,
+            "height": 11,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#33456B"
+          }
+        ],
+        "center": false,
+        "numbered": true,
+        "title": {
+          "x": 675,
+          "y": 1267,
+          "width": 8700,
+          "height": 926
+        },
+        "body": {
+          "x": 1500,
+          "y": 3253,
+          "width": 7500,
+          "height": 6147
+        }
+      }
+    },
+    {
+      "id": "10-darkneon",
+      "file": "10-creative-pitch-creative-pitch/10__darkneon.pptx",
+      "cover": {
+        "background": "#0B0F1A",
+        "ink": "#EAF2FF",
+        "accent": "#22D3EE",
+        "font": "Segoe UI",
+        "art": [
+          {
+            "x": 7200,
+            "y": -2133,
+            "width": 4650,
+            "height": 8267,
+            "shape": "ellipse",
+            "opacity": 0.16,
+            "color": "#22D3EE"
+          },
+          {
+            "x": -1350,
+            "y": 6133,
+            "width": 4050,
+            "height": 7200,
+            "shape": "ellipse",
+            "opacity": 0.13,
+            "color": "#F472B6"
+          },
+          {
+            "x": 4662,
+            "y": 5667,
+            "width": 675,
+            "height": 133,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#22D3EE"
+          }
+        ],
+        "center": true,
+        "numbered": false,
+        "title": {
+          "x": 900,
+          "y": 3467,
+          "width": 8175,
+          "height": 2100
+        },
+        "body": {
+          "x": 900,
+          "y": 6000,
+          "width": 8175,
+          "height": 3400
+        }
+      },
+      "content": {
+        "background": "#0B0F1A",
+        "ink": "#EAF2FF",
+        "accent": "#22D3EE",
+        "font": "Segoe UI",
+        "art": [
+          {
+            "x": 675,
+            "y": 2293,
+            "width": 465,
+            "height": 73,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#22D3EE"
+          },
+          {
+            "x": 675,
+            "y": 3067,
+            "width": 8550,
+            "height": 933,
+            "shape": "roundRect",
+            "opacity": 1,
+            "color": "#151B2B"
+          },
+          {
+            "x": 675,
+            "y": 4213,
+            "width": 8550,
+            "height": 933,
+            "shape": "roundRect",
+            "opacity": 1,
+            "color": "#151B2B"
+          },
+          {
+            "x": 675,
+            "y": 5360,
+            "width": 8550,
+            "height": 933,
+            "shape": "roundRect",
+            "opacity": 1,
+            "color": "#151B2B"
+          },
+          {
+            "x": 675,
+            "y": 6507,
+            "width": 8550,
+            "height": 933,
+            "shape": "roundRect",
+            "opacity": 1,
+            "color": "#151B2B"
+          },
+          {
+            "x": 675,
+            "y": 9173,
+            "width": 8650,
+            "height": 11,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#26314B"
+          }
+        ],
+        "center": false,
+        "numbered": true,
+        "title": {
+          "x": 675,
+          "y": 1267,
+          "width": 8700,
+          "height": 926
+        },
+        "body": {
+          "x": 1500,
+          "y": 3253,
+          "width": 7500,
+          "height": 6147
+        }
+      }
+    },
+    {
+      "id": "11-luxury",
+      "file": "11-product-launch-product-launch/11__luxury.pptx",
+      "cover": {
+        "background": "#14120F",
+        "ink": "#F5EFE3",
+        "accent": "#C9A227",
+        "font": "Georgia",
+        "art": [
+          {
+            "x": 675,
+            "y": 693,
+            "width": 1800,
+            "height": 27,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#C9A227"
+          },
+          {
+            "x": 4662,
+            "y": 5667,
+            "width": 675,
+            "height": 133,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#C9A227"
+          }
+        ],
+        "center": true,
+        "numbered": false,
+        "title": {
+          "x": 900,
+          "y": 3467,
+          "width": 8175,
+          "height": 2100
+        },
+        "body": {
+          "x": 900,
+          "y": 6000,
+          "width": 8175,
+          "height": 3400
+        }
+      },
+      "content": {
+        "background": "#14120F",
+        "ink": "#F5EFE3",
+        "accent": "#C9A227",
+        "font": "Georgia",
+        "art": [
+          {
+            "x": 675,
+            "y": 2293,
+            "width": 465,
+            "height": 73,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#C9A227"
+          },
+          {
+            "x": 675,
+            "y": 3067,
+            "width": 8550,
+            "height": 933,
+            "shape": "roundRect",
+            "opacity": 1,
+            "color": "#1E1B16"
+          },
+          {
+            "x": 675,
+            "y": 4213,
+            "width": 8550,
+            "height": 933,
+            "shape": "roundRect",
+            "opacity": 1,
+            "color": "#1E1B16"
+          },
+          {
+            "x": 675,
+            "y": 5360,
+            "width": 8550,
+            "height": 933,
+            "shape": "roundRect",
+            "opacity": 1,
+            "color": "#1E1B16"
+          },
+          {
+            "x": 675,
+            "y": 6507,
+            "width": 8550,
+            "height": 933,
+            "shape": "roundRect",
+            "opacity": 1,
+            "color": "#1E1B16"
+          },
+          {
+            "x": 675,
+            "y": 9173,
+            "width": 8650,
+            "height": 11,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#2E2A22"
+          }
+        ],
+        "center": false,
+        "numbered": true,
+        "title": {
+          "x": 675,
+          "y": 1267,
+          "width": 8700,
+          "height": 926
+        },
+        "body": {
+          "x": 1500,
+          "y": 3253,
+          "width": 7500,
+          "height": 6147
+        }
+      }
+    },
+    {
+      "id": "24-blueprint",
+      "file": "24-tech-review-tech-architecture-review/24__blueprint.pptx",
+      "cover": {
+        "background": "#0E2A47",
+        "ink": "#EAF3FF",
+        "accent": "#6FD3FF",
+        "font": "Consolas",
+        "art": [
+          {
+            "x": 750,
+            "y": 0,
+            "width": 4,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#1E4470"
+          },
+          {
+            "x": 1500,
+            "y": 0,
+            "width": 4,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#1E4470"
+          },
+          {
+            "x": 2250,
+            "y": 0,
+            "width": 4,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#1E4470"
+          },
+          {
+            "x": 3000,
+            "y": 0,
+            "width": 4,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#1E4470"
+          },
+          {
+            "x": 3750,
+            "y": 0,
+            "width": 4,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#1E4470"
+          },
+          {
+            "x": 4500,
+            "y": 0,
+            "width": 4,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#1E4470"
+          },
+          {
+            "x": 5250,
+            "y": 0,
+            "width": 4,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#1E4470"
+          },
+          {
+            "x": 6000,
+            "y": 0,
+            "width": 4,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#1E4470"
+          },
+          {
+            "x": 6750,
+            "y": 0,
+            "width": 4,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#1E4470"
+          },
+          {
+            "x": 7500,
+            "y": 0,
+            "width": 4,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#1E4470"
+          },
+          {
+            "x": 8250,
+            "y": 0,
+            "width": 4,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#1E4470"
+          },
+          {
+            "x": 9000,
+            "y": 0,
+            "width": 4,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#1E4470"
+          },
+          {
+            "x": 675,
+            "y": 0,
+            "width": 38,
+            "height": 10000,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#6FD3FF"
+          },
+          {
+            "x": 675,
+            "y": 2733,
+            "width": 675,
+            "height": 133,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#6FD3FF"
+          }
+        ],
+        "center": false,
+        "numbered": false,
+        "title": {
+          "x": 675,
+          "y": 3200,
+          "width": 7950,
+          "height": 2233
+        },
+        "body": {
+          "x": 675,
+          "y": 5533,
+          "width": 7500,
+          "height": 3867
+        }
+      },
+      "content": {
+        "background": "#0E2A47",
+        "ink": "#EAF3FF",
+        "accent": "#6FD3FF",
+        "font": "Consolas",
+        "art": [
+          {
+            "x": 675,
+            "y": 2293,
+            "width": 465,
+            "height": 73,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#6FD3FF"
+          },
+          {
+            "x": 675,
+            "y": 9173,
+            "width": 8650,
+            "height": 11,
+            "shape": "rect",
+            "opacity": 1,
+            "color": "#1E4470"
+          }
+        ],
+        "center": false,
+        "numbered": false,
+        "title": {
+          "x": 675,
+          "y": 1267,
+          "width": 8700,
+          "height": 926
+        },
+        "body": {
+          "x": 675,
+          "y": 3133,
+          "width": 8550,
+          "height": 6267
+        }
+      }
+    }
+  ]
+}

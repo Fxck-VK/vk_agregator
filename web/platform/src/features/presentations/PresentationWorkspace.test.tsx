@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import { PresentationWorkspace } from "./PresentationWorkspace";
 import { emptyBrief, presentationPrompt } from "./deck-content";
-import { saveDeckDraft } from "./deck-run";
+import { getDeckAppearance, saveDeckDraft } from "./deck-run";
 
 const client = vi.hoisted(() => ({ read: vi.fn() }));
 vi.mock("@/lib/web-api/browser", () => ({ webBrowserFetch: client.read, webBrowserMutation: vi.fn() }));
@@ -110,11 +110,31 @@ describe("workspace presentation history", () => {
       expect(screen.getByRole("link", { name: "Мои презентации" })).toHaveAttribute("href", "/app/presentations");
       expect(screen.queryByText(job)).not.toBeInTheDocument();
       expect(screen.queryByText("Новый бриф")).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Шаблон · Базовый" }));
+      fireEvent.click(screen.getByRole("button", { name: "Слайды" }));
+      expect(screen.getAllByRole("button", { name: /^Скачать образец PPTX/ })).toHaveLength(3);
+      fireEvent.click(screen.getByRole("button", { name: "Живой архив" }));
+      expect(getDeckAppearance("account", job)?.template?.id).toBe("archive");
+      expect(screen.getByRole("heading", { name: "Титульный слайд" })).toBeVisible();
+      fireEvent.click(screen.getByRole("button", { name: "Шаблон · Живой архив" }));
+      fireEvent.click(screen.getByRole("button", { name: "Чертёж" }));
+      expect(getDeckAppearance("account", job)?.template?.id).toBe("blueprint");
+      expect(getDeckAppearance("other", job)).toBeUndefined();
+      expect(screen.getByRole("heading", { name: "Титульный слайд" })).toBeVisible();
+      fireEvent.click(screen.getByRole("button", { name: "Шаблон · Чертёж" }));
+      const upload = screen.getByLabelText("Загрузить шаблон");
+      fireEvent.change(upload, { target: { files: [new File(["bad"], "sample.pptm")] } });
+      expect(screen.getByRole("alert")).toHaveTextContent("Не удалось прочитать оформление");
+      expect(getDeckAppearance("account", job)?.template?.id).toBe("blueprint");
+      fireEvent.click(screen.getByRole("button", { name: "Сбросить шаблон" }));
+      expect(getDeckAppearance("account", job)?.template).toBeUndefined();
+      expect(client.read).toHaveBeenCalledTimes(2);
       fireEvent.click(screen.getByRole("button", { name: "Следующий слайд" }));
       expect(screen.getByRole("heading", { name: "История" })).toBeVisible();
       expect(screen.getByRole("button", { name: "Следующий слайд" })).toBeDisabled();
     } finally {
       sessionStorage.removeItem(`epifera:deck-draft:account:${job}`);
+      sessionStorage.removeItem(`epifera:deck-draft:account:${job}:appearance`);
     }
   });
 

@@ -29,8 +29,8 @@ func TestDEVTextRuntimeExcludesUnavailableExactVersions(t *testing.T) {
 			t.Errorf("exact definition lost for %s", candidate.PublicID)
 		}
 	}
-	if available != 29 {
-		t.Errorf("available DEV text candidates=%d, want 29", available)
+	if available != 30 {
+		t.Errorf("available DEV text candidates=%d, want 30", available)
 	}
 	for _, price := range runtime.DEVSmokePrices() {
 		if unavailable[price.Key.TextModelID] {

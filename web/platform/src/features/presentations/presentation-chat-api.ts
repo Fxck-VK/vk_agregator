@@ -18,7 +18,12 @@ const turnSchema = webChatJobSchema.extend({
   presentation_credits: price,
   turn_credits: price,
   reply: z.string().optional(),
-  brief: z.unknown().optional(),
+  brief: z.object({
+    topic: z.string(), slide_count: z.number().int(),
+    audience: z.string().optional(), purpose: z.string().optional(), style: z.string().optional(),
+    suggested_audience: z.string().optional(), suggested_purpose: z.string().optional(),
+    key_points: z.string().optional(), notes: z.string().optional(),
+  }).optional(),
   missing: z.array(z.enum(["topic", "slide_count", "purpose", "audience", "style", "key_points"])).optional(),
   presentation: deckSchema.optional(),
 });
@@ -30,6 +35,13 @@ export const maxPresentationChatMessageBytes = 2800;
 export type PresentationChatQuote = z.infer<typeof quoteSchema>;
 export type PresentationDeckPrice = Pick<PresentationChatQuote, "model_id" | "credits">;
 export type PresentationChatTurn = z.infer<typeof turnSchema>;
+export type PresentationClarifications = {
+  audience?: string;
+  purpose?: string;
+  style?: string;
+  slide_count?: 5 | 10;
+  details?: string;
+};
 
 async function read(response: Response): Promise<unknown> {
   if (!response.ok) throw new DeckRequestError(response.status);
@@ -107,12 +119,16 @@ export async function readPresentationChatHistory(conversation: string, signal: 
   return page.items;
 }
 
-export async function startPresentationFromChat(conversation: string, turn: PresentationChatTurn, signal: AbortSignal, approvedQuote?: PresentationDeckPrice) {
+export async function startPresentationFromChat(conversation: string, turn: PresentationChatTurn, signal: AbortSignal, approvedQuote?: PresentationDeckPrice, clarifications?: PresentationClarifications) {
   const response = await webBrowserMutation(`${route}/${conversation}/turns/${turn.job_id}/generate`, {
     method: "POST", signal, headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(approvedQuote
-      ? { model_id: approvedQuote.model_id, expected_presentation_credits: approvedQuote.credits, accept_updated_quote: true }
-      : { model_id: turn.model_id, expected_presentation_credits: turn.presentation_credits }),
+    body: JSON.stringify({
+      model_id: approvedQuote?.model_id ?? turn.model_id,
+      expected_presentation_credits: approvedQuote?.credits ?? turn.presentation_credits,
+      accept_updated_quote: approvedQuote ? true : undefined,
+      confirm_generation: true,
+      clarifications,
+    }),
   });
   const deck = deckSchema.parse(await read(response));
   if (response.status !== 200 && response.status !== 201) throw new DeckRequestError(503);

@@ -23,16 +23,18 @@ import { DeckRequestError, failedPresentationStatuses } from "./deck-generation"
 import {
   createPresentationChat, fetchPresentationChatQuote, maxPresentationChatMessageBytes, readPresentationChatHistory, readPresentationChatTurn,
   recoverPresentationChatAttempt, resumePresentationChatTurn, sendPresentationChatTurn, startPresentationFromChat,
-  type PresentationChatQuote, type PresentationChatTurn, type PresentationDeckPrice,
+  type PresentationChatQuote, type PresentationChatTurn, type PresentationClarifications, type PresentationDeckPrice,
 } from "./presentation-chat-api";
 import { presentationChatModelId, presentationChatPath, presentationRunPath } from "./route";
+import { PresentationQuestions } from "./PresentationQuestions";
 import styles from "./PresentationChat.module.css";
 
 type Props = { conversationId?: string; initialMessages?: ConversationMessage[] };
 type Attempt = Awaited<ReturnType<typeof recoverPresentationChatAttempt>>;
-type LaunchFailure = { job: string; error: Error; approvedQuote?: PresentationDeckPrice };
+type LaunchFailure = { job: string; error: Error; approvedQuote?: PresentationDeckPrice; choices?: PresentationClarifications };
 
-const completeBrief = (turn: PresentationChatTurn) => turn.status === "succeeded" && turn.missing?.length === 0;
+const canReviewBrief = (turn: PresentationChatTurn) => turn.status === "succeeded"
+  && (turn.missing?.length === 0 || (turn.brief?.topic && turn.missing?.length === 1 && turn.missing[0] === "slide_count"));
 const finished = (status: string) => status === "succeeded" || failedPresentationStatuses.has(status);
 
 export function PresentationChat({ conversationId, initialMessages }: Props) {
@@ -62,12 +64,11 @@ function PresentationChatContent({ accountId, conversationId, initialMessages }:
   const [scrollRegion, setScrollRegion] = useState<HTMLElement | null>(null);
   const [scrollRequest, setScrollRequest] = useState(0);
   const operation = useRef<AbortController | null>(null);
-  const launchAttempt = useRef<string | undefined>(undefined);
   const attempt = useRef<{ prompt: string; quote: PresentationChatQuote; keys: Attempt } | null>(null);
   const createdConversation = useRef<string | undefined>(undefined);
   const acceptedDeck = useRef<{ job: string; presentation: NonNullable<PresentationChatTurn["presentation"]> } | null>(null);
   const generated = turn?.presentation;
-  const canStart = Boolean(turn && completeBrief(turn));
+  const canStart = Boolean(turn && canReviewBrief(turn));
   const launchError = launchFailure?.job === turn?.job_id ? launchFailure?.error : undefined;
   const requote = launchError instanceof DeckRequestError && launchError.status === 409;
   const waiting = Boolean(trackedJob && (turn?.job_id !== trackedJob || !finished(turn.status)) || turn && !finished(turn.status));
@@ -145,16 +146,15 @@ function PresentationChatContent({ accountId, conversationId, initialMessages }:
     return () => tracker.stop();
   }, [conversationId, trackedJob, pollRevision]);
 
-  const launch = useCallback(async (readyTurn: PresentationChatTurn, approvedQuote?: PresentationDeckPrice) => {
+  const launch = useCallback(async (readyTurn: PresentationChatTurn, approvedQuote?: PresentationDeckPrice, choices?: PresentationClarifications) => {
     if (!conversationId || operation.current) return;
-    launchAttempt.current = readyTurn.job_id;
     const controller = new AbortController();
     operation.current = controller;
     const signal = AbortSignal.any([controller.signal, browserSessionSnapshot().signal]);
     setLaunchFailure(undefined);
     setWriting("launch");
     try {
-      const presentation = await startPresentationFromChat(conversationId, readyTurn, signal, approvedQuote);
+      const presentation = await startPresentationFromChat(conversationId, readyTurn, signal, approvedQuote, choices);
       if (signal.aborted) return;
       acceptedDeck.current = { job: readyTurn.job_id, presentation };
       setTurn(current => current?.job_id === readyTurn.job_id ? { ...current, presentation } : current);
@@ -162,7 +162,7 @@ function PresentationChatContent({ accountId, conversationId, initialMessages }:
       setScrollRequest(current => current + 1);
     } catch (error) {
       if (signal.aborted) return;
-      setLaunchFailure({ job: readyTurn.job_id, error: error instanceof DeckRequestError ? error : new Error(copy.launchUnavailable), approvedQuote });
+      setLaunchFailure({ job: readyTurn.job_id, error: error instanceof DeckRequestError ? error : new Error(copy.launchUnavailable), approvedQuote, choices });
       if (error instanceof DeckRequestError && error.status === 409) {
         refreshQuote();
         setTrackedJob(undefined);
@@ -173,13 +173,6 @@ function PresentationChatContent({ accountId, conversationId, initialMessages }:
       if (!signal.aborted) setWriting(undefined);
     }
   }, [conversationId, refreshQuote]);
-
-  useEffect(() => {
-    if (!turn || !canStart || turn.presentation || launchAttempt.current === turn.job_id) return;
-    let active = true;
-    queueMicrotask(() => { if (active) void launch(turn); });
-    return () => { active = false; };
-  }, [canStart, launch, turn]);
 
   const trimmedPrompt = prompt.trim();
   const overLimit = new TextEncoder().encode(trimmedPrompt).length > maxPresentationChatMessageBytes;
@@ -275,7 +268,7 @@ function PresentationChatContent({ accountId, conversationId, initialMessages }:
     && (generated.model_id !== turn.model_id || generated.presentation_credits !== turn.presentation_credits)
     ? { model_id: generated.model_id, credits: generated.presentation_credits } : undefined;
   const launchRetry = turn && !requote && !generated?.unavailable
-    ? { label: copy.retryGeneration, onClick: () => void launch(turn, launchFailure?.approvedQuote ?? childPrice) } : undefined;
+    ? { label: copy.retryGeneration, onClick: () => void launch(turn, launchFailure?.approvedQuote ?? childPrice, launchFailure?.choices) } : undefined;
   const resultHref = generated && !generated.unavailable
     && presentationRunPath(generated.conversation_id, generated.job_id, generated.status === "succeeded");
 
@@ -298,12 +291,15 @@ function PresentationChatContent({ accountId, conversationId, initialMessages }:
         {writing ? copy.submitting : sendError || new DeckRequestError(402).message}
       </StateNotice> : turn && !waiting && failedPresentationStatuses.has(turn.status) && !sendError
         ? <StateNotice inline kind="error">{copy.turnFailed}</StateNotice> : null}
-      {canStart && !generated && !launchError ? <StateNotice inline kind="loading">{copy.launch}</StateNotice> : null}
+      {canStart && turn && !generated && !waiting && !readError && !launchError ? (
+        writing === "launch" ? <StateNotice inline kind="loading">{copy.launch}</StateNotice>
+          : <PresentationQuestions key={turn.job_id} turn={turn} onCreate={answers => void launch(turn, undefined, answers)} />
+      ) : null}
       {requote && turn ? <div className={styles.result}>
         <StateNotice inline kind="info">{copy.changedDeckQuote}</StateNotice>
         {quote ? <div className={styles.links}>
           <CreditAmount prefix={copy.newDeckPrice} value={quote.credits} />
-          <Button onClick={() => void launch(turn, quote)}>{copy.approveDeckPrice}</Button>
+          <Button onClick={() => void launch(turn, quote, launchFailure?.choices)}>{copy.approveDeckPrice}</Button>
         </div> : quoteFailed ? <StateNotice inline kind="error" action={{ label: copy.refreshQuote, onClick: refreshQuote }}>{copy.pricingUnavailable}</StateNotice>
           : <StateNotice inline kind="loading">{copy.pricingPending}</StateNotice>}
       </div> : launchError && (!generated || !needsDeckPayment) ? <StateNotice inline kind="error" action={launchRetry}>{launchError.message}</StateNotice> : null}

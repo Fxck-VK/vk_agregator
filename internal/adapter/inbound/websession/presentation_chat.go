@@ -15,6 +15,7 @@ import (
 	"vk-ai-aggregator/internal/service/modelcatalog"
 	"vk-ai-aggregator/internal/service/presentationintake"
 	"vk-ai-aggregator/internal/service/pricingcatalog"
+	"vk-ai-aggregator/internal/service/providermodels"
 	"vk-ai-aggregator/internal/service/textgeneration"
 )
 
@@ -47,9 +48,11 @@ type presentationChatTurnRequest struct {
 }
 
 type presentationChatGenerateRequest struct {
-	AcceptUpdatedQuote          bool   `json:"accept_updated_quote,omitempty"`
-	ModelID                     string `json:"model_id"`
-	ExpectedPresentationCredits int64  `json:"expected_presentation_credits"`
+	ConfirmGeneration           bool                              `json:"confirm_generation"`
+	Clarifications              presentationintake.Clarifications `json:"clarifications,omitempty"`
+	AcceptUpdatedQuote          bool                              `json:"accept_updated_quote,omitempty"`
+	ModelID                     string                            `json:"model_id"`
+	ExpectedPresentationCredits int64                             `json:"expected_presentation_credits"`
 }
 
 type safePresentationChatDeck struct {
@@ -74,17 +77,19 @@ type safePresentationChatTurn struct {
 }
 
 func (h *Handler) presentationChatQuote(r *http.Request) (modelcatalog.Model, pricingcatalog.PricingSnapshot, pricingcatalog.PricingSnapshot, bool) {
-	for _, id := range presentationTextModels {
-		if !h.releaseModelAllowed(r, id, "text") {
-			continue
-		}
-		model, turn, err := textgeneration.Resolve(id, "presentation chat pricing", h.cfg.TextModels, h.deps.ImagePricing)
-		if err != nil || turn.InternalCredits <= 0 {
-			continue
-		}
-		deck, err := pricingcatalog.PresentationTextSnapshot(turn)
-		if err == nil && deck.InternalCredits > 0 {
-			return model, turn, deck, true
+	return h.presentationPrices(r, pricingcatalog.PresentationFromChat)
+}
+
+func (h *Handler) presentationPrices(r *http.Request, stages int) (modelcatalog.Model, pricingcatalog.PricingSnapshot, pricingcatalog.PricingSnapshot, bool) {
+	const luna, script = pricingcatalog.PresentationPreferredTextModelID, pricingcatalog.PresentationScriptModelID
+	if h.releaseProfile(r) == "dev" && h.releaseModelAllowed(r, luna, "text") && providermodels.RuntimeRegistry().IsDEVSmokeModel(script) {
+		model, turn, err := textgeneration.Resolve(luna, "presentation pricing", h.cfg.TextModels, h.deps.ImagePricing)
+		_, scenario, scriptErr := textgeneration.Resolve(script, "presentation pricing", h.cfg.TextModels, h.deps.ImagePricing)
+		if err == nil && scriptErr == nil {
+			deck, err := pricingcatalog.PresentationBundle(turn, scenario, stages)
+			if err == nil {
+				return model, turn, deck, true
+			}
 		}
 	}
 	return modelcatalog.Model{}, pricingcatalog.PricingSnapshot{}, pricingcatalog.PricingSnapshot{}, false
@@ -452,7 +457,11 @@ func (h *Handler) buildVerifiedIntakeResult(ctx context.Context, chat *domain.Co
 	if raw == "" {
 		return presentationintake.Result{}, domain.ErrNotFound
 	}
-	result, err := presentationintake.Parse(raw, evidence)
+	params, _, ok := intakeTurnParams(chat, job)
+	if !ok {
+		return presentationintake.Result{}, domain.ErrInvalidInput
+	}
+	result, err := presentationintake.ParseTurn(raw, evidence, params.ModelID)
 	if err != nil || strings.TrimSpace(assistant.Text) == "" {
 		return presentationintake.Result{}, domain.ErrInvalidInput
 	}
@@ -548,6 +557,10 @@ func (h *Handler) generateFromPresentationChat(w http.ResponseWriter, r *http.Re
 	if resultJob == nil {
 		return
 	}
+	if !req.ConfirmGeneration {
+		writeError(w, http.StatusConflict, "presentation confirmation required")
+		return
+	}
 	params, _, valid := intakeTurnParams(chat, resultJob)
 	frozenQuote := params.ModelID == req.ModelID && params.PresentationCredits == req.ExpectedPresentationCredits
 	if !valid || resultJob.Status != domain.JobStatusSucceeded || req.ModelID == "" || req.ExpectedPresentationCredits <= 0 || !frozenQuote && !req.AcceptUpdatedQuote {
@@ -592,8 +605,13 @@ func (h *Handler) generateFromPresentationChat(w http.ResponseWriter, r *http.Re
 		writeError(w, http.StatusServiceUnavailable, "presentation chat result unavailable")
 		return
 	}
-	prompt := result.Brief.PresentationPrompt()
-	if prompt == "" || len(result.Brief.Missing()) != 0 {
+	brief, err := result.Brief.WithClarifications(req.Clarifications)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid presentation choices")
+		return
+	}
+	prompt := brief.PresentationPrompt()
+	if prompt == "" || len(brief.Missing()) != 0 {
 		writeError(w, http.StatusConflict, "presentation brief incomplete")
 		return
 	}

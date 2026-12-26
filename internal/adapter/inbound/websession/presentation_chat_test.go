@@ -25,13 +25,7 @@ import (
 
 func TestPresentationChatQuoteAndSeparateIntakeJob(t *testing.T) {
 	h, _, sessions, jobs, _ := newWebConversationMessageTestHandler(t)
-	prices, err := pricingcatalog.NewStaticCatalog()
-	if err != nil {
-		t.Fatal(err)
-	}
-	h.deps.ImagePricing = prices
-	h.cfg.Environment = "development"
-	h.cfg.TextModels = textgeneration.Models([]string{providermodels.PublicTextGemini37Flash}, prices)
+	setupPresentationModels(t, h)
 	owner := uuid.New()
 	routes := h.Routes()
 	quoteRequest := authenticatedConversationRequest(t, http.MethodGet, "/web/v1/presentation-chats/quote", sessions, owner)
@@ -43,7 +37,7 @@ func TestPresentationChatQuoteAndSeparateIntakeJob(t *testing.T) {
 		Deck  int64  `json:"credits"`
 		Turn  int64  `json:"turn_credits"`
 	}
-	if quoted.Code != http.StatusOK || json.Unmarshal(quoted.Body.Bytes(), &quote) != nil || quote.Deck <= 0 || quote.Turn <= 0 || quote.Model != providermodels.PublicTextGemini37Flash {
+	if quoted.Code != http.StatusOK || json.Unmarshal(quoted.Body.Bytes(), &quote) != nil || quote.Deck <= 0 || quote.Turn <= 0 || quote.Model != pricingcatalog.PresentationPreferredTextModelID {
 		t.Fatalf("quote: %d %s", quoted.Code, quoted.Body)
 	}
 	key := uuid.New()
@@ -96,9 +90,14 @@ func TestPresentationChatOnlyLaunchesCompleteEvidenceAndRecoversOneDeck(t *testi
 		staleQuote bool
 	}{
 		{
-			name:       "unsupported extracted count",
-			user:       "Тема Керамика. Цель обучение. Аудитория студенты. Стиль деловой. Тезисы история и техники.",
-			result:     `{"topic":"Керамика","slide_count":10,"count_evidence":"10 слайдов","purpose":"обучение","audience":"студенты","style":"деловой","key_points":"история и техники"}`,
+			name:       "topic only",
+			user:       "чёрные дыры",
+			result:     `{"topic":"чёрные дыры"}`,
+			wantStatus: http.StatusCreated,
+		}, {
+			name:       "unsupported explicit count",
+			user:       "Керамика на 8 слайдов",
+			result:     `{"topic":"Керамика","slide_count":10}`,
 			wantStatus: http.StatusConflict,
 		},
 		{
@@ -123,19 +122,17 @@ func TestPresentationChatOnlyLaunchesCompleteEvidenceAndRecoversOneDeck(t *testi
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			h, conversations, sessions, _, _ := newWebConversationMessageTestHandler(t)
-			prices, err := pricingcatalog.NewStaticCatalog()
-			if err != nil {
-				t.Fatal(err)
-			}
-			h.deps.ImagePricing = prices
-			h.cfg.Environment = "development"
-			modelID := providermodels.PublicTextGemini37Flash
-			h.cfg.TextModels = textgeneration.Models([]string{modelID}, prices)
+			prices := setupPresentationModels(t, h)
+			modelID := pricingcatalog.PresentationPreferredTextModelID
 			model, turnPrice, err := textgeneration.Resolve(modelID, tc.user, h.cfg.TextModels, prices)
 			if err != nil {
 				t.Fatal(err)
 			}
-			deckPrice, err := pricingcatalog.PresentationTextSnapshot(turnPrice)
+			script, err := prices.Snapshot(textgeneration.Key(pricingcatalog.PresentationScriptModelID))
+			if err != nil {
+				t.Fatal(err)
+			}
+			deckPrice, err := pricingcatalog.PresentationBundle(turnPrice, script, pricingcatalog.PresentationFromChat)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -192,8 +189,10 @@ func TestPresentationChatOnlyLaunchesCompleteEvidenceAndRecoversOneDeck(t *testi
 				routes.ServeHTTP(rec, req)
 				return rec
 			}
+			confirm := true
+			choices := "{}"
 			generate := func(credits int64, updatedQuote bool) *httptest.ResponseRecorder {
-				body := fmt.Sprintf(`{"model_id":%q,"expected_presentation_credits":%d,"accept_updated_quote":%t}`, modelID, credits, updatedQuote)
+				body := fmt.Sprintf(`{"model_id":%q,"expected_presentation_credits":%d,"accept_updated_quote":%t,"confirm_generation":%t,"clarifications":%s}`, modelID, credits, updatedQuote, confirm, choices)
 				req := safeWebConversationMessageRequest(t, sessions, owner, chat.ID, uuid.New(), body)
 				req.URL.Path = base + "/generate"
 				req.Header.Set("X-Epifera-Release-View", "dev")
@@ -215,6 +214,21 @@ func TestPresentationChatOnlyLaunchesCompleteEvidenceAndRecoversOneDeck(t *testi
 					}
 				}
 			}
+			if tc.name == "topic only" {
+				confirm = false
+				if blocked := generate(deckPrice.InternalCredits, false); blocked.Code != http.StatusConflict || len(jobs.decks) != 0 {
+					t.Fatal("unconfirmed launch created a job")
+				}
+				confirm = true
+				for _, invalid := range []string{`{"slide_count":7}`, `{"topic":"changed"}`, `{"model_id":"x"}`} {
+					choices = invalid
+					if blocked := generate(deckPrice.InternalCredits, false); blocked.Code != http.StatusBadRequest || len(jobs.decks) != 0 {
+						t.Fatal("invalid options accepted")
+					}
+				}
+				choices = `{"audience":"Для школьников","style":"Спокойно","purpose":"Объяснить","slide_count":10,"details":"Добавь аналогию"}`
+				intake.Brief.SlideCount = 10
+			}
 			got := generate(deckPrice.InternalCredits, tc.staleQuote)
 			if got.Code != tc.wantStatus {
 				t.Fatalf("finalize = %d %s, want %d", got.Code, got.Body, tc.wantStatus)
@@ -234,6 +248,13 @@ func TestPresentationChatOnlyLaunchesCompleteEvidenceAndRecoversOneDeck(t *testi
 				if !deck.IsWebPresentation() || json.Unmarshal(deck.Params, &booked) != nil || booked.ConversationID == chat.ID.String() ||
 					!strings.Contains(booked.Prompt, fmt.Sprintf("Ровно %d слайдов", intake.Brief.SlideCount)) || (intake.Brief.Notes != "" && !strings.Contains(booked.Prompt, intake.Brief.Notes)) {
 					t.Fatal("child lacks separate marked conversation and retained final brief")
+				}
+				if tc.name == "topic only" {
+					for _, want := range []string{"Для школьников", "Спокойно", "Объяснить", "Добавь аналогию", "чёрные дыры"} {
+						if !strings.Contains(booked.Prompt, want) {
+							t.Fatal("user choice lost")
+						}
+					}
 				}
 				deck.Status = domain.JobStatusAwaitingPayment
 				resumed := generate(deckPrice.InternalCredits, tc.staleQuote)

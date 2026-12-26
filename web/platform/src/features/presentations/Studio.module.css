@@ -234,7 +234,7 @@
 
 @media (width >= 48rem) {
   .workspaceStudio .workbench[data-brief] {
-    padding-block-start: clamp(0rem, calc(26dvh - 7rem), 10rem);
+    padding-block-start: clamp(0rem, calc(18dvh - 8rem), 7rem);
   }
 }
 

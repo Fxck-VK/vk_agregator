@@ -19,15 +19,28 @@ import (
 	"vk-ai-aggregator/internal/service/textgeneration"
 )
 
-func TestPresentationQuoteAndAccountJob(t *testing.T) {
-	h, conversations, sessions, jobs, _ := newWebConversationMessageTestHandler(t)
+func setupPresentationModels(t *testing.T, h *Handler) *pricingcatalog.Catalog {
+	t.Helper()
+	if err := providermodels.ConfigureDEVSmoke("development", true); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = providermodels.ConfigureDEVSmoke("development", false) })
 	prices, err := pricingcatalog.NewStaticCatalog()
 	if err != nil {
 		t.Fatal(err)
 	}
+	if err := prices.AddSupplemental(providermodels.RuntimeRegistry().DEVSmokePrices()); err != nil {
+		t.Fatal(err)
+	}
 	h.deps.ImagePricing = prices
 	h.cfg.Environment = "development"
-	h.cfg.TextModels = textgeneration.Models([]string{providermodels.PublicTextGemini37Flash}, prices)
+	h.cfg.TextModels = textgeneration.Models([]string{pricingcatalog.PresentationPreferredTextModelID, pricingcatalog.PresentationScriptModelID}, prices)
+	return prices
+}
+
+func TestPresentationQuoteAndAccountJob(t *testing.T) {
+	h, conversations, sessions, jobs, _ := newWebConversationMessageTestHandler(t)
+	setupPresentationModels(t, h)
 	owner := uuid.New()
 	conversation := seedWebMessageConversation(t, conversations, owner, domain.ConversationSourceWeb)
 	quoteRequest := authenticatedConversationRequest(t, http.MethodGet, "/web/v1/presentations/quote", sessions, owner)
@@ -38,12 +51,13 @@ func TestPresentationQuoteAndAccountJob(t *testing.T) {
 		Model   string `json:"model_id"`
 		Credits int64  `json:"credits"`
 	}
-	if w.Code != http.StatusOK || json.Unmarshal(w.Body.Bytes(), &quote) != nil || quote.Credits <= 0 || quote.Model != providermodels.PublicTextGemini37Flash {
+	if w.Code != http.StatusOK || json.Unmarshal(w.Body.Bytes(), &quote) != nil || quote.Credits <= 0 || quote.Model != pricingcatalog.PresentationPreferredTextModelID {
 		t.Fatalf("unexpected presentation quote, status %d", w.Code)
 	}
 	jobs.job = &domain.Job{ID: uuid.New(), Status: domain.JobStatusQueued}
+	prompt := "Test"
 	generate := func(account uuid.UUID, price int64, view string) int {
-		body := fmt.Sprintf(`{"prompt":"Test","model_id":%q,"expected_presentation_credits":%d}`, quote.Model, price)
+		body := fmt.Sprintf(`{"prompt":%q,"model_id":%q,"expected_presentation_credits":%d}`, prompt, quote.Model, price)
 		req := safeWebConversationMessageRequest(t, sessions, account, conversation.ID, uuid.New(), body)
 		req.URL.Path = "/web/v1/presentations/" + conversation.ID.String() + "/generate"
 		req.Header.Set("X-Epifera-Release-View", view)
@@ -56,11 +70,18 @@ func TestPresentationQuoteAndAccountJob(t *testing.T) {
 		generate(owner, quote.Credits, "prod") != http.StatusNotFound || len(jobs.inputs) != 0 {
 		t.Fatal("presentation admitted a mismatched quote, account or release")
 	}
+	for _, bad := range []string{"Космос на 8 слайдов", strings.Repeat("a", pricingcatalog.TextMaxInputTokens-512)} {
+		prompt = bad
+		if code := generate(owner, quote.Credits, "dev"); code != http.StatusBadRequest || len(jobs.inputs) != 0 {
+			t.Fatal("invalid editor input reserved a bundle")
+		}
+	}
+	prompt = "Test"
 	if code := generate(owner, quote.Credits, "dev"); code != http.StatusCreated || len(jobs.inputs) != 1 {
 		t.Fatalf("presentation job not accepted, status %d", code)
 	}
 	input := jobs.inputs[0]
-	if input.AccountID != owner || input.ResultMode != domain.ResultModeAccountHistory || input.PricingSnapshot.InternalCredits != quote.Credits {
+	if input.AccountID != owner || input.ResultMode != domain.ResultModeAccountHistory || input.PricingSnapshot.InternalCredits != quote.Credits || input.PricingSnapshot.PresentationStages != pricingcatalog.PresentationFromEditor {
 		t.Fatal("presentation job lost its account, delivery scope or server price")
 	}
 	if input.ConversationTitleRequested {
@@ -68,7 +89,7 @@ func TestPresentationQuoteAndAccountJob(t *testing.T) {
 	}
 }
 
-func TestPresentationPrefersQwenAndRejectsStaleGeminiLiteQuote(t *testing.T) {
+func TestPresentationRequiresLunaAndDeepSeekAndRejectsStaleQuotes(t *testing.T) {
 	if err := providermodels.ConfigureDEVSmoke("development", true); err != nil {
 		t.Fatal(err)
 	}
@@ -84,7 +105,7 @@ func TestPresentationPrefersQwenAndRejectsStaleGeminiLiteQuote(t *testing.T) {
 	const lite, qwen = "gemini_2_5_flash_lite", "qwen_3_7_flash"
 	h.deps.ImagePricing = prices
 	h.cfg.Environment = "development"
-	h.cfg.TextModels = textgeneration.Models([]string{providermodels.PublicTextGemini37Flash, providermodels.PublicTextGemini36Flash, qwen, lite}, prices)
+	h.cfg.TextModels = textgeneration.Models([]string{providermodels.PublicTextGemini37Flash, providermodels.PublicTextGemini36Flash, qwen, lite, pricingcatalog.PresentationPreferredTextModelID, pricingcatalog.PresentationScriptModelID}, prices)
 	owner := uuid.New()
 	conversation := seedWebMessageConversation(t, conversations, owner, domain.ConversationSourceWeb)
 	routes := h.Routes()
@@ -102,7 +123,7 @@ func TestPresentationPrefersQwenAndRejectsStaleGeminiLiteQuote(t *testing.T) {
 			t.Errorf("quote: status %d and body %s, want model %s / quoted stars %d", w.Code, w.Body, wantModel, wantCredits)
 		}
 	}
-	quote(qwen, 5)
+	quote(pricingcatalog.PresentationPreferredTextModelID, 5)
 	jobs.job = &domain.Job{ID: uuid.New(), Status: domain.JobStatusQueued}
 	submit := func(model string, presentation bool) *httptest.ResponseRecorder {
 		t.Helper()
@@ -122,14 +143,25 @@ func TestPresentationPrefersQwenAndRejectsStaleGeminiLiteQuote(t *testing.T) {
 	if w := submit(lite, true); w.Code != http.StatusConflict || len(jobs.inputs) != 0 || limiter.calls != 0 {
 		t.Fatalf("stale Gemini Lite quote should conflict before any job or rate-limit use: %d %s, %d jobs, %d limits", w.Code, w.Body, len(jobs.inputs), limiter.calls)
 	}
-	if w := submit(qwen, true); w.Code != http.StatusCreated || len(jobs.inputs) != 1 || jobs.inputs[0].PricingSnapshot.Key.TextModelID != qwen || jobs.inputs[0].PricingSnapshot.InternalCredits != 5 {
-		t.Fatalf("valid Qwen quote did not queue the exact five-star presentation: %d %s", w.Code, w.Body)
+	if w := submit(qwen, true); w.Code != http.StatusConflict || len(jobs.inputs) != 0 {
+		t.Fatal("stale Qwen quote accepted")
+	}
+	if w := submit(pricingcatalog.PresentationPreferredTextModelID, true); w.Code != http.StatusCreated || len(jobs.inputs) != 1 || jobs.inputs[0].PricingSnapshot.Key.TextModelID != pricingcatalog.PresentationPreferredTextModelID || jobs.inputs[0].PricingSnapshot.InternalCredits != 5 {
+		t.Fatalf("valid Luna quote did not queue the exact five-star presentation: %d %s", w.Code, w.Body)
 	}
 	if w := submit(qwen, false); w.Code != http.StatusCreated || len(jobs.inputs) != 2 || jobs.inputs[1].PricingSnapshot.Key.TextModelID != qwen || !strings.HasPrefix(jobs.inputs[1].IdempotencyKey, "web-chat:") {
 		t.Fatalf("ordinary Qwen chat changed: %d %s", w.Code, w.Body)
 	}
-	h.cfg.TextModels = textgeneration.Models([]string{providermodels.PublicTextGemini36Flash, lite}, prices)
-	quote(providermodels.PublicTextGemini36Flash, 0)
+	for _, id := range []string{pricingcatalog.PresentationPreferredTextModelID, pricingcatalog.PresentationScriptModelID} {
+		h.cfg.TextModels = textgeneration.Models([]string{providermodels.PublicTextGemini36Flash, qwen, id}, prices)
+		req := authenticatedConversationRequest(t, http.MethodGet, "/web/v1/presentations/quote", sessions, owner)
+		req.Header.Set("X-Epifera-Release-View", "dev")
+		w := httptest.NewRecorder()
+		routes.ServeHTTP(w, req)
+		if w.Code != http.StatusServiceUnavailable {
+			t.Fatal("incomplete bundle received a quote")
+		}
+	}
 }
 
 func TestReadPresentationByOwnedJobAndRecoverByConversation(t *testing.T) {

@@ -1,0 +1,19 @@
+[
+  {
+    "public_id": "deepseek_v4_1_flash",
+    "model": "deepseek-v4.1-flash",
+    "source": "https://api.apimart.ai/api/pricing/model?model=deepseek-v4.1-flash",
+    "checked_at": "2026-12-26",
+    "endpoint": "POST /v1/chat/completions",
+    "unit": "usd_per_million_tokens",
+    "group": "default",
+    "peak_price_factor": 0.8,
+    "peak_input": 0.2285712,
+    "peak_output": 0.9142856,
+    "input_micros_per_million": 228572,
+    "output_micros_per_million": 914286,
+    "max_input_tokens": 1000000,
+    "max_output_tokens": 393216,
+    "bounded_reply_credits": 5
+  }
+]

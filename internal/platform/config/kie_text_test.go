@@ -28,14 +28,14 @@ func TestKIETextRequiresExplicitVerificationAndCredentials(t *testing.T) {
 
 func TestAPIMartCandidateDEVReadinessDoesNotForgeFableVerification(t *testing.T) {
 	cfg := Config{Env: "development", FeatureDEVModelSmokeEnabled: true, APIMartProviderEnabled: true, APIMartAPIKey: "fixture", APIMartBaseURL: "https://api.apimart.ai/v1"}
-	if err := cfg.validateAPIMartText(); err != nil || len(cfg.APIMartTextModels()) != 29 {
+	if err := cfg.validateAPIMartText(); err != nil || len(cfg.APIMartTextModels()) != 30 {
 		t.Fatalf("DEV text unavailable: %v", err)
 	}
 	if !cfg.TextModelEnabled("gpt_5") || cfg.TextModelEnabled("unknown") {
 		t.Fatal("wrong text model gate")
 	}
 	cfg.FeatureTextClaudeFable51Enabled = true
-	if cfg.validateAPIMartText() == nil || len(cfg.APIMartTextModels()) != 29 {
+	if cfg.validateAPIMartText() == nil || len(cfg.APIMartTextModels()) != 30 {
 		t.Fatal("manual smoke bypassed Fable verification")
 	}
 	cfg.FeatureTextClaudeFable51Enabled = false
@@ -57,8 +57,8 @@ func TestAPIMartDEVTextExcludesUnavailableExactVersions(t *testing.T) {
 		"deepseek_v3_0324":   true,
 	}
 	models := cfg.APIMartTextModels()
-	if len(models) != 29 {
-		t.Errorf("worker DEV text routes=%d, want 29", len(models))
+	if len(models) != 30 {
+		t.Errorf("worker DEV text routes=%d, want 30", len(models))
 	}
 	for _, candidate := range providermodels.TextCandidates() {
 		want := !unavailable[candidate.PublicID]

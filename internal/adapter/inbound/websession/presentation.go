@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
-	"slices"
 	"strings"
 
 	"github.com/google/uuid"
@@ -12,19 +11,14 @@ import (
 	"vk-ai-aggregator/internal/domain"
 	"vk-ai-aggregator/internal/service/pricingcatalog"
 	"vk-ai-aggregator/internal/service/providermodels"
-	"vk-ai-aggregator/internal/service/textgeneration"
 )
-
-var presentationTextModels = []string{
-	pricingcatalog.PresentationPreferredTextModelID,
-	providermodels.PublicTextGemini37Flash,
-	providermodels.PublicTextGemini36Flash,
-}
 
 const legacyPresentationGeminiLiteModelID = "gemini_2_5_flash_lite"
 
 func presentationTextModel(id string) bool {
-	return slices.Contains(presentationTextModels, id)
+	// Keep historical turns readable. Only Luna can start new presentations.
+	return id == pricingcatalog.PresentationPreferredTextModelID || id == "qwen_3_7_flash" ||
+		id == providermodels.PublicTextGemini37Flash || id == providermodels.PublicTextGemini36Flash
 }
 
 func (h *Handler) requirePresentationPreview(w http.ResponseWriter, r *http.Request) bool {
@@ -40,18 +34,8 @@ func (h *Handler) quotePresentation(w http.ResponseWriter, r *http.Request) {
 	if !h.requirePresentationPreview(w, r) {
 		return
 	}
-	for _, id := range presentationTextModels {
-		if !h.releaseModelAllowed(r, id, "text") {
-			continue
-		}
-		model, quote, err := textgeneration.Resolve(id, "presentation pricing", h.cfg.TextModels, h.deps.ImagePricing)
-		if err != nil {
-			continue
-		}
-		quote, err = pricingcatalog.PresentationTextSnapshot(quote)
-		if err != nil {
-			continue
-		}
+	model, _, quote, ok := h.presentationPrices(r, pricingcatalog.PresentationFromEditor)
+	if ok {
 		writeJSON(w, http.StatusOK, struct {
 			ID      string `json:"model_id"`
 			Name    string `json:"model_name"`

@@ -5,6 +5,7 @@ import { type DeckAppearance, resolveDeckAppearance } from "./deck-appearance";
 import type { DeckSlide } from "./deck-content";
 import { slideImageFrameCSS } from "./slide-image-frame";
 import styles from "./DeckResult.module.css";
+import { TemplateSlide } from "./TemplateSlide";
 
 export function slideNumber(index: number) {
   return String(index + 1).padStart(2, "0");
@@ -14,6 +15,8 @@ export function DeckSlideView({ slide, index, total, style, appearance, revealed
   slide: DeckSlide; index: number; total: number; style: PresentationStyle; appearance: DeckAppearance; revealed?: number; choosingImage?: boolean; heading?: "h2" | "h3";
 }) {
   const cover = index === 0;
+  if (appearance.template) return <TemplateSlide page={cover ? appearance.template.cover : appearance.template.content}
+    slide={slide} index={index} total={total} cover={cover} appearance={appearance} revealed={revealed} choosingImage={choosingImage} heading={Heading} />;
   const photo = cover || Boolean(slide.image);
   const frame = slide.imageFrame;
   const { background, text, fontFamily } = resolveDeckAppearance(appearance, style, cover);

@@ -27,6 +27,7 @@ import (
 	"vk-ai-aggregator/internal/service/imagegeneration"
 	"vk-ai-aggregator/internal/service/joborchestrator"
 	"vk-ai-aggregator/internal/service/preparedjobexpiry"
+	"vk-ai-aggregator/internal/service/presentationintake"
 	"vk-ai-aggregator/internal/service/pricingcatalog"
 	"vk-ai-aggregator/internal/service/productcatalog"
 	"vk-ai-aggregator/internal/service/providermodels"
@@ -1605,8 +1606,8 @@ func (h *Handler) createTextOrMediaMessage(w http.ResponseWriter, r *http.Reques
 		writeError(w, http.StatusBadRequest, "invalid presentation price")
 		return
 	}
-	if presentation && !presentationTextModel(req.ModelID) {
-		if req.ModelID == legacyPresentationGeminiLiteModelID {
+	if presentation && req.ModelID != pricingcatalog.PresentationPreferredTextModelID {
+		if req.ModelID == legacyPresentationGeminiLiteModelID || presentationTextModel(req.ModelID) {
 			writeError(w, http.StatusConflict, "presentation quote changed")
 			return
 		}
@@ -1678,8 +1679,18 @@ func (h *Handler) createTextOrMediaMessage(w http.ResponseWriter, r *http.Reques
 	}
 	model, snapshot, resolveErr := textgeneration.Resolve(req.ModelID, req.Prompt, h.cfg.TextModels, h.deps.ImagePricing)
 	if presentation && resolveErr == nil {
-		snapshot, resolveErr = pricingcatalog.PresentationTextSnapshot(snapshot)
-		if resolveErr == nil && snapshot.InternalCredits != req.ExpectedPresentationCredits {
+		_, _, bundle, available := h.presentationPrices(r, pricingcatalog.PresentationFromEditor)
+		if !available {
+			writeError(w, http.StatusServiceUnavailable, "presentation unavailable")
+			return
+		}
+		snapshot = bundle
+		source, count := presentationintake.ScenarioSource(req.Prompt)
+		if count == 0 || len(source)+len(presentationintake.EditorBrief) > snapshot.TextInputTokenCap-512 {
+			writeError(w, http.StatusBadRequest, "invalid presentation brief")
+			return
+		}
+		if snapshot.InternalCredits != req.ExpectedPresentationCredits {
 			writeError(w, http.StatusConflict, "presentation price changed")
 			return
 		}

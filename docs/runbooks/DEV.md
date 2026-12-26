@@ -113,6 +113,18 @@ Claude Sonnet 5.5 and Gemini 3.1 Flash were absent; Sonnet 5 and Flash Lite Prev
 are not replacements. Dated facts and bounded prices are stored in
 `internal/service/pricingcatalog/testdata/apimart-text-20260929.json`.
 
+DEV presentations also require the private `deepseek_v4_1_flash` scenario
+route and `gpt_6_luna` for intake and review. Both use the existing APIMart
+DEV smoke configuration. A missing route closes new presentation quotes.
+The writer is absent from the standalone chat selector. Check the registry
+with `go run ./scripts/models/check` and the offline pipeline with
+`go test ./internal/worker -run TestPresentationPipeline`. A paid live
+check still requires a separate budget. This does not enable production.
+The [writer model](https://apimart.ai/model/llm/deepseek-v4.1-flash) and
+[Luna](https://apimart.ai/model/llm/gpt-6-luna) use their respective
+non-reasoning options for bounded slide output. The 2026-12-26 pricing
+fixture uses the peak rate, without the temporary off-peak discount.
+
 Chat routes use `POST /v1/chat/completions`, `stream:false` and `max_tokens:2048`.
 Qwen 3.8 Max instead uses `POST /v1/responses`, text-only `input`, `stream:false`
 and `max_output_tokens:2048`, as specified by its

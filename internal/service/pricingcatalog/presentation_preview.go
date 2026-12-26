@@ -1,13 +1,14 @@
 package pricingcatalog
 
 import (
+	"math"
 	"math/big"
 
 	"vk-ai-aggregator/internal/domain"
 	"vk-ai-aggregator/internal/service/economycatalog"
 )
 
-// PresentationPreviewPrices are estimates for one bounded text request and
+// PresentationPreviewPrices are estimates for a bounded presentation pipeline and
 // optionally one 1K cover. They do not admit or authorize a provider route.
 type PresentationPreviewPrices struct {
 	TextOnly  int64 `json:"textOnly"`
@@ -16,7 +17,54 @@ type PresentationPreviewPrices struct {
 
 // PresentationPreferredTextModelID also anchors the local estimate to the
 // model preferred by the DEV quote. Runtime admission remains authoritative.
-const PresentationPreferredTextModelID = "qwen_3_7_flash"
+const (
+	PresentationPreferredTextModelID = "gpt_6_luna"
+	PresentationScriptModelID        = "deepseek_v4_1_flash"
+	PresentationFromChat             = 2
+	PresentationFromEditor           = 3
+)
+
+// A chat turn already paid for the brief. The editor needs all three calls.
+// Aggregate the provider floors before rounding, without adding retail markups.
+func PresentationBundle(luna, script PricingSnapshot, stages int) (PricingSnapshot, error) {
+	if stages != PresentationFromChat && stages != PresentationFromEditor ||
+		!luna.Valid() || !script.Valid() || luna.PresentationStages != 0 || script.PresentationStages != 0 ||
+		luna.Key.TextModelID != PresentationPreferredTextModelID || script.Key.TextModelID != PresentationScriptModelID ||
+		luna.Floor.Unit != FloorUnitUSDMicros || script.Floor.Unit != luna.Floor.Unit || script.UnitConversion != luna.UnitConversion ||
+		script.TextInputTokenCap != luna.TextInputTokenCap || script.TextOutputTokenCap != luna.TextOutputTokenCap ||
+		luna.Floor.Amount > (math.MaxInt64-script.Floor.Amount)/int64(stages-1) {
+		return PricingSnapshot{}, ErrInvalidSnapshot
+	}
+	luna.PresentationStages = stages
+	luna.PresentationScriptModelID = script.Key.TextModelID
+	luna.PresentationScriptFloor = script.Floor.Amount
+	luna.Floor.Amount = luna.Floor.Amount*int64(stages-1) + script.Floor.Amount
+	luna.FloorAmountCap = luna.Floor.Amount
+	luna.Version = max(luna.Version, script.Version)
+	minimum, err := presentationRetail(luna)
+	if err != nil {
+		return PricingSnapshot{}, err
+	}
+	price := max(minimum, luna.InternalCredits, script.InternalCredits)
+	luna.InternalCredits, luna.InternalCreditCap, luna.DefaultDisplayCredits = price, price, price
+	luna.Multiplier = exactRetailMultiplier(luna.Floor.Amount, luna.UnitConversion, price)
+	luna.EconomicBasis = "cost_plus"
+	if !luna.Valid() {
+		return PricingSnapshot{}, ErrInvalidSnapshot
+	}
+	return luna, nil
+}
+
+func (s PricingSnapshot) validPresentationBundle() bool {
+	if s.PresentationStages == 0 {
+		return s.PresentationScriptModelID == "" && s.PresentationScriptFloor == 0
+	}
+	return (s.PresentationStages == PresentationFromChat || s.PresentationStages == PresentationFromEditor) &&
+		s.Key.Operation == domain.OperationTextGenerate && s.Key.TextModelID == PresentationPreferredTextModelID &&
+		s.PresentationScriptModelID == PresentationScriptModelID && s.Floor.Unit == FloorUnitUSDMicros &&
+		s.PresentationScriptFloor > 0 && s.PresentationScriptFloor < s.Floor.Amount && s.FloorAmountCap == s.Floor.Amount &&
+		s.InternalCreditCap == s.InternalCredits && (s.Floor.Amount-s.PresentationScriptFloor)%int64(s.PresentationStages-1) == 0
+}
 
 // PresentationTextSnapshot retains the admitted model, token caps and floor.
 // Its minimum retail price applies only to newly created presentation Jobs.
@@ -44,6 +92,14 @@ func PresentationTextSnapshot(snapshot PricingSnapshot) (PricingSnapshot, error)
 
 func PresentationPreviewQuote() (PresentationPreviewPrices, error) {
 	text, err := TextCandidateQuote(PresentationPreferredTextModelID)
+	if err != nil {
+		return PresentationPreviewPrices{}, err
+	}
+	script, err := TextCandidateQuote(PresentationScriptModelID)
+	if err != nil {
+		return PresentationPreviewPrices{}, err
+	}
+	text, err = PresentationBundle(text, script, PresentationFromEditor)
 	if err != nil {
 		return PresentationPreviewPrices{}, err
 	}

@@ -1,0 +1,125 @@
+.card {
+  display: grid;
+  gap: var(--space-4);
+  width: min(100%, 44rem);
+  min-inline-size: 0;
+  padding: clamp(0.875rem, 3vw, 1.5rem);
+  color: var(--color-text);
+  background: var(--color-panel);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+}
+.steps, .move, .footer, .options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+.steps {
+  gap: var(--space-1);
+  border-block-end: 1px solid var(--color-border);
+  padding-block-end: var(--space-3);
+}
+.step {
+  min-block-size: 2rem;
+  font-size: .875rem;
+  border-radius: var(--radius-sm);
+  padding: var(--space-1) var(--space-2);
+  color: var(--color-text-muted);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+.step:hover, .step[aria-pressed="true"] {
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+}
+.step[aria-pressed="true"] { color: var(--color-accent); }
+.step[data-answered="true"] { position: relative; }
+.step[data-answered="true"]::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: calc(50% - 0.125rem);
+  inset-block-end: -0.2rem;
+  inline-size: 0.25rem;
+  block-size: 0.25rem;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+.body {
+  min-width: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+.question {
+  font-size: clamp(1.05rem, 2vw, 1.25rem);
+  line-height: 1.3;
+  font-weight: var(--font-weight-semibold);
+  margin: 0;
+}
+.card .choice {
+  min-block-size: 2.5rem;
+  max-inline-size: 100%;
+  border-radius: 2rem;
+  overflow-wrap: anywhere;
+  font-size: .9375rem;
+  line-height: 1.35;
+}
+.card .choice[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 9%, transparent);
+}
+.field {
+  min-width: 0;
+  width: 100%;
+  padding: var(--space-3);
+  border: 1px solid var(--color-input-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-workspace);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.4;
+  resize: vertical;
+}
+.card :is(button, input, textarea):focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.hint, .source {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: .875rem;
+  line-height: 1.5;
+}
+.source summary { cursor: pointer; }
+.footer { justify-content: space-between; }
+.footer button { min-block-size: 2.75rem; }
+.card .create {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--color-text-on-accent);
+  background: var(--color-accent);
+  font-weight: var(--font-weight-semibold);
+}
+.price {
+  padding-inline-start: var(--space-3);
+  border-inline-start: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+}
+.card .create:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-accent) 90%, var(--color-text));
+}
+@container (max-width: 28rem) {
+  .move, .card .create { width: 100%; }
+  .move button { flex: 1; }
+  .step { font-size: .8125rem; min-height: 2.25rem; padding-inline: 0.32rem; }
+  .steps { gap: .125rem; justify-content: space-between; }
+  .card .choice { padding-inline: 0.625rem; font-size: .875rem; }
+  .hint { font-size: .8125rem; }
+  .body { gap: var(--space-2); }
+}

@@ -35,6 +35,7 @@ func TextCandidates() []TextCandidate {
 		{"gemini_2_5_flash", "Gemini 2.5 Flash", "gemini-2.5-flash", TextCandidateCheckedAt, 0, 0},
 		{"gemini_2_5_flash_lite", "Gemini 2.5 Flash Lite", "gemini-2.5-flash-lite", TextCandidateCheckedAt, 0, 0},
 		{"deepseek_v4_pro", "DeepSeek V4 Pro", "deepseek-v4-pro", TextCandidateCheckedAt, 1000000, 393216},
+		{"deepseek_v4_1_flash", "DeepSeek V4.1 Flash", "deepseek-v4.1-flash", "2026-12-26", 1000000, 393216},
 		{"deepseek_v4_flash", "DeepSeek V4 Flash", "deepseek-v4-flash", TextCandidateCheckedAt, 128000, 16000},
 		{"deepseek_v3_2", "DeepSeek V3.2", "deepseek-v3.2", TextCandidateCheckedAt, 0, 0},
 		{"deepseek_v3_2_exp", "DeepSeek V3.2 Exp", "deepseek-v3.2-exp", TextCandidateCheckedAt, 0, 0},
@@ -115,6 +116,9 @@ func DraftTextContract(c TextCandidate) modelcontract.Contract {
 		{ID: "chat", URL: APIMartChatDocumentation, CheckedAt: c.CheckedAt},
 		{ID: "metadata", URL: "https://docs.apimart.ai/ru/api-reference/texts/models/list", CheckedAt: c.CheckedAt},
 		{ID: "price", URL: "https://api.apimart.ai/api/pricing/model?model=" + c.ModelCode, CheckedAt: c.CheckedAt},
+	}
+	if c.ModelCode == "deepseek-v4.1-flash" {
+		sources = append(sources, modelcontract.Source{ID: "model-guide", URL: "https://apimart.ai/model/llm/deepseek-v4.1-flash", CheckedAt: c.CheckedAt})
 	}
 	if c.ModelCode == "qwen3.8-max" {
 		sources = append(sources,

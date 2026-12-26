@@ -12,7 +12,7 @@ import (
 )
 
 func TestAPIMartDocumentedTextModels(t *testing.T) {
-	models := []string{"gpt-5", "gpt-5.1", "gpt-5-chat-latest", "gpt-5-mini", "claude-opus-4-6", "claude-sonnet-4-6", "claude-opus-4-5-20251101", "gemini-3.5-flash", "gemini-3.1-pro-preview", "gemini-3-pro-preview", "gemini-3-pro-preview-thinking", "gemini-3-flash-preview", "gemini-2.5-pro", "gemini-2.5-flash", "gemini-2.5-flash-lite", "deepseek-v4-pro", "deepseek-v4-flash", "deepseek-v3.2", "deepseek-v3.2-exp", "deepseek-r1-250528", "deepseek-v3-0324"}
+	models := []string{"gpt-5", "gpt-5.1", "gpt-5-chat-latest", "gpt-5-mini", "claude-opus-4-6", "claude-sonnet-4-6", "claude-opus-4-5-20251101", "gemini-3.5-flash", "gemini-3.1-pro-preview", "gemini-3-pro-preview", "gemini-3-pro-preview-thinking", "gemini-3-flash-preview", "gemini-2.5-pro", "gemini-2.5-flash", "gemini-2.5-flash-lite", "deepseek-v4-pro", "deepseek-v4-flash", "deepseek-v4.1-flash", "deepseek-v3.2", "deepseek-v3.2-exp", "deepseek-r1-250528", "deepseek-v3-0324"}
 	models = append(models, "gpt-6-sol", "gpt-6-luna", "gpt-5.4", "gpt-5.3-codex", "gpt-5.2", "claude-opus-5-5", "claude-haiku-4-5-20251001", "kimi-k3", "qwen3.7-flash", "grok-4.5", "grok-4.6", "grok-4.7")
 	for _, model := range models {
 		t.Run(model, func(t *testing.T) {

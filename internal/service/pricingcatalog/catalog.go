@@ -322,6 +322,9 @@ func (p ProductPrice) Snapshot() (PricingSnapshot, error) {
 // and exact backend pricing facts, but no prompt, provider payload, private URL
 // or provider-native model id.
 type PricingSnapshot struct {
+	PresentationStages        int            `json:"presentation_stages,omitempty"`
+	PresentationScriptModelID string         `json:"presentation_script_model_id,omitempty"`
+	PresentationScriptFloor   int64          `json:"presentation_script_floor,omitempty"`
 	EconomicBasis             string         `json:"economic_basis,omitempty"`
 	RetailPolicyVersion       int            `json:"retail_policy_version,omitempty"`
 	MusicPaidTrackCount       int            `json:"music_paid_track_count,omitempty"`
@@ -349,6 +352,9 @@ type PricingSnapshot struct {
 // Valid reports whether a snapshot has the minimum data needed to keep an old
 // job price stable after catalog changes.
 func (s PricingSnapshot) Valid() bool {
+	if !s.validPresentationBundle() {
+		return false
+	}
 	switch s.EconomicBasis {
 	case "", "study24", "cost_plus", "protected_reference", "operator_fixed":
 	default:

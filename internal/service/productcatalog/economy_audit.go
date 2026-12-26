@@ -101,6 +101,28 @@ func AuditWorkspaceEconomy(c WorkspaceModelList) (EconomicAudit, error) {
 		bases[id][q.EconomicBasis] = true
 		return nil
 	}
+	// The writer is private to presentations. Check both its own floor
+	// and each combined reservation independently of public chat models.
+	script, err := pricingcatalog.TextCandidateQuote(pricingcatalog.PresentationScriptModelID)
+	if err != nil {
+		return report, err
+	}
+	if err = check(script.Key.TextModelID, script); err != nil {
+		return report, err
+	}
+	luna, err := pricingcatalog.TextCandidateQuote(pricingcatalog.PresentationPreferredTextModelID)
+	if err != nil {
+		return report, err
+	}
+	for _, stages := range []int{pricingcatalog.PresentationFromChat, pricingcatalog.PresentationFromEditor} {
+		bundle, err := pricingcatalog.PresentationBundle(luna, script, stages)
+		if err != nil {
+			return report, err
+		}
+		if err = check(luna.Key.TextModelID, bundle); err != nil {
+			return report, err
+		}
+	}
 	// Include all already-priced hidden routes and explicit operator products.
 	for _, p := range prices.Prices() {
 		id := p.Key.ImageModelID

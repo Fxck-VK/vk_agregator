@@ -6,23 +6,21 @@ import (
 	"testing"
 )
 
-func TestParseOnlyAcceptsUserEvidenceAndAsksAllMissing(t *testing.T) {
+func TestParseOnlyAcceptsUserEvidenceAndDefaultsCount(t *testing.T) {
 	result, err := Parse(`{"topic":"Керамика","slide_count":10,"count_evidence":"10","audience":"инвесторы","purpose":"познакомить с ремеслом","style":"минимализм","key_points":"история и техники","notes":"источник: музейный каталог"}`, []string{
 		"Тема: Керамика. Цель — познакомить с ремеслом. Мне позже исполнится 10 лет.",
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Equal(result.Brief.Missing(), []string{"slide_count", "audience", "style", "key_points"}) {
+	if len(result.Brief.Missing()) != 0 || result.Brief.SlideCount != 5 || result.Brief.Style != "" || result.Brief.Audience != "" || result.Brief.KeyPoints != "" {
 		t.Fatalf("unexpected missing fields: %v", result.Brief.Missing())
 	}
 	if result.Brief.Topic != "Керамика" || result.Brief.Purpose != "познакомить с ремеслом" || result.Brief.Notes != "" {
 		t.Fatalf("unexpected brief: %+v", result.Brief)
 	}
-	for _, question := range []string{"5 или 10", "аудитория", "стиль", "тезисы"} {
-		if !strings.Contains(result.Reply, question) {
-			t.Fatalf("reply lacks %q: %s", question, result.Reply)
-		}
+	if strings.Contains(result.Reply, "?") {
+		t.Fatal("optional fields blocked generation")
 	}
 }
 
@@ -52,7 +50,7 @@ func TestParseCompleteBriefBuildsEditorCompatibleGenerationPrompt(t *testing.T) 
 func TestParseDelegationDoesNotInventTopicOrSlideCount(t *testing.T) {
 	const response = `{"topic":"Вымышленная тема","slide_count":5,"count_evidence":"5","purpose":"реши сам","audience":"реши сам","style":"реши сам","key_points":"реши сам"}`
 	result, err := Parse(response, []string{"Остальное реши сам."})
-	if err != nil || !slices.Equal(result.Brief.Missing(), []string{"topic", "slide_count"}) {
+	if err != nil || !slices.Equal(result.Brief.Missing(), []string{"topic"}) {
 		t.Fatalf("expected only explicitly required fields: %+v, %v", result, err)
 	}
 	if prompt := result.Brief.PresentationPrompt(); prompt != "" {
@@ -124,7 +122,7 @@ func TestParseRequiresATopicEvenWhenEverythingElseIsDelegated(t *testing.T) {
 func TestParseDoesNotRecycleOnePhraseAsAnEntireBrief(t *testing.T) {
 	result, err := Parse(`{"topic":"Музей","slide_count":5,"count_evidence":"5 слайдов","purpose":"Музей","audience":"Музей","style":"Музей","key_points":"Музей"}`,
 		[]string{"Тема — Музей", "5 слайдов"})
-	if err != nil || !slices.Equal(result.Brief.Missing(), []string{"purpose", "audience", "style", "key_points"}) {
+	if err != nil || len(result.Brief.Missing()) != 0 || result.Brief.Purpose+result.Brief.Audience+result.Brief.Style+result.Brief.KeyPoints != "" {
 		t.Fatalf("accepted one phrase as multiple fields: %+v, %v", result, err)
 	}
 }
@@ -155,5 +153,82 @@ func TestParseRejectsUnverifiedOrNonTopicEvidence(t *testing.T) {
 				t.Fatal("unverified topic evidence made the deck ready to generate")
 			}
 		})
+	}
+}
+
+func TestShortTopicsStartWithoutFollowup(t *testing.T) {
+	for _, topic := range []string{"чёрные дыры", "Кофе", "3D-печать", "Как работает турбина?", "AI", "Мосты и тоннели"} {
+		raw := `{"topic":"` + topic + `","slide_count":10,"count_evidence":"10"}`
+		got, err := Parse(raw, []string{topic})
+		if err != nil || got.Brief.Topic != topic || got.Brief.SlideCount != 5 || got.Brief.Missing() == nil || len(got.Brief.Missing()) != 0 || got.Brief.PresentationPrompt() == "" || strings.Contains(got.Reply, "?") {
+			t.Error("short topic was blocked")
+		}
+		old, err := ParseTurn(raw, []string{topic}, "qwen_3_7_flash")
+		if err != nil || len(old.Brief.Missing()) == 0 {
+			t.Fatal("historical chat auto-started")
+		}
+	}
+}
+func TestMissingTopicAndExplicitCounts(t *testing.T) {
+	for _, msg := range []string{"привет!", "нет", "🧑", "реши сам", "10", "сделай презентацию", "Сделай 5 слайдов"} {
+		got, err := Parse(`{"topic":"`+msg+`"}`, []string{msg})
+		if err != nil || !slices.Equal(got.Brief.Missing(), []string{"topic"}) || strings.Count(got.Reply, "?") != 1 {
+			t.Error("non-topic triggered generation")
+		}
+	}
+	for message, count := range map[string]int{"на десять слайдов": 10, "10": 10, "8 слайдов": 0, "восемь слайдов": 0, "100 слайдов": 0, "не 5 слайдов": 0, "5 или 10 слайдов": 0, "для 10 класса": 5} {
+		got, err := Parse(`{"topic":"Физика"}`, []string{"Физика", message})
+		if err != nil || got.Brief.SlideCount != count {
+			t.Errorf("count %q: got %d", message, got.Brief.SlideCount)
+		}
+	}
+}
+
+func TestAssumptionsNeverReplaceUserEvidence(t *testing.T) {
+	const raw = `{"topic":"Черные дыры","suggested_purpose":"объяснить на примере","suggested_audience":"школьники"}`
+	got, err := Parse(raw, []string{"чёрные дыры"})
+	if err != nil || got.Brief.Topic != "чёрные дыры" || got.Brief.Audience != "" || got.Brief.Purpose != "" {
+		t.Fatal("lost original title or treated a suggestion as evidence")
+	}
+	prompt := got.Brief.PresentationPrompt()
+	if strings.Count(prompt, "(предположение)") != 2 || !strings.Contains(prompt, "школьники") {
+		t.Fatal("lost assumptions")
+	}
+	got, err = Parse(`{"topic":"Космос","audience":"для физиков","suggested_audience":"школьники"}`, []string{"Космос для физиков"})
+	if err != nil || got.Brief.Audience != "для физиков" || strings.Contains(got.Brief.PresentationPrompt(), "школьники") {
+		t.Fatal("replaced explicit audience")
+	}
+	got, err = Parse(raw, []string{"Привет"})
+	if err != nil || got.Brief.PresentationPrompt() != "" {
+		t.Fatal("suggestions created a topic")
+	}
+}
+
+func TestScenarioFormatAndSlideCount(t *testing.T) {
+	one := "## Тема\n- Тезис\n"
+	if !ValidScenario(strings.Repeat(one, 10), 10) || ValidScenario(strings.Repeat(one, 10), 5) {
+		t.Fatal("wrong number of slides")
+	}
+	for _, bad := range []string{"# Заголовок\n- текст", "## Без тезиса", "Введение\n" + one, one + "- один\n- два\n- три\n", one + "- " + strings.Repeat("ф", 301), "## " + strings.Repeat("я", 161) + "\n- мысль"} {
+		if ValidScenario(strings.Repeat(one, 4)+bad, 5) {
+			t.Fatal("uneditable content passed validation")
+		}
+	}
+}
+
+func TestClarificationsDoNotInventTopicOrRequireAllAnswers(t *testing.T) {
+	choices := Clarifications{Audience: "Коллеги", SlideCount: 10, Details: "Сравнить два метода"}
+	if got, err := (Brief{}).WithClarifications(choices); err != nil || got.PresentationPrompt() != "" {
+		t.Fatal("missing topic bypassed")
+	}
+	original := Brief{Topic: "Мосты", Notes: "Только факты", Style: "деловой", SlideCount: 5}
+	got, err := original.WithClarifications(choices)
+	if err != nil || got.SlideCount != 10 || got.Style != original.Style || got.Notes != "Только факты\nСравнить два метода" || original.SlideCount != 5 {
+		t.Fatal("lost original facts or user choices")
+	}
+	for _, bad := range []Clarifications{{Details: strings.Repeat("x", 501)}, {Style: "\x00"}, {Audience: strings.Repeat("ы", 161)}, {SlideCount: 8}} {
+		if _, err := original.WithClarifications(bad); err == nil {
+			t.Fatal("invalid choice accepted")
+		}
 	}
 }

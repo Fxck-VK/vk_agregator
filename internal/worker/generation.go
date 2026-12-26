@@ -111,7 +111,12 @@ func (g *GenerationWorker) Process(ctx context.Context, task queue.Task) error {
 		attribute.String("operation", string(job.OperationType)),
 		tracing.CorrelationAttr(job.CorrelationID),
 	)
-	submitted, err := provider.Submit(submitCtx, req)
+	var submitted domain.ProviderTask
+	if job.IsWebPresentation() && intent != nil && req.Provider == domain.ProviderAPIMart {
+		submitted, err = g.submitPresentation(submitCtx, job, provider, req)
+	} else {
+		submitted, err = provider.Submit(submitCtx, req)
+	}
 	if err != nil {
 		class := classOf(err)
 		tracing.RecordError(submitSpan, err)

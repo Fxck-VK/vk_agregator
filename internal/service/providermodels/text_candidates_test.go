@@ -58,7 +58,7 @@ func TestTextCandidateContractsRemainHonestDrafts(t *testing.T) {
 			t.Fatal("unwired inputs enabled")
 		}
 	}
-	if len(seen) != 34 {
+	if len(seen) != 35 {
 		t.Fatal("incomplete documented list")
 	}
 }

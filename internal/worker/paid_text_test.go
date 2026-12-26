@@ -57,7 +57,8 @@ func (r *interruptedTextCheckpoint) Update(ctx context.Context, task *domain.Pro
 
 func TestPaidTextRestartUsesArtifactWithoutSecondProviderCall(t *testing.T) {
 	for _, model := range providermodels.KnownPaidTextModels() {
-		if model.Retired {
+		// The presentation-only writer is exercised under its bundle reservation.
+		if model.Retired || model.PublicID == pricingcatalog.PresentationScriptModelID {
 			continue
 		}
 		t.Run(model.PublicID, func(t *testing.T) {

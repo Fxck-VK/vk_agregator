@@ -7,7 +7,7 @@ import (
 )
 
 func TestTextCandidatePricesMatchPublicEvidenceAndBoundedReply(t *testing.T) {
-	for _, source := range []string{"testdata/apimart-text-20260928.json", "testdata/apimart-text-20260929.json"} {
+	for _, source := range []string{"testdata/apimart-text-20260928.json", "testdata/apimart-text-20260929.json", "testdata/apimart-text-20261226.json"} {
 		t.Run(source, func(t *testing.T) { checkTextCandidatePrices(t, source) })
 	}
 }

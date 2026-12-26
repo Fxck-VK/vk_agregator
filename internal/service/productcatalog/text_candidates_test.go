@@ -31,7 +31,7 @@ func TestTextCandidateCatalogToSubmission(t *testing.T) {
 		t.Fatal(err)
 	}
 	list := WorkspaceCatalog(WorkspaceConfig{TextModels: runtime.TextModels, Pricing: prices, IncludePendingText: true})
-	if len(list.Items) != 35 || len(cfg.APIMartTextModels()) != 29 {
+	if len(list.Items) != 35 || len(cfg.APIMartTextModels()) != 30 {
 		t.Fatal("missing or duplicated text candidates")
 	}
 	unavailable := map[string]bool{
@@ -42,6 +42,12 @@ func TestTextCandidateCatalogToSubmission(t *testing.T) {
 		"deepseek_v3_0324":   true,
 	}
 	for _, c := range providermodels.TextCandidates() {
+		if c.PublicID == pricingcatalog.PresentationScriptModelID {
+			if !slices.Contains(cfg.APIMartTextModels(), c.ModelCode) || slices.ContainsFunc(list.Items, func(m WorkspaceModel) bool { return m.ID == c.PublicID }) {
+				t.Fatal("script route must be internal")
+			}
+			continue
+		}
 		m := pendingByID(t, list, c.PublicID)
 		if unavailable[c.PublicID] {
 			if m.Verification != "pending-verification" || m.Operations[0].Enabled || slices.Contains(cfg.APIMartTextModels(), c.ModelCode) {

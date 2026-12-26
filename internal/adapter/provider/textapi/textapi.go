@@ -142,8 +142,15 @@ func (p *Provider) Submit(ctx context.Context, req domain.ProviderRequest) (doma
 		}
 	case openAIChat:
 		body["max_tokens"] = limit
-		if req.DisableTextThinking && p.provider == domain.ProviderAPIMart && req.ModelCode == "qwen3.7-flash" {
-			body["enable_thinking"] = false
+		if req.DisableTextThinking && p.provider == domain.ProviderAPIMart {
+			switch req.ModelCode {
+			case "qwen3.7-flash":
+				body["enable_thinking"] = false
+			case "gpt-6-luna":
+				body["reasoning_effort"] = "none"
+			case "deepseek-v4.1-flash":
+				body["thinking"] = map[string]string{"type": "disabled"}
+			}
 		}
 		body["messages"] = []any{map[string]string{"role": "system", "content": trusted}, map[string]string{"role": "user", "content": req.Prompt}}
 	default:

@@ -22,9 +22,22 @@ body while keeping verified buyer contact, identity, idempotency and ledger
 checks. Operator NPD receipt issuance remains external/manual. No schema change.
 # Current implementation addendum: app surfaces and backend core
 
-The DEV presentation studio submits one account-owned web text Job per deck through
-the presentation quote and generate routes. The worker saves the moderated answer
-for that job before finalization. A retry after an interrupted history write uses
+The DEV presentation studio submits one account-owned web text Job per deck.
+The worker uses GPT-6 Luna for the brief, DeepSeek V4.1 Flash for the scenario
+and Luna for review. In presentation chat, the separately priced Luna turn
+already supplies the brief. A verified topic is sufficient and defaults to
+five slides. An explicit supported selection overrides the default.
+The chat offers optional clarifications without another paid turn. It never
+starts a deck on read. The account owner confirms the deck price and choices
+on the generate request. The server verifies the latest turn, keeps its topic
+and validates the optional audience, goal, style, slide count and notes as
+untrusted input before creating the child job.
+The server freezes the remaining two or three calls in one deck reservation.
+Both DEV routes must be available. The worker holds one durable paid-submit
+claim across all stages, keeps drafts in memory and checks the final slide
+structure before the usual private artifact, moderation and delivery steps.
+Historical turns retain their original readiness rules and paid jobs retain
+their booked route. A retry after an interrupted history write uses
 the durable provider result. The owner-only presentation read matches the original
 job and exposes its status and saved answer. The studio can reopen a run by URL,
 edit the assembled slides and export an editable PowerPoint in the browser.

@@ -8,10 +8,11 @@ import { LandingDialog } from "@/components/public/landing/LandingDialog";
 import { Button } from "@/components/ui/Button/Button";
 import { presentationDeckCopy } from "@/i18n/presentation-deck";
 import { browserSessionSnapshot } from "@/lib/web-api/browser-session-state";
-import { type DeckAppearance, resolveDeckAppearance } from "./deck-appearance";
+import { type DeckAppearance, resolveDeckAppearance, withDeckTemplate } from "./deck-appearance";
 import type { Brief, DeckSlide } from "./deck-content";
 import { downloadDeck } from "./deck-download";
 import { DeckAppearanceSettings } from "./PresentationSettings";
+import { TemplatePicker } from "./TemplatePicker";
 import { prepareSlideImage, slideImageTypes, slideImageUploadLimit } from "./slide-image";
 import { defaultSlideImageFrame, type SlideImageFrame } from "./slide-image-frame";
 import { SlideImageFrameEditor } from "./SlideImageFrameEditor";
@@ -299,6 +300,8 @@ export function DeckResult({ slides, brief, appearance, canGenerateImage = false
           <p>{copy.deckSummary(slides.length, brief.style)}</p>
         </div>
         <div className={styles.actions}>
+          {!show && <TemplatePicker topic={brief.topic} value={appearance.template}
+            onChange={template => changeAppearance(withDeckTemplate(appearance, template))} />}
           {!show && <DeckAppearanceSettings value={appearance} onChange={changeAppearance} lightByDefault={previewIndex !== 0}
             colorFallbacks={resolveDeckAppearance(appearance, brief.style, previewIndex === 0)} />}
           <Button variant="outline" disabled={editing || imageBusy} onClick={onNew}>{copy.newPresentation}</Button>
@@ -320,7 +323,7 @@ export function DeckResult({ slides, brief, appearance, canGenerateImage = false
             {choosingImage ? <SlideImageFrameEditor value={imagePlacement.frame}
               onChange={frame => setImagePlacement({ frame })} onCancel={closeImagePlacement}
               onNext={() => setImagePlacement({ frame: imagePlacement.frame, prompt: copy.imagePrompt(brief.topic, current.title) })}>
-              <DeckSlideView slide={preview} index={previewIndex} total={previewTotal} style={brief.style} appearance={appearance} choosingImage />
+              <DeckSlideView slide={{ ...preview, imageFrame: imagePlacement.frame }} index={previewIndex} total={previewTotal} style={brief.style} appearance={appearance} choosingImage />
             </SlideImageFrameEditor> : <DeckSlideView slide={preview} index={previewIndex} total={previewTotal} style={brief.style} appearance={appearance} />}
             {!editing && !show && !imagePlacement && navigation}
           </div>
@@ -357,7 +360,7 @@ export function DeckResult({ slides, brief, appearance, canGenerateImage = false
                 {preparingImage ? copy.imagePreparing : index === 0 ? copy.changeCover : current.image ? copy.replaceImage : copy.uploadImage}
               </Button>
               {canGenerateImage && <Button ref={imageButton} variant="outline" disabled={imageBusy}
-                onClick={() => setImagePlacement({ frame: current.imageFrame ?? defaultSlideImageFrame })}>{copy.generateImage}</Button>}
+                onClick={() => setImagePlacement({ frame: current.imageFrame ?? (index === 0 ? appearance.template?.cover : appearance.template?.content)?.picture ?? defaultSlideImageFrame })}>{copy.generateImage}</Button>}
               {current.image && <Button variant="outline" disabled={imageBusy} onClick={removeImage}>{index === 0 ? copy.resetCover : copy.removeImage}</Button>}
             </div>
           )}

@@ -1,21 +1,23 @@
 "use client";
 
-import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import { AssetIcon } from "@/components/icons/AssetIcon";
 import { LandingArrow } from "@/components/public/landing/LandingPrimitives";
 import { StateNotice } from "@/components/ui/AsyncState/AsyncState";
 import { Button } from "@/components/ui/Button/Button";
 import { presentationDeckCopy } from "@/i18n/presentation-deck";
 import { presentationHistoryCopy } from "@/i18n/presentation-studio";
-import { defaultDeckAppearance, type DeckAppearance } from "./deck-appearance";
+import { defaultDeckAppearance, type DeckAppearance, withDeckTemplate } from "./deck-appearance";
 import { emptyBrief, readDeck, type Brief, type DeckSlide } from "./deck-content";
 import { downloadDeck } from "./deck-download";
 import { readDeckJob } from "./deck-generation";
-import { getDeckAppearance, getDeckDraft, readDeckBrief, type DeckRun } from "./deck-run";
+import { getDeckAppearance, getDeckDraft, readDeckBrief, saveDeckAppearance, type DeckRun } from "./deck-run";
+import { TemplatePicker } from "./TemplatePicker";
 import { DeckSlideView, slideNumber } from "./DeckSlideView";
 import styles from "./PresentationViewer.module.css";
 
 const copy = presentationDeckCopy.result;
+const subscribe = () => () => {};
 
 type Deck = { brief: Brief; slides: readonly DeckSlide[]; appearance: DeckAppearance };
 
@@ -25,7 +27,11 @@ export function PresentationViewer({ back, accountId, run, example }: {
   run?: DeckRun;
   example?: Pick<Deck, "brief" | "slides">;
 }) {
-  const [deck, setDeck] = useState<Deck | null>(() => example ? { ...example, appearance: defaultDeckAppearance } : null);
+  const [current, setDeck] = useState<Deck | null>(null);
+  const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
+  const deck = current ?? (example && {
+    ...example, appearance: hydrated ? getDeckAppearance("preview", "example") ?? defaultDeckAppearance : defaultDeckAppearance,
+  });
   const [failed, setFailed] = useState(false);
   const [revision, retry] = useState(0);
   const [index, setIndex] = useState(0);
@@ -83,6 +89,13 @@ export function PresentationViewer({ back, accountId, run, example }: {
   return <section className={styles.viewer} aria-labelledby="presentation-view-title" onKeyDown={navigate}>
     <header className={styles.header}>
       {back}
+      {deck && <TemplatePicker value={deck.appearance.template} topic={deck.brief.topic} onChange={template => {
+        const appearance = withDeckTemplate(deck.appearance, template);
+        const saved = example ? saveDeckAppearance("preview", "example", appearance)
+          : accountId && job && saveDeckAppearance(accountId, job, appearance);
+        setDeck({ ...deck, appearance });
+        setExportNotice(saved ? "" : copy.appearanceDraftUnavailable);
+      }} />}
       {deck && <Button variant="outline" className={styles.downloadButton} disabled={exporting} onClick={save}>
         <AssetIcon iconName="download" source="/assets/icons/ui/download-white.svg" />
         {exporting ? copy.exportPending : copy.downloadPowerPoint}
@@ -102,7 +115,7 @@ export function PresentationViewer({ back, accountId, run, example }: {
           <LandingArrow />
         </Button>
       </div>}
-      {exportNotice && <StateNotice inline kind={exportNotice === copy.exportFailed ? "error" : "success"}>{exportNotice}</StateNotice>}
+      {exportNotice && <StateNotice inline kind={exportNotice === copy.exportFailed || exportNotice === copy.appearanceDraftUnavailable ? "error" : "success"}>{exportNotice}</StateNotice>}
     </> : failed || unavailable ? (
       <StateNotice kind="error" action={unavailable ? undefined : { label: presentationHistoryCopy.retry, onClick: () => {
         setFailed(false);

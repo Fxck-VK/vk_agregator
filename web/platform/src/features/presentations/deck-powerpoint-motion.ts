@@ -6,7 +6,7 @@ export function powerpointTransition(transition: DeckAppearance["transition"] | 
   return "";
 }
 
-function revealParagraph(shapeId: number, paragraph: number) {
+function revealParagraph(shapeId: number, paragraph: number, whole = false) {
   // The root and main sequence use IDs 1 and 2. Each click owns four time nodes.
   const id = 3 + paragraph * 4;
   const startImmediately = '<p:stCondLst><p:cond delay="0"/></p:stCondLst>';
@@ -16,7 +16,7 @@ function revealParagraph(shapeId: number, paragraph: number) {
     `<p:par><p:cTn id="${id + 2}" presetID="1" presetClass="entr" presetSubtype="0" fill="hold" grpId="0" nodeType="clickEffect">`,
     `${startImmediately}<p:childTnLst><p:set><p:cBhvr>`,
     `<p:cTn id="${id + 3}" dur="1" fill="hold">${startImmediately}</p:cTn>`,
-    `<p:tgtEl><p:spTgt spid="${shapeId}"><p:txEl><p:pRg st="${paragraph}" end="${paragraph}"/></p:txEl></p:spTgt></p:tgtEl>`,
+    `<p:tgtEl><p:spTgt spid="${shapeId}">${whole ? "" : `<p:txEl><p:pRg st="${paragraph}" end="${paragraph}"/></p:txEl>`}</p:spTgt></p:tgtEl>`,
     '<p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst>',
     '</p:cBhvr><p:to><p:strVal val="visible"/></p:to></p:set>',
     '</p:childTnLst></p:cTn></p:par>',
@@ -29,6 +29,16 @@ function revealParagraph(shapeId: number, paragraph: number) {
 export function powerpointParagraphTiming(shapeId: number, count: number) {
   if (count === 0) return "";
   const steps = Array.from({ length: count }, (_, paragraph) => revealParagraph(shapeId, paragraph));
+  return sequence(steps, `<p:bldP spid="${shapeId}" grpId="0" build="p"/>`);
+}
+
+export function powerpointObjectTiming(ids: number[]) {
+  if (!ids.length) return "";
+  return sequence(ids.map((id, i) => revealParagraph(id, i, true)),
+    ids.map(id => `<p:bldP spid="${id}" grpId="0" build="allAtOnce"/>`).join(""));
+}
+
+function sequence(steps: string[], builds: string) {
   return [
     '<p:timing><p:tnLst><p:par><p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst>',
     '<p:seq concurrent="1" nextAc="seek"><p:cTn id="2" dur="indefinite" nodeType="mainSeq"><p:childTnLst>',
@@ -37,6 +47,6 @@ export function powerpointParagraphTiming(shapeId: number, count: number) {
     '<p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst>',
     '<p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst>',
     '</p:seq></p:childTnLst></p:cTn></p:par></p:tnLst>',
-    `<p:bldLst><p:bldP spid="${shapeId}" grpId="0" build="p"/></p:bldLst></p:timing>`,
+    `<p:bldLst>${builds}</p:bldLst></p:timing>`,
   ].join("");
 }

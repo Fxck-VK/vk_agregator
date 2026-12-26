@@ -227,7 +227,13 @@ func (s *Service) Complete(ctx context.Context, job *domain.Job, conversationID 
 		if err != nil {
 			return err
 		}
-		result, err := presentationintake.Parse(answer, evidence)
+		var params struct {
+			ModelID string `json:"model_id"`
+		}
+		if err := json.Unmarshal(job.Params, &params); err != nil {
+			return ErrInvalidPresentationIntakeOutput
+		}
+		result, err := presentationintake.ParseTurn(answer, evidence, params.ModelID)
 		if err != nil {
 			// Leave the raw provider response in the private moderated artifact.
 			// The browser read exposes only a normalized failure until retried.

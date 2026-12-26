@@ -87,6 +87,9 @@ func WorkspaceCatalog(cfg WorkspaceConfig) WorkspaceModelList {
 		add(image.ID, image.Name, "Создание изображений по текстовому описанию.", WorkspaceOperation{ID: "generate", Kind: "image", Enabled: true, Inputs: inputs, Image: &controls}, false)
 	}
 	for _, model := range cfg.TextModels {
+		if model.ID == pricingcatalog.PresentationScriptModelID {
+			continue
+		}
 		if model.ID != providermodels.PublicTextChatGPT && (cfg.Pricing == nil || model.EstimateCredits <= 0) {
 			continue
 		}

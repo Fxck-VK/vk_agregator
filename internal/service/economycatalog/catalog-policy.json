@@ -98,6 +98,12 @@
       "reason": "Compatible verified reference rate; otherwise provider floor times3 rounded up to5 stars."
     },
     {
+      "id": "deepseek_v4_1_flash",
+      "kind": "text",
+      "mode": "reference_or_cost",
+      "reason": "Compatible verified reference rate; otherwise provider floor times3 rounded up to5 stars."
+    },
+    {
       "id": "deepseek_v4_flash",
       "kind": "text",
       "mode": "reference_or_cost",

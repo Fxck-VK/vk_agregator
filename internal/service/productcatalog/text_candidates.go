@@ -8,6 +8,9 @@ import (
 func pendingTextWorkspaceModels() []WorkspaceModel {
 	var out []WorkspaceModel
 	for _, c := range providermodels.TextCandidates() {
+		if c.PublicID == pricingcatalog.PresentationScriptModelID {
+			continue
+		}
 		q, err := pricingcatalog.TextCandidateQuote(c.PublicID)
 		if err != nil {
 			continue

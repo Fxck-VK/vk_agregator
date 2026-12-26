@@ -17,10 +17,14 @@ import Link from "@/i18n/Link";
 import { webBrowserFetch } from "@/lib/web-api/browser";
 import { parseAccountProfile } from "@/lib/web-api/contracts";
 import { PresentationExample } from "./PresentationExample";
+import { TemplatePicker } from "./TemplatePicker";
+import { signatureExamples } from "@/i18n/presentation-templates";
+import { signatureId } from "./signature-scenes";
+import { TemplateSlide } from "./TemplateSlide";
 import { PresentationFieldButton, PresentationSelect } from "./PresentationSelect";
 import { DeckRequest } from "./DeckRequest";
 import { DeckResult } from "./DeckResult";
-import { defaultDeckAppearance, type DeckAppearance } from "./deck-appearance";
+import { defaultDeckAppearance, type DeckAppearance, withDeckTemplate } from "./deck-appearance";
 import { downloadFile, emptyBrief, presentationPrompt, readDeck, type Brief, type DeckSlide } from "./deck-content";
 import { getDeckAppearance, getDeckDraft, parseDeckRun, readDeckBrief, replaceDeckRun, saveDeckAppearance, saveDeckDraft, type DeckRun } from "./deck-run";
 import { presentationHistoryExample } from "./presentation-history.preview";
@@ -31,7 +35,7 @@ const scenarios = Object.values(presentationStyles);
 const styleOptions = scenarios.map(value => ({ value, label: value }));
 const slideCountOptions = (["5", "10"] as const).map(value => ({ value, label: labels.slideCount(Number(value)) }));
 // In-memory handoff across the server-verified guest → account remount in this tab.
-let loginDraft: { accountId: string; brief: Brief } | null = null;
+let loginDraft: { accountId: string; brief: Brief; appearance: DeckAppearance } | null = null;
 
 export function PresentationStudio({ accountId, local, localApiUnavailable = false, initialRun, workspace = false }: {
   accountId?: string;
@@ -52,7 +56,8 @@ export function PresentationStudio({ accountId, local, localApiUnavailable = fal
   const [mode, setMode] = useState<"external" | "account">(!run && (localApiUnavailable || local && !accountId) ? "external" : "account");
   const [source, setSource] = useState("");
   const [slides, setSlides] = useState<DeckSlide[]>([]);
-  const [appearance, setAppearance] = useState(defaultDeckAppearance);
+  const [appearance, setAppearance] = useState(() => loginDraft && loginDraft.accountId === accountId ? loginDraft.appearance : defaultDeckAppearance);
+  const signature = signatureId(appearance.template);
   const [busy, setBusy] = useState(false);
   const [generationProgress, setGenerationProgress] = useState("");
   const [editing, setEditing] = useState(false);
@@ -76,10 +81,11 @@ export function PresentationStudio({ accountId, local, localApiUnavailable = fal
       const path = emptyPreview
         ? presentationHistoryExample.path + "&preview=empty"
         : presentationHistoryExample.path;
+      saveDeckAppearance("preview", "example", appearance);
       router.replace(path);
     }, 2400);
     return () => window.clearTimeout(timer);
-  }, [emptyPreview, generatingExample, router]);
+  }, [appearance, emptyPreview, generatingExample, router]);
   useEffect(() => {
     if (previousStep.current !== step) {
       heading.current?.focus({ preventScroll: workspace });
@@ -106,9 +112,10 @@ export function PresentationStudio({ accountId, local, localApiUnavailable = fal
     advance();
   }
   const rememberRun = useCallback((next: DeckRun) => {
+    if (accountId && next.job && appearance.template) saveDeckAppearance(accountId, next.job, appearance);
     setRun(next);
     replaceDeckRun(next);
-  }, []);
+  }, [accountId, appearance]);
 
   const restoreBrief = useCallback((original: string) => {
     const restored = readDeckBrief(original);
@@ -145,7 +152,7 @@ export function PresentationStudio({ accountId, local, localApiUnavailable = fal
       if (run && resultJob && run.job !== resultJob) rememberRun({ conversation: run.conversation, job: resultJob });
       if (original === undefined && accountId && job) saveDeckDraft(accountId, job, next);
       setSlides(next);
-      setAppearance(accountId && job ? getDeckAppearance(accountId, job) ?? defaultDeckAppearance : defaultDeckAppearance);
+      if (accountId && job) setAppearance(getDeckAppearance(accountId, job) ?? defaultDeckAppearance);
       setStep(2);
       setEditing(false);
       setProblem("");
@@ -166,7 +173,7 @@ export function PresentationStudio({ accountId, local, localApiUnavailable = fal
       const response = await webBrowserFetch("/web/v1/me", { cache: "no-store" });
       if (!response.ok) throw new Error();
       const profile = parseAccountProfile(await response.json());
-      loginDraft = { accountId: profile.account_id, brief };
+      loginDraft = { accountId: profile.account_id, brief, appearance };
       router.refresh();
     } catch { setNotice(labels.signInPending); }
   }
@@ -186,9 +193,12 @@ export function PresentationStudio({ accountId, local, localApiUnavailable = fal
   function startOver() {
     backToBrief();
     setBrief(emptyBrief);
+    setAppearance(defaultDeckAppearance);
     setSlides([]);
   }
 
+  const templates = <TemplatePicker topic={brief.topic} expanded={workspace} value={appearance.template}
+    onChange={template => setAppearance(withDeckTemplate(appearance, template))} />;
   const steps = <ol className={styles.steps} aria-label={labels.stepsLabel}>{labels.steps.map((label, i) =>
     <li key={label} aria-current={i === step ? "step" : undefined} data-done={i < step}>
       <span className={styles.stepBadge} aria-hidden="true" title={workspace && i === 1 && isGenerating ? progress : undefined}>
@@ -253,6 +263,7 @@ export function PresentationStudio({ accountId, local, localApiUnavailable = fal
                   <div className={styles.audiencePanel}>{audienceFields}</div>
                 </PopoverPanel>
               </>} />
+              {templates}
             </div>
           </WorkspaceStartContent> : <form onSubmit={submitBrief} className={styles.form}>
             <label htmlFor="deck-topic" className={styles.sr}>{labels.topicLabel}</label>
@@ -263,6 +274,7 @@ export function PresentationStudio({ accountId, local, localApiUnavailable = fal
               <div className={styles.more}>{audienceFields}</div>
             </details>
             {problem && <p className={styles.error} role="alert">{problem}</p>}
+            {templates}
             <Button className={styles.primary} type="submit">{labels.continue} <LandingArrow /></Button>
           </form> : <>
             {!busy && (!run || editing) && <button className={styles.back} onClick={backToBrief}>{labels.back}</button>}
@@ -290,10 +302,13 @@ export function PresentationStudio({ accountId, local, localApiUnavailable = fal
         {!workspace && <aside className={styles.preview} aria-label={labels.previewLabel}>
           <div className={styles.previewHead}><span>{brief.topic.trim() ? labels.coverSketch : labels.exampleDesign}</span><span>16:9</span></div>
           <div className={styles.canvas}>
-            <div className={styles.cover} data-style={brief.style}>
+            {appearance.template ? <TemplateSlide page={appearance.template.cover} cover heading="span" thumbnail
+              slide={signature ? { title: brief.topic.trim() || signatureExamples[signature][0].title, points: [] }
+                : { title: brief.topic.trim() || labels.exampleTopic, points: [labels.slideCount(brief.count)] }} appearance={appearance} />
+              : <div className={styles.cover} data-style={brief.style}>
               <div className={styles.photo}><HomePicture photo="workflowStart" original sizes="(max-width: 767px) 36vw, 215px" /></div>
               <div className={styles.coverText}><span>{brief.style === presentationStyles.educational ? labels.educationalDeck : labels.businessDeck}</span><strong>{brief.topic.trim() || labels.exampleTopic}</strong><i aria-hidden="true" /></div>
-            </div>
+            </div>}
           </div>
           <div className={styles.previewFoot}><span>{labels.slideCount(brief.count)}</span>
             {(accountId || local) && <PresentationExample />}

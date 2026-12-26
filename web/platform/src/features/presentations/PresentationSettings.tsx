@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/ui/Button/Button";
 import { ModeSwitchPanel } from "@/components/ui/ModeSwitchPanel/ModeSwitchPanel";
 import { PopoverPanel } from "@/components/ui/PopoverPanel/PopoverPanel";
+import { templateCopy } from "@/i18n/presentation-templates";
 import { presentationExampleRu } from "@/i18n/presentation-example";
 import { defaultDeckAppearance, type DeckAppearance } from "./deck-appearance";
 import { PresentationColors, parsePresentationColors, type PresentationColorFallbacks, type PresentationColorValues } from "./PresentationColors";
@@ -71,19 +72,21 @@ export function DeckAppearanceSettings({ value, onChange, lightByDefault = true,
   return <AppearanceSettings
     value={value}
     lightByDefault={lightByDefault}
+    templateFont={!!value.template}
     colorFallbacks={colorFallbacks}
     portalLayer={portalLayer}
     transition={{ value: value.transition, onChange: transition => onChange({ ...value, transition }) }}
     onChange={next => onChange({ ...next, transition: value.transition })}
-    onReset={() => onChange(defaultDeckAppearance)}
+    onReset={() => onChange({ ...defaultDeckAppearance, template: value.template })}
   />;
 }
 
 type SharedAppearance = Omit<PresentationAppearance, "modules">;
 type SlideTransition = DeckAppearance["transition"];
 
-function AppearanceSettings({ value, table = false, lightByDefault, colorFallbacks, showFreeLabel = false, portalLayer = 170, transition, onChange, onReset }: {
+function AppearanceSettings({ value, templateFont, table = false, lightByDefault, colorFallbacks, showFreeLabel = false, portalLayer = 170, transition, onChange, onReset }: {
   value: SharedAppearance;
+  templateFont?: boolean;
   table?: boolean;
   lightByDefault: boolean;
   colorFallbacks?: PresentationColorFallbacks;
@@ -108,7 +111,7 @@ function AppearanceSettings({ value, table = false, lightByDefault, colorFallbac
         <p className={styles.settingsTitle}>{copy.ariaLabel}</p>
         <ModeSwitchPanel ariaLabel={copy.sectionLabel} items={sections} activeID={section} onChange={setSection} density="compact" fullWidth />
         {section === "colors" ? <PresentationColors value={value.colors} table={table} light={light} colorFallbacks={colorFallbacks} onChange={colors => onChange({ ...value, colors })} /> : <>
-          <div className={styles.setting}><span>{copy.font}</span><ModeSwitchPanel ariaLabel={copy.font} items={fonts} activeID={value.font} onChange={font => onChange({ ...value, font })} density="compact" fullWidth /></div>
+          <div className={styles.setting}><span>{copy.font}</span><ModeSwitchPanel ariaLabel={copy.font} items={templateFont ? fonts.map(item => item.id === "geist" ? { ...item, label: templateCopy.fromTemplate } : item) : fonts} activeID={value.font} onChange={font => onChange({ ...value, font })} density="compact" fullWidth /></div>
           <div className={styles.setting}><span>{copy.background}</span><ModeSwitchPanel ariaLabel={copy.background} items={backgrounds} activeID={value.background} onChange={background => onChange({ ...value, background })} density="compact" fullWidth /></div>
           <div className={styles.setting}><span>{copy.animation}</span><ModeSwitchPanel ariaLabel={copy.animation} items={animationModes} activeID={value.animation} onChange={animation => onChange({ ...value, animation })} density="compact" fullWidth /></div>
           {transition && <div className={styles.setting}><span>{copy.transition}</span><ModeSwitchPanel ariaLabel={copy.transition} items={copy.transitions} activeID={transition.value} onChange={transition.onChange} density="compact" fullWidth /></div>}
