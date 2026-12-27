@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/Button/Button";
 import { StateNotice } from "@/components/ui/AsyncState/AsyncState";
 import { CreditAmount } from "@/components/ui/CreditAmount/CreditAmount";
+import { DurationPicker } from "@/components/ui/DurationPicker/DurationPicker";
 import { InputControlChip } from "@/components/ui/InputControlChip/InputControlChip";
 import { InputSurface } from "@/components/ui/InputSurface/InputSurface";
 import { ChatComposer } from "@/components/chat/ChatComposer/ChatComposer";
@@ -304,16 +305,20 @@ const durationModeLabels: Record<MusicDurationMode, MessageKey> = {
   custom: "music.duration.custom",
 };
 
+const lyriaDurations = Array.from({ length: 240 }, (_, index) => index + 1);
+const sunoDurations = Array.from({ length: 71 }, (_, index) => 10 + index * 5);
+const fadeDurations = Array.from({ length: 60 }, (_, index) => index + 1);
+
 const outputFormats: readonly MusicOutputFormat[] = ["mp3", "m4a", "wav"];
 const emptyReusableAssets: MusicReusableAssets = { customModels: [], personas: [], voices: [] };
 const operationGroups: readonly OperationGroup[] = [
   {
     id: "ideas",
-    operationIds: ["lyrics", "inspo", "sounds", "upload", "upload_cover", "upload_extend", "create_model"],
+    operationIds: ["inspo", "upload", "upload_cover", "upload_extend", "create_model"],
   },
   {
     id: "improve",
-    operationIds: ["extend", "cover", "remaster", "upsample_tags", "add_vocals", "add_instrumental", "add_stem", "voice", "persona"],
+    operationIds: ["extend", "remaster", "add_vocals", "add_instrumental", "add_stem"],
   },
   {
     id: "edit",
@@ -735,14 +740,6 @@ export function MusicWorkspace({
       .filter((operation): operation is MusicWorkspaceOperation => operation !== undefined),
   })).filter((group) => group.operations.length > 0);
 
-  const openCreation = (nextMode: MusicCreationMode, instrumental = false) => {
-    onModeChange(nextMode);
-    updateDraft({ instrumental });
-    onActiveOperationChange(null);
-    setToolAnchor(null);
-    settingsTriggerRef.current?.scrollIntoView?.({ block: "center" });
-    setSettingsOpen(true);
-  };
   const closeTool = () => {
     onActiveOperationChange(null);
   };
@@ -773,14 +770,14 @@ export function MusicWorkspace({
     ? continuationModelIds.includes(track.modelId ?? selectedModelId)
     : operations.some(operation => operation.id === "extend" && operation.enabled));
   const primaryAudioIds: readonly MusicOperationID[] = [
-    "cover", "mashup", "stems", "stems_all", "add_vocals", "add_instrumental", "upload_cover", "upload_extend",
+    "mashup", "stems", "stems_all", "add_vocals", "add_instrumental", "upload_cover", "upload_extend",
   ];
   const audioOperations = primaryAudioIds
     .map((id) => operationById.get(id))
     .filter((op): op is MusicWorkspaceOperation => op !== undefined);
   const otherGroups = availableGroups.map((group) => ({
     ...group,
-    operations: group.operations.filter((op) => !primaryAudioIds.includes(op.id) && op.id !== "lyrics" && op.id !== "sounds"),
+    operations: group.operations.filter((op) => !primaryAudioIds.includes(op.id)),
   })).filter((group) => group.operations.length > 0);
   const renderTool = (operation: MusicWorkspaceOperation) => (
     <MusicToolCard
@@ -794,7 +791,6 @@ export function MusicWorkspace({
       }}
       operation={operation}
       panelId={toolId}
-      unavailable={!operation.enabled || modelDisabledReason !== null}
     />
   );
   const requiresImportedSource = panelOperationId === "add_vocals" || panelOperationId === "add_instrumental";
@@ -904,35 +900,6 @@ export function MusicWorkspace({
           </PopoverPanel>
         </form>
         {!toolOpen ? <WorkspaceStatus state={state} /> : null}
-        <div className={`${styles.toolGrid} ${styles.quickTools}`}>
-          {generateOperation ? <>
-            <MusicToolCard
-              active={trackSettingsOpen && mode === "own_lyrics"}
-              busy={busy}
-              description={msg("music.studio.ownSongDescription")}
-              icon="own_lyrics"
-              label={msg("music.studio.ownSong")}
-              onClick={() => openCreation("own_lyrics")}
-              operation={generateOperation}
-              panelId={settingsId}
-              unavailable={!generateOperation.enabled || modelDisabledReason !== null}
-            />
-            {selectedModelId !== "lyria_3_5" ? (
-              <MusicToolCard
-                active={trackSettingsOpen && draft.instrumental}
-                busy={busy}
-                description={msg("music.studio.instrumentalSongDescription")}
-                icon="instrumental"
-                label={msg("music.shared.instrumental")}
-                onClick={() => openCreation("description", true)}
-                operation={generateOperation}
-                panelId={settingsId}
-                unavailable={!generateOperation.enabled || modelDisabledReason !== null}
-              />
-            ) : null}
-          </> : null}
-          {(["lyrics", "sounds"] as const).map((id) => { const operation = operationById.get(id); return operation ? renderTool(operation) : null; })}
-        </div>
       </div>
 
       {audioOperations.length > 0 || otherGroups.length > 0 ? (
@@ -1197,6 +1164,8 @@ function AdvancedControls({
   const msg = useMessages();
   const showPersonaSelector = personaEnabled && reusableAssets.personas.length > 0;
   const showCustomModelSelector = customModelEnabled && reusableAssets.customModels.length > 0;
+  const targetDuration = clamp(Math.round(draft.targetDurationSec), lyria ? 1 : 10, lyria ? 240 : 360);
+  const durationOptions = lyria ? lyriaDurations : targetDuration % 5 === 0 ? sunoDurations : [...sunoDurations, targetDuration];
 
   return (
     <section aria-label={msg("music.advanced.aria")} className={styles.card}>
@@ -1249,16 +1218,15 @@ function AdvancedControls({
         </label> : null}
       </div>
       {draft.targetDurationMode === "custom" ? (
-        <div className={styles.durationSlider}>
-          <span>{msg("music.advanced.targetDurationValue", { value: clamp(draft.targetDurationSec, lyria ? 1 : 10, lyria ? 240 : 360) })}</span>
-          <RangeSlider
-            aria-label={msg("music.advanced.targetDuration")}
+        <div className={styles.durationPicker}>
+          <span>{msg("music.advanced.targetDuration")}</span>
+          <DurationPicker
+            label={msg("music.advanced.targetDuration")}
             disabled={busy}
-            max={lyria ? 240 : 360}
-            min={lyria ? 1 : 10}
-            onValueChange={(targetDurationSec) => updateDraft({ targetDurationSec })}
-            step={lyria ? 1 : 5}
-            value={clamp(draft.targetDurationSec, lyria ? 1 : 10, lyria ? 240 : 360)}
+            onChange={(targetDurationSec) => updateDraft({ targetDurationSec })}
+            options={durationOptions}
+            portalLayer={172}
+            value={targetDuration}
           />
         </div>
       ) : null}
@@ -1662,14 +1630,17 @@ function ActionParameterForm({
         ) : null}
 
         {operation.id === "fade_in" || operation.id === "fade_out" ? (
-          <NumberField
-            disabled={busy}
-            label={msg("music.parameters.durationFade")}
-            max={60}
-            min={1}
-            onChange={(fadeSeconds) => onChange({ fadeSeconds })}
-            value={draft.fadeSeconds ?? 5}
-          />
+          <div className={styles.durationPicker}>
+            <span>{msg("music.parameters.durationFade")}</span>
+            <DurationPicker
+              disabled={busy}
+              label={msg("music.parameters.durationFade")}
+              onChange={(fadeSeconds) => onChange({ fadeSeconds })}
+              options={fadeDurations}
+              portalLayer={172}
+              value={clamp(Math.round(draft.fadeSeconds ?? 5), 1, 60)}
+            />
+          </div>
         ) : null}
 
         {operation.id === "adjust_speed" ? (

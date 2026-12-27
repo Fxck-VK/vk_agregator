@@ -36,7 +36,39 @@ export const localWorkspacePreviewChatModels = projectChatModelCatalog(localWork
 
 const localPreviewCranePrompt = "Создай фотореалистичное изображение: белый бумажный журавль парит на пушистом облаке в тёплой солнечной комнате с высоким арочным окном. Вертикальный кадр 2:3.";
 
+const photoSeries = {
+  id: "20000000-0000-4000-8000-000000000030",
+  title: "Три фото 9:16",
+  first_model_id: "seedream_5_0_lite",
+  created_at: "2026-09-12T12:00:00Z",
+  updated_at: "2026-09-12T12:01:00Z",
+} satisfies ConversationItem;
+const photoSeriesJob = {
+  id: "30000000-0000-4000-8000-000000000030",
+  status: "succeeded",
+  prompt: "Покажи девушку в красном пальто на одной улице в трёх вариантах — осенью, в сумерках и зимой.",
+  model_id: photoSeries.first_model_id,
+  model_name: "Seedream 5.0 Lite",
+  image_quality: "2K",
+  aspect_ratio: "9:16",
+  output_count: 3,
+  cost_estimate: 90,
+  created_at: photoSeries.created_at,
+  updated_at: photoSeries.updated_at,
+} as const;
+const photoSeriesFiles = [187400, 178946, 145946].map((size_bytes, index) => ({
+  path: `/assets/images/image-generator/edit-${index + 1}.webp`,
+  artifact: {
+    id: `40000000-0000-4000-8000-00000000003${index + 1}`,
+    width: 675,
+    height: 1200,
+    mime_type: "image/webp",
+    size_bytes,
+  },
+}));
+
 export const localWorkspacePreviewConversations: ConversationItem[] = [
+  photoSeries,
   {
     id: "20000000-0000-4000-8000-000000000004",
     title: "Журавль на облаке",
@@ -185,12 +217,27 @@ export const localWorkspacePreviewImageJobResults: Readonly<Record<string, Image
 };
 
 export const localWorkspacePreviewImageArtifactPaths: Readonly<Record<string, string>> = {
+  ...Object.fromEntries(photoSeriesFiles.map(({ artifact, path }) => [artifact.id, path])),
   "40000000-0000-4000-8000-000000000001": "/assets/images/inspiration/paper-crane-cloud.png",
   "40000000-0000-4000-8000-000000000002": "/assets/images/workspace/neirohub-how-it-works-poster.png",
   "40000000-0000-4000-8000-000000000003": "/assets/images/models/default-model-87465de8.png",
 };
 
 export const localWorkspacePreviewConversationMessages: Readonly<Record<string, ConversationMessageList>> = {
+  [photoSeries.id]: {
+    items: [
+      {
+        id: "24000000-0000-4000-8000-000000000031",
+        seq: 1, role: "user", text: photoSeriesJob.prompt, rating: null, created_at: photoSeries.created_at,
+      },
+      {
+        id: "24000000-0000-4000-8000-000000000032",
+        seq: 2, role: "assistant", text: "", rating: null, created_at: photoSeries.updated_at,
+        images: photoSeriesFiles.map(({ artifact }) => ({ job: photoSeriesJob, artifact })),
+      },
+    ],
+    has_more_before: false,
+  },
   "20000000-0000-4000-8000-000000000004": {
     items: [
       {

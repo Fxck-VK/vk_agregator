@@ -46,6 +46,52 @@ describe("ModelSelector", () => {
     expect(within(screen.getByRole("dialog")).getByRole("button", { name: /^Nano Banana Pro/ })).toBeInTheDocument();
   });
 
+  it("cycles through the search and enabled results in both directions", () => {
+    const onSelect = vi.fn();
+    const models: ModelSelectorModel[] = [
+      { id: "nano_banana_2", name: "Nano Banana 2", category: "images", categories: ["images"] },
+      { id: "nano_banana_archived", name: "Nano Banana Archived", category: "images", categories: ["images"], disabled: true },
+      { id: "nano_banana_pro", name: "Nano Banana Pro", category: "images", categories: ["images"] },
+    ];
+    render(<ModelSelector models={models} onSelect={onSelect} selectedModelId={models[0].id} renderInPortal />);
+    const trigger = screen.getByRole("button");
+    fireEvent.click(trigger);
+    const search = screen.getByRole("searchbox");
+    fireEvent.change(search, { target: { value: "nano banana" } });
+    const results = within(screen.getByRole("region", { name: "Результаты поиска" }));
+    const first = results.getByRole("button", { name: /^Nano Banana 2/ });
+    const last = results.getByRole("button", { name: /^Nano Banana Pro/ });
+    const viewport = screen.getByRole("region", { name: ru.modelSelector.feedLabel });
+
+    fireEvent.keyDown(search, { key: "ArrowDown" });
+    expect(first).toHaveFocus();
+    fireEvent.keyDown(first, { key: "ArrowDown" });
+    expect(last).toHaveFocus();
+    viewport.scrollTop = 180;
+    fireEvent.keyDown(last, { key: "ArrowDown" });
+    expect(search).toHaveFocus();
+    expect(viewport.scrollTop).toBe(0);
+    expect(search).toHaveValue("nano banana");
+    fireEvent.keyDown(search, { key: "ArrowDown" });
+    expect(first).toHaveFocus();
+
+    fireEvent.keyDown(first, { key: "ArrowUp" });
+    expect(search).toHaveFocus();
+    fireEvent.keyDown(search, { key: "ArrowUp" });
+    expect(last).toHaveFocus();
+    fireEvent.keyDown(last, { key: "ArrowUp" });
+    expect(first).toHaveFocus();
+    fireEvent.keyDown(first, { key: "ArrowUp" });
+    expect(search).toHaveFocus();
+
+    fireEvent.keyDown(search, { key: "Enter" });
+    expect(onSelect).not.toHaveBeenCalled();
+    fireEvent.keyDown(search, { key: "ArrowUp" });
+    fireEvent.click(last);
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(models[2]);
+    expect(trigger).toHaveFocus();
+  });
+
   it.each(["ru", "en"] as const)("renders fallback prices with the shared star in inline and tooltip descriptions (%s)", locale => {
     const model = chatModelForSelector({ id: "priced-model", name: "Priced model", categories: ["text"], estimate_credits: 20, max_output_tokens: 2048 });
     const props = { models: [model], onSelect: vi.fn(), selectedModelId: model.id };

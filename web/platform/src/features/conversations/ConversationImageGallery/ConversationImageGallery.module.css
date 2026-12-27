@@ -1,14 +1,10 @@
 .image {
-  --file-card-media-inline-size: 100%;
-  --file-card-media-max-block-size: none;
-
   inline-size: 100%;
   max-inline-size: 100%;
   min-inline-size: 0;
 }
 
-.image > p {
-  margin: var(--space-2) 0 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-ui);
+.image:only-child [data-ui="media-image"][data-state="loading"] {
+  aspect-ratio: var(--generation-aspect-ratio);
+  --media-image-min-size: 0;
 }

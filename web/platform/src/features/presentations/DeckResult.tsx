@@ -277,7 +277,7 @@ export function DeckResult({ slides, brief, appearance, canGenerateImage = false
     setExporting(true);
     try {
       const hasCover = await downloadDeck(slides, brief.style, appearance);
-      setNotice(hasCover ? copy.exportReady : copy.exportReadyWithoutPhoto);
+      setNotice(hasCover ? "" : copy.exportReadyWithoutPhoto);
     } catch {
       setNotice(copy.exportFailed);
     } finally {

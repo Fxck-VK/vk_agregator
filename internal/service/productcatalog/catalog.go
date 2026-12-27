@@ -169,9 +169,9 @@ func imageModels(cfg Config) []ImageModel {
 		if modelID == "" {
 			continue
 		}
-		qualityOptions := pricedImageQualityOptions(cfg.PricingCatalog, modelID, imageQualityOptions(model.ModelID))
-		defaultQuality := pricedImageDefaultQuality(cfg.PricingCatalog, modelID, imageDefaultQuality(model.ModelID), qualityOptions)
-		estimateCredits, ok := displayImageEstimateCredits(cfg.PricingCatalog, modelID, defaultQuality)
+		qualityOptions := pricedImageQualityOptions(cfg.PricingCatalog, model, imageQualityOptions(model.ModelID))
+		defaultQuality := pricedImageDefaultQuality(cfg.PricingCatalog, model, imageDefaultQuality(model.ModelID), qualityOptions)
+		estimateCredits, ok := displayImageEstimateCredits(cfg.PricingCatalog, model, defaultQuality)
 		if !ok {
 			continue
 		}
@@ -231,19 +231,19 @@ func videoRoutes(routes []videorouter.PublicRoute, pricingCatalog *pricingcatalo
 	return out
 }
 
-func pricedImageQualityOptions(catalog *pricingcatalog.Catalog, modelID string, options []string) []string {
+func pricedImageQualityOptions(catalog *pricingcatalog.Catalog, model modelcatalog.Model, options []string) []string {
 	out := make([]string, 0, len(options))
 	for _, option := range options {
-		if _, ok := displayImageEstimateCredits(catalog, modelID, option); ok {
+		if _, ok := displayImageEstimateCredits(catalog, model, option); ok {
 			out = append(out, option)
 		}
 	}
 	return out
 }
 
-func pricedImageDefaultQuality(catalog *pricingcatalog.Catalog, modelID, configured string, options []string) string {
+func pricedImageDefaultQuality(catalog *pricingcatalog.Catalog, model modelcatalog.Model, configured string, options []string) string {
 	if configured != "" {
-		if _, ok := displayImageEstimateCredits(catalog, modelID, configured); ok {
+		if _, ok := displayImageEstimateCredits(catalog, model, configured); ok {
 			return configured
 		}
 	}
@@ -253,24 +253,20 @@ func pricedImageDefaultQuality(catalog *pricingcatalog.Catalog, modelID, configu
 	return ""
 }
 
-func displayImageEstimateCredits(catalog *pricingcatalog.Catalog, modelID, quality string) (int64, bool) {
+func displayImageEstimateCredits(catalog *pricingcatalog.Catalog, model modelcatalog.Model, quality string) (int64, bool) {
 	if catalog == nil {
 		return 0, false
 	}
-	if pricingcatalog.IsBoundedAPIMartImage(modelID) {
-		snapshot, err := catalog.Snapshot(pricingcatalog.ProductKey{Operation: domain.OperationImageGenerate, Modality: domain.ModalityImage, ImageModelID: modelID, Quality: quality})
+	key := pricingcatalog.ImageGenerationKey(model.ModelID, quality, model.ModelCode)
+	if pricingcatalog.IsBoundedAPIMartImage(model.ModelID) || pricingcatalog.IsNanoBanana2APIMartKey(key) {
+		snapshot, err := catalog.Snapshot(key)
 		if err != nil {
 			return 0, false
 		}
 		quote, err := pricingcatalog.QuoteAPIMartImage(snapshot, "1:1", 0)
 		return quote.InternalCredits, err == nil && quote.InternalCredits > 0
 	}
-	credits, err := catalog.DisplayEstimateCredits(pricingcatalog.ProductKey{
-		Operation:    domain.OperationImageGenerate,
-		Modality:     domain.ModalityImage,
-		ImageModelID: modelID,
-		Quality:      quality,
-	})
+	credits, err := catalog.DisplayEstimateCredits(key)
 	return credits, err == nil && credits > 0
 }
 
@@ -300,14 +296,19 @@ func displayVideoEstimateCredits(catalog *pricingcatalog.Catalog, alias domain.V
 	if catalog == nil || duration <= 0 {
 		return 0, false
 	}
-	credits, err := catalog.DisplayEstimateCredits(pricingcatalog.ProductKey{
-		Operation:       domain.OperationVideoGenerate,
-		Modality:        domain.ModalityVideo,
-		VideoRouteAlias: alias,
-		Resolution:      resolution,
-		DurationSec:     duration,
-	})
+	credits, err := catalog.DisplayEstimateCredits(VideoGenerationPriceKey(alias, resolution, duration))
 	return credits, err == nil && credits > 0
+}
+
+// VideoGenerationPriceKey resolves the active server-owned tariff for surface
+// estimates. The provider model ID never comes from the client.
+func VideoGenerationPriceKey(alias domain.VideoRouteAlias, resolution string, duration int) pricingcatalog.ProductKey {
+	model := ""
+	if alias == domain.VideoRouteSeedance20Fast {
+		route, _ := providermodels.RuntimeRegistry().VideoRoute(alias)
+		model = route.ProviderModelID
+	}
+	return pricingcatalog.VideoGenerationKey(alias, "", resolution, duration, model)
 }
 
 func imageDescription(modelID string) string {
@@ -399,6 +400,9 @@ func videoDescription(alias domain.VideoRouteAlias) string {
 	case domain.VideoRouteRunwayGen4Turbo:
 		return "Официальный творческий маршрут для image-to-video."
 	case domain.VideoRouteSeedance20Fast:
+		if providermodels.RuntimeRegistry().IsDEVSmokeModel(string(alias)) {
+			return "Видео по тексту в 720p. Загрузка фото недоступна на DEV."
+		}
 		return "Быстрый reference-driven маршрут для связного видео."
 	case domain.VideoRouteRunwayGen45:
 		return "Премиальный маршрут для кинематографичных видео."

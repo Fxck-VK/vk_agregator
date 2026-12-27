@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import catalog from "@/features/session/model-catalog.preview.json";
 import { parseModelCatalog } from "./model-catalog-contract";
@@ -47,4 +47,33 @@ it("hides resolution choices for automatic video resolution while ordinary video
   rerender(<Controls model={{ ...base, id: "veo_manual", allowed_resolutions: ["720p", "1080p"] }} />);
 
   expect(screen.getByRole("button", { name: "Разрешение: 720p" })).toBeEnabled();
+});
+
+it("scrolls through priced durations and recomputes the allowed set when resolution changes", () => {
+  const model = {
+    category: "video", id: "test-video", name: "Video", description: "Video",
+    allowed_resolutions: ["720p", "1080p"], allowed_durations_sec: [8, 2, 4, 6], allowed_aspect_ratios: ["16:9"],
+    default_resolution: "720p", default_duration_sec: 4, default_aspect_ratio: "16:9",
+    price_by_option: { "720p:2": 10, "720p:4": 20, "720p:6": 0, "720p:8": 40, "1080p:8": 80 },
+  } satisfies GenerationModel;
+  function Controls() {
+    const { controls, cost } = useGenerationControls(model, false, () => {});
+    return <>{controls}<output>{cost}</output></>;
+  }
+  render(<Controls />);
+
+  fireEvent.click(screen.getByRole("button", { name: "Длительность: 4 с" }));
+  const wheel = screen.getByRole("listbox", { name: "Длительность" });
+  expect(wheel).toHaveFocus();
+  expect(within(wheel).getAllByRole("option").map(item => item.textContent)).toEqual(["2 с", "4 с", "8 с"]);
+  fireEvent.keyDown(wheel, { key: "ArrowDown" });
+  expect(within(wheel).getByRole("option", { selected: true, name: "8 с" })).toBeVisible();
+  expect(screen.getByRole("status")).toHaveTextContent("40");
+  fireEvent.keyDown(wheel, { key: "Enter" });
+  expect(screen.getByRole("button", { name: "Длительность: 8 с" })).toHaveFocus();
+
+  fireEvent.click(screen.getByRole("button", { name: "Разрешение: 720p" }));
+  fireEvent.click(screen.getByRole("radio", { name: "1080p" }));
+  fireEvent.click(screen.getByRole("button", { name: "Длительность: 8 с" }));
+  expect(within(screen.getByRole("listbox", { name: "Длительность" })).getAllByRole("option").map(item => item.textContent)).toEqual(["8 с"]);
 });

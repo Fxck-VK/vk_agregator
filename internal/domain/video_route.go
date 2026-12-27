@@ -9,6 +9,8 @@ import (
 // server-side catalogs. It is intentionally separate from provider model ids.
 type VideoRouteAlias string
 
+const Seedance20FastAPIMartModelID = "seedance-2.0-fast"
+
 const (
 	VideoRouteKling30Turbo     VideoRouteAlias = "video_kling_3_0_turbo"
 	VideoRouteMiniMaxH3        VideoRouteAlias = "video_minimax_h3"

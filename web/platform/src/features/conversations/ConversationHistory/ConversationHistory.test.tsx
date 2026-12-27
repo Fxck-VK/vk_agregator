@@ -1221,7 +1221,7 @@ function addWorkspaceScrollRegion() {
 
 afterEach(() => { cleanup(); vi.clearAllMocks(); window.sessionStorage.clear(); vi.useRealTimers(); });
 
-it("keeps four placeholders through acceptance, persisted prompt and reload, then replaces them with results", async () => {
+it("keeps the four-photo fan through acceptance, persisted prompt, reload and results", async () => {
   vi.useFakeTimers();
   const history = { ...initialHistory, messages: initialHistory.messages.map(message => ({ ...message, rating: null })) };
   const model = { id: "nano_banana_2", name: "Nano Banana 2", default_quality: "2K", quality_options: ["2K"], price_by_quality: { "2K": 60 }, supports_reference_image: false, max_reference_images: 0, max_output_count: 4, allowed_aspect_ratios: ["9:16"] };
@@ -1243,19 +1243,22 @@ it("keeps four placeholders through acceptance, persisted prompt and reload, the
   await setComposerPrompt(user.text);
   for (let index = 0; index < 3; index++) fireEvent.click(screen.getByRole("button", { name: ru.imageGeneration.increaseOutputCount }));
   fireEvent.click(screen.getByRole("button", { name: ru.conversations.composerSubmit }));
-  expect(screen.getAllByRole("progressbar", { name: /Генерируем изображение/ })).toHaveLength(4);
+  expect(screen.getAllByRole("progressbar", { name: /Генерируем изображение/ })).toHaveLength(3);
+  expect(screen.getByText("+1")).toBeVisible();
   await act(async () => { accept(Response.json(queuedJob, { status: 201 })); });
   expect(view.container.querySelector('[data-chat-pending="user"]')).toBeNull();
-  expect(screen.getAllByRole("progressbar", { name: /Генерируем изображение/ })).toHaveLength(4);
+  expect(screen.getAllByRole("progressbar", { name: /Генерируем изображение/ })).toHaveLength(3);
   view.unmount();
   const resumed = render(<ConversationHistory history={{ ...history, messages: [...history.messages, user] }} />);
   await act(async () => {});
-  expect(screen.getAllByRole("progressbar", { name: /Генерируем изображение/ })).toHaveLength(4);
+  expect(screen.getAllByRole("progressbar", { name: /Генерируем изображение/ })).toHaveLength(3);
+  expect(resumed.container.querySelector('[data-layout="fan"]')).toHaveAttribute("data-count", "4");
   expect(resumed.container.querySelector('[data-ui="image-generation-grid"]')).toHaveStyle({ "--generation-aspect-ratio": "0.5625" });
   ready = true;
   await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
   expect(screen.queryByRole("progressbar", { name: /Генерируем изображение/ })).toBeNull();
-  expect(screen.getAllByRole("img", { name: ru.files.generatedImageAlt })).toHaveLength(4);
+  expect(screen.getAllByRole("img", { name: ru.files.generatedImageAlt })).toHaveLength(3);
+  expect(screen.getByRole("button", { name: "Открыть ещё 1 фото" })).toHaveTextContent("+1");
   expect(window.sessionStorage.getItem(`neirohub:conversation-pending-media:${conversationId}`)).toBeNull();
 });
 
@@ -1266,6 +1269,37 @@ it("removes a resumed image grid when the server reports terminal failure", asyn
   await act(async () => {});
   expect(container.querySelector('[data-ui="image-generation-grid"]')).toBeNull();
   expect(window.sessionStorage.getItem(`neirohub:conversation-pending-media:${conversationId}`)).toBeNull();
+});
+
+it.each([false, true])("shows a failed video by the same prompt after polling and reload (prompt already loaded: %s)", async (promptLoaded) => {
+  const failure = { job_id: queuedJob.job_id, reason: "model_unavailable" as const, uncharged: true };
+  const user = {
+    id: "55555555-5555-4555-8555-555555555555", seq: 104, role: "user" as const, text: "Движение камеры",
+    rating: null, created_at: "2026-09-20T09:00:00Z", video_failure: failure,
+  };
+  const history = { ...initialHistory, messages: initialHistory.messages.map(message => ({ ...message, rating: null })) };
+  window.sessionStorage.setItem(`neirohub:conversation-pending-media:${conversationId}`, JSON.stringify({
+    jobID: queuedJob.job_id, baselineSeq: 103, startedAt: Date.now(),
+  }));
+  vi.mocked(webBrowserFetch).mockImplementation(async path => path.includes("/jobs/")
+    ? Response.json({ ...queuedJob, status: "failed_terminal", video_failure: failure })
+    : Response.json({ items: [user] }));
+
+  const view = render(<ConversationHistory history={promptLoaded
+    ? { ...history, messages: [...history.messages, { ...user, video_failure: undefined }] }
+    : history} />);
+  const prompt = await screen.findByText(user.text);
+  expect(await within(prompt.closest("li")!).findByRole("alert")).toHaveTextContent(
+    `${ru.conversations.videoFailure.model_unavailable} ${ru.conversations.videoFailure.uncharged}`,
+  );
+  expect(screen.getAllByRole("alert")).toHaveLength(1);
+  expect(webBrowserMutation).not.toHaveBeenCalled();
+
+  view.unmount();
+  render(<ConversationHistory history={{ ...history, messages: [...history.messages, user] }} />);
+  expect(screen.getByRole("alert")).toHaveTextContent(ru.conversations.videoFailure.uncharged);
+  expect(screen.queryByText(ru.imageGeneration.statusAttention)).not.toBeInTheDocument();
+  expect(webBrowserMutation).not.toHaveBeenCalled();
 });
 
 it("switches the existing dialogue to an image model, keeps the draft, and freezes image options on retry", async () => {

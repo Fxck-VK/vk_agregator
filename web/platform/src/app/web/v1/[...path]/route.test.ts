@@ -245,6 +245,7 @@ describe("web API route local workspace preview", () => {
     vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("NEIROHUB_LOCAL_WORKSPACE_PREVIEW", "1");
     const conversationIDs = [
+      "20000000-0000-4000-8000-000000000030",
       "20000000-0000-4000-8000-000000000004",
       "20000000-0000-4000-8000-000000000001",
       "20000000-0000-4000-8000-000000000002",
@@ -263,6 +264,18 @@ describe("web API route local workspace preview", () => {
       expect(history.items.some(({ role }) => role === "user")).toBe(true);
       expect(history.items.some(({ role }) => role === "assistant")).toBe(true);
       expect(history.has_more_before).toBe(false);
+      if (conversationID === "20000000-0000-4000-8000-000000000030") {
+        const photos = history.items.find(item => item.role === "assistant")?.images ?? [];
+        expect(photos).toHaveLength(3);
+        expect(new Set(photos.map(photo => photo.artifact.id)).size).toBe(3);
+        for (const { artifact } of photos) {
+          const response = await GET(new Request(`http://localhost:7159/web/v1/image-artifacts/${artifact.id}`));
+          expect(response.headers.get("Content-Type")).toBe("image/webp");
+          const bytes = Buffer.from(await response.arrayBuffer());
+          expect(bytes.byteLength).toBe(artifact.size_bytes);
+          expect(await sharp(bytes).metadata()).toMatchObject({ width: 675, height: 1200 });
+        }
+      }
       if (conversationID === "20000000-0000-4000-8000-000000000004") {
         const answer = history.items.find(({ role }) => role === "assistant");
         const imagePath = answer?.text.match(/!\[[^\]]+\]\((\/web\/v1\/image-artifacts\/[^)]+)\)/)?.[1];

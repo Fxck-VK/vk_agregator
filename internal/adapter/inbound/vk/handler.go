@@ -42,6 +42,7 @@ import (
 	"vk-ai-aggregator/internal/service/paymentservice"
 	"vk-ai-aggregator/internal/service/pricingcatalog"
 	"vk-ai-aggregator/internal/service/productcatalog"
+	"vk-ai-aggregator/internal/service/providermodels"
 	"vk-ai-aggregator/internal/service/referralservice"
 )
 
@@ -469,7 +470,14 @@ func (h *Handler) videoModeFromDialogMode(mode dialogMode) (videoModeSpec, bool)
 		}
 		return spec, true
 	}
-	return videoModeFromDialogMode(mode)
+	spec, ok := videoModeFromDialogMode(mode)
+	if ok && spec.VideoRouteAlias == domain.VideoRouteSeedance20Fast && providermodels.RuntimeRegistry().IsDEVSmokeModel(string(spec.VideoRouteAlias)) {
+		spec, ok = h.videoModeForRouteAlias(string(spec.VideoRouteAlias))
+		if ok && spec.supportsDuration(durationSec) {
+			spec.DurationSec = durationSec
+		}
+	}
+	return spec, ok
 }
 
 func splitVideoDialogMode(mode dialogMode) (dialogMode, int) {
@@ -1795,13 +1803,9 @@ func (h *Handler) videoJobPricingProductKey(spec videoModeSpec) (pricingcatalog.
 }
 
 func imagePricingProductKey(modelID, quality string) (pricingcatalog.ProductKey, bool) {
-	key := pricingcatalog.ProductKey{
-		Operation:    domain.OperationImageGenerate,
-		Modality:     domain.ModalityImage,
-		ImageModelID: strings.TrimSpace(modelID),
-		Quality:      strings.TrimSpace(quality),
-	}
-	key = key.Normalize()
+	modelID = strings.TrimSpace(modelID)
+	model, _ := modelcatalog.ResolvePublicModel(domain.OperationImageGenerate, modelID)
+	key := pricingcatalog.ImageGenerationKey(modelID, quality, model.ModelCode)
 	return key, key.Valid()
 }
 
@@ -1810,14 +1814,7 @@ func videoPricingProductKey(spec videoModeSpec) (pricingcatalog.ProductKey, bool
 	if resolution == "" {
 		resolution = defaultVKVideoResolution(spec.VideoRouteAlias)
 	}
-	key := pricingcatalog.ProductKey{
-		Operation:       domain.OperationVideoGenerate,
-		Modality:        domain.ModalityVideo,
-		VideoRouteAlias: spec.VideoRouteAlias,
-		Resolution:      resolution,
-		DurationSec:     spec.DurationSec,
-	}
-	key = key.Normalize()
+	key := productcatalog.VideoGenerationPriceKey(spec.VideoRouteAlias, resolution, spec.DurationSec)
 	return key, key.Valid()
 }
 

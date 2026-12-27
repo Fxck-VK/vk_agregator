@@ -10,6 +10,7 @@ import { PendingGenerationIndicator } from "../PendingGenerationIndicator";
 import { useOptionalWorkspaceDataCache } from "@/features/workspace/WorkspaceDataCache/WorkspaceDataCache";
 import type { PendingImagePreview } from "@/features/image-generation/ImageGenerationGrid/ImageGenerationGrid";
 import { ConversationAssistantMessage, ConversationImageGallery } from "@/features/conversations/ConversationImageGallery/ConversationImageGallery";
+import { assistantMessageText } from "@/features/conversations/ConversationImageGallery/conversation-images";
 import { Button } from "@/components/ui/Button/Button";
 import {
   conversationHistoryPageLimit,
@@ -36,6 +37,7 @@ import {
   parseWebChatJob,
   type ConversationItem,
   type ConversationMessage,
+  type ConversationVideoFailure,
 } from "@/lib/web-api/contracts";
 import { webBrowserFetch, webBrowserMutation } from "@/lib/web-api/browser";
 import { startGenerationPolling } from "@/lib/generation-polling";
@@ -148,6 +150,7 @@ function ConversationHistoryReady({
   }
   const [refreshDelayed, setRefreshDelayed] = useState(false);
   const [generationFailed, setGenerationFailed] = useState(false);
+  const [videoFailure, setVideoFailure] = useState<ConversationVideoFailure | null>(null);
   const [pendingTurn, setPendingTurn] = useState<PendingTurn | null>(null);
   const [forceScrollRequest, setForceScrollRequest] = useState(0);
   const [workspaceScrollRegion, setWorkspaceScrollRegion] = useState<HTMLElement | null>(null);
@@ -235,6 +238,7 @@ function ConversationHistoryReady({
 
     setRefreshDelayed(false);
     setGenerationFailed(false);
+    setVideoFailure(null);
     setPendingTurn({ ...turn, status: "sending" });
     setActiveRefreshID(turn.id);
     setForceScrollRequest((currentRequest) => currentRequest + 1);
@@ -372,9 +376,32 @@ function ConversationHistoryReady({
       if (!["failed_terminal", "cancelled", "expired", "refunded", "rejected", "awaiting_payment"].includes(job.status)) return false;
       clearPendingMediaJob(history.conversationId);
       clearPendingTextJob(history.conversationId);
-      setGenerationFailed(true);
+      const failure = job.video_failure?.job_id === job.job_id ? job.video_failure : undefined;
+      if (failure) setVideoFailure(failure);
+      else setGenerationFailed(true);
       setRefreshDelayed(false);
       clearActiveRefresh();
+      if (failure) {
+        try {
+          const historyResponse = await webBrowserFetch(
+            `/web/v1/conversations/${history.conversationId}/messages?after_seq=${pollRequest.baselineSeq}&limit=${conversationHistoryPageLimit}`,
+            { signal },
+          );
+          if (!signal.aborted && historyResponse.ok) {
+            const page = parseConversationMessageList(await historyResponse.json());
+            if (!signal.aborted) {
+              const failedMessage = page.items.find(message => message.role === "user" &&
+                message.seq > pollRequest.baselineSeq && message.video_failure?.job_id === failure.job_id);
+              if (failedMessage) {
+                setMessages(current => current.some(message => message.id === failedMessage.id)
+                  ? current.map(message => message.id === failedMessage.id ? failedMessage : message)
+                  : appendNewerMessages(current, [failedMessage], pollRequest.baselineSeq));
+                setPendingTurn(current => current?.id === pollRequest.id ? null : current);
+              }
+            }
+          }
+        } catch { /* The confirmed failure stays visible if history is unavailable. */ }
+      }
       return true;
     };
     const polling = startGenerationPolling({
@@ -463,6 +490,8 @@ function ConversationHistoryReady({
         {notice}
         {!loading && !failed ? <PresentationReturnLink conversationId={history.conversationId} jobId={presentationJobId} /> : null}
         {generationFailed ? <StateNotice inline kind="error">{t.imageGeneration.statusAttention}</StateNotice> : null}
+      {videoFailure && !messages.some(message => message.video_failure?.job_id === videoFailure.job_id)
+        ? <VideoFailureNotice failure={videoFailure} /> : null}
         {refreshDelayed ? (
           <StateNotice inline kind="loading">
             {t.conversations.refreshDelayed}
@@ -500,7 +529,8 @@ function ConversationHistoryReady({
                   key={message.id}
                 >
                   {message.role === "user" ? (
-                    <><ConversationInputImages ids={message.input_images} /><p dir="auto">{message.text}</p></>
+                    <><ConversationInputImages ids={message.input_images} /><p dir="auto">{message.text}</p>
+                      {message.video_failure ? <VideoFailureNotice failure={message.video_failure} /> : null}</>
                   ) : (
                     <ConversationAssistantMessage message={message} />
                   )}
@@ -512,7 +542,7 @@ function ConversationHistoryReady({
                       initialRating={message.rating}
                       kind="assistant"
                       messageId={message.id}
-                      messageText={message.text}
+                      messageText={assistantMessageText(message)}
                     />
                   )}
                 </li>
@@ -558,6 +588,13 @@ function ConversationHistoryReady({
       </ConversationImageGallery>
     </section>
   );
+}
+
+function VideoFailureNotice({ failure }: Readonly<{ failure: ConversationVideoFailure }>) {
+  const { conversations: { videoFailure } } = useDictionary();
+  return <StateNotice inline kind="error">
+    {videoFailure[failure.reason]}{failure.uncharged ? ` ${videoFailure.uncharged}` : null}
+  </StateNotice>;
 }
 
 function PendingTurnItems({

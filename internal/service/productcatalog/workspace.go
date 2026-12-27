@@ -57,7 +57,7 @@ func WorkspaceCatalog(cfg WorkspaceConfig) WorkspaceModelList {
 		if cfg.ImageReferenceUploads && op.Image != nil && op.Image.SupportsReferenceImage && op.Image.MaxReferenceImages > 0 {
 			// Reuse the admitted runtime reference path. This adds a web transport,
 			// without enabling new provider formats, models, or reference-only routes.
-			input := modelcontract.Input{Support: modelcontract.Supported, Enabled: true, Processing: "native", MaxCount: op.Image.MaxReferenceImages, MaxBytes: WebReferenceMaxBytes, MaxWidth: WebReferenceMaxDimension, MaxHeight: WebReferenceMaxDimension, Formats: []modelcontract.FileFormat{{Extension: ".png", MIME: "image/png"}, {Extension: ".jpg", MIME: "image/jpeg"}, {Extension: ".jpeg", MIME: "image/jpeg"}}}
+			input := modelcontract.Input{Support: modelcontract.Supported, Enabled: true, Processing: "native", MaxCount: op.Image.MaxReferenceImages, MaxBytes: WebImageReferenceMaxBytes(id), MaxWidth: WebReferenceMaxDimension, MaxHeight: WebReferenceMaxDimension, Formats: []modelcontract.FileFormat{{Extension: ".png", MIME: "image/png"}, {Extension: ".jpg", MIME: "image/jpeg"}, {Extension: ".jpeg", MIME: "image/jpeg"}}}
 			model.Operations[0].Inputs.Images = input
 			model.Operations[0].Inputs.MaxTotalBytes = workspaceReferenceTotalBytes(id, input.MaxCount, input.MaxBytes)
 		}
@@ -68,6 +68,15 @@ func WorkspaceCatalog(cfg WorkspaceConfig) WorkspaceModelList {
 		if registry.IsDEVSmokeModel(id) {
 			model.Verification = "dev-smoke"
 			model.Description = "Доступна для ручного тестирования на DEV. Проверка модели не завершена."
+			if id == string(domain.VideoRouteSeedance20Fast) {
+				model.Description = videoDescription(domain.VideoRouteSeedance20Fast)
+			}
+			if id == domain.NanoBanana2ModelID || id == domain.NanoBanana3ModelID {
+				model.Description = "Генерация изображений по тексту и до 14 фото."
+				if !model.Operations[0].Inputs.Images.Enabled {
+					model.Description = "Генерация изображений только по тексту. Загрузка фото недоступна."
+				}
+			}
 		}
 		out.Items = append(out.Items, model)
 	}
@@ -279,7 +288,7 @@ func WorkspaceVideoControls(route VideoRoute, prices imagegeneration.SnapshotCat
 			if known && !workspaceVideoDurationAllowed(registered.Spec, resolution, duration) {
 				continue
 			}
-			snapshot, err := prices.Snapshot(pricingcatalog.ProductKey{Operation: domain.OperationVideoGenerate, Modality: domain.ModalityVideo, VideoRouteAlias: domain.VideoRouteAlias(route.Alias), Resolution: resolution, DurationSec: duration})
+			snapshot, err := prices.Snapshot(VideoGenerationPriceKey(domain.VideoRouteAlias(route.Alias), resolution, duration))
 			if err != nil || !snapshot.Valid() {
 				continue
 			}
@@ -329,6 +338,11 @@ func videoExpansionOutputMetadata(id string, variant *WorkspaceVideoVariant) {
 	case "flux_3_video", "pixverse_v6", "vidu_q3_turbo", "wan_3_0_prime", "happywan":
 		audio := false
 		variant.Audio = &audio
+	case string(domain.VideoRouteSeedance20Fast):
+		if providermodels.RuntimeRegistry().IsDEVSmokeModel(id) {
+			audio := false
+			variant.Audio = &audio
+		}
 	}
 	if id == "gemini_omni_flash_preview" {
 		fps := 24

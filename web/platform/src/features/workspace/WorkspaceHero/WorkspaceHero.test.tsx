@@ -238,8 +238,10 @@ describe("WorkspaceHero model selection", () => {
     expect(screen.getByRole("button", { name: "Выбрать модель: Nano Banana Pro" })).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByRole("button", { name: "Разрешение: 2K" }));
     fireEvent.click(screen.getByRole("radio", { name: "4K" }));
+    fireEvent.click(screen.getByRole("button", { name: "Соотношение сторон: 16:9" }));
+    fireEvent.click(screen.getByRole("radio", { name: "9:16" }));
     await selectModel("Nano Banana 2");
-    expect(screen.getByRole("button", { name: "Соотношение сторон: 16:9" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Соотношение сторон: 9:16" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Разрешение: 1K" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Разрешение: 4K" })).toBeNull();
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "Новый черновик" } });
@@ -247,6 +249,7 @@ describe("WorkspaceHero model selection", () => {
     expect(screen.getByRole("textbox", { name: `Задайте вопрос ${brandName}` })).toHaveValue("Новый черновик");
     expect(screen.queryByRole("button", { name: /^Разрешение:/ })).toBeNull();
     await selectModel("Nano Banana Pro");
+    expect(screen.getByRole("button", { name: "Соотношение сторон: 9:16" })).toBeVisible();
     expect(screen.getByRole("textbox")).toHaveValue("Новый черновик");
     expect(screen.getByRole("link", { name: "Все нейросети" })).toHaveAttribute("href", "/app/models");
     expect(push).not.toHaveBeenCalled();

@@ -11,7 +11,12 @@ import (
 // Zero means no additional model-specific product bound.
 func MediaPromptLimits(id string) (minimum, maximum int) {
 	switch id {
-	case "nano_banana_3":
+	case domain.NanoBanana2ModelID:
+		if RuntimeRegistry().IsDEVSmokeModel(id) {
+			return 1, 4000
+		}
+		return 0, 0
+	case domain.NanoBanana3ModelID:
 		// Product limit shared with the adapter, distinct from native token billing.
 		return 1, 4000
 	case PublicImageSeedream45:

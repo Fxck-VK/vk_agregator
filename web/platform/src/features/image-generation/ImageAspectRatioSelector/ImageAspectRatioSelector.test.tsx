@@ -57,6 +57,17 @@ describe("ImageAspectRatioSelector", () => {
     expect(screen.queryByRole("dialog", { name: "Соотношение сторон" })).not.toBeInTheDocument();
   });
 
+  it("uses a compact panel for a model with three ratios", () => {
+    render(
+      <ImageAspectRatioSelector disabled={false} onChange={vi.fn()} options={["16:9", "9:16", "1:1"]} value="16:9" />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Соотношение сторон: 16:9" }));
+
+    expect(screen.getByRole("dialog", { name: "Соотношение сторон" })).toHaveStyle({ width: "336px" });
+    expect(screen.getAllByRole("radio")).toHaveLength(3);
+  });
+
   it("closes on Escape and an outside pointer press", () => {
     render(
       <div>

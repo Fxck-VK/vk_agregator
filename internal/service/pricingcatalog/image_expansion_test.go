@@ -24,8 +24,8 @@ func TestImageExpansionResolutionPrices(t *testing.T) {
 		if _, err := QuoteAPIMartImage(q, "16:9", 0); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := QuoteAPIMartImage(q, "16:9", 1); err == nil {
-			t.Fatal("unpriced reference accepted")
+		if _, err := QuoteAPIMartImage(q, "16:9", 1); (err == nil) != (tc.id == "nano_banana_3") {
+			t.Errorf("%s %s unexpected reference quote error: %v", tc.id, tc.quality, err)
 		}
 		q.Floor.Amount++
 		if _, err := QuoteAPIMartImage(q, "16:9", 0); err == nil {
@@ -34,5 +34,21 @@ func TestImageExpansionResolutionPrices(t *testing.T) {
 		if _, err := ImageCandidateQualityQuote(tc.id, "4K"); err == nil {
 			t.Fatal("unsupported quality priced")
 		}
+	}
+}
+
+func TestNanoBanana3ReferencePricing(t *testing.T) {
+	base, err := ImageCandidateQualityQuote("nano_banana_3", "1K")
+	if err != nil || base.Floor.Amount != 28_678 || base.InternalCredits != 20 {
+		t.Fatalf("base quote: %+v, %v", base, err)
+	}
+	for _, count := range []int{1, 14} {
+		q, err := QuoteAPIMartImage(base, "9:16", count)
+		if err != nil || !q.Valid() || q.ImageReferenceCount != count || q.Floor.Amount != 28_678+1680*int64(count) {
+			t.Fatalf("quote for %d references: %+v, %v", count, q, err)
+		}
+	}
+	if _, err := QuoteAPIMartImage(base, "9:16", 15); err == nil {
+		t.Fatal("quote accepted more than 14 references")
 	}
 }

@@ -28,6 +28,14 @@ func TestSeedance25AsyncLifecycle(t *testing.T) {
 	testAPIMartVideoLifecycle(t, domain.VideoRouteSeedance25, "seedance-2.5", "480p", 5, 290)
 }
 
+func TestSeedance20FastDEVAsyncLifecycle(t *testing.T) {
+	if err := providermodels.ConfigureDEVSmoke("development", true); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = providermodels.ConfigureDEVSmoke("development", false) })
+	testAPIMartVideoLifecycle(t, domain.VideoRouteSeedance20Fast, domain.Seedance20FastAPIMartModelID, "720p", 5, 265)
+}
+
 func TestOmniVideoAsyncLifecycle(t *testing.T) {
 	t.Run("automatic", func(t *testing.T) {
 		testAPIMartVideoLifecycle(t, domain.VideoRouteOmni11Flash, apimart.ModelOmni11Flash, "1080p", 10, 795)
@@ -46,7 +54,6 @@ func TestKlingVeoAsyncLifecycle(t *testing.T) {
 	}{
 		{domain.VideoRouteKlingV3, apimart.ModelKlingV3, "720p", 5, 205},
 		{domain.VideoRouteVeo31Fast, apimart.ModelVeo31Fast, "4k", 8, 385},
-		{domain.VideoRouteVeo31Quality, apimart.ModelVeo31Quality, "1080p", 8, 600},
 		{domain.VideoRouteVeo31Lite, apimart.ModelVeo31Lite, "720p", 8, 45},
 	} {
 		t.Run(tc.model, func(t *testing.T) { testAPIMartVideoLifecycle(t, tc.alias, tc.model, tc.res, tc.duration, tc.credits) })
@@ -121,13 +128,16 @@ func testAPIMartVideoLifecycle(t *testing.T, alias domain.VideoRouteAlias, model
 			h := newHarnessWithProvider(t, provider, func(d *worker.Deps) {
 				d.Releaser = billing
 				d.Moderator = moderator
-				d.ProviderMediaContracts = providermodels.StaticRegistry().ProviderMediaContracts(providermodels.MediaContractRuntime{})
+				d.ProviderMediaContracts = providermodels.RuntimeRegistry().ProviderMediaContracts(providermodels.MediaContractRuntime{})
 			})
 			prices, err := pricingcatalog.NewStaticCatalog()
 			if err != nil {
 				t.Fatal(err)
 			}
-			catalog, err := productcatalog.FromConfig(config.Config{FeatureAPIMartKling30TurboEnabled: true, FeatureAPIMartMiniMaxH3Enabled: true, FeatureVideoRouterEnabled: true, FeatureAPIMartSeedance25Enabled: true, FeatureAPIMartOmni11FlashEnabled: true, FeatureAPIMartOmni11FlashExtEnabled: true, FeatureAPIMartKlingV3Enabled: true, FeatureAPIMartVeo31FastEnabled: true, FeatureAPIMartVeo31QualityEnabled: true, FeatureAPIMartVeo31LiteEnabled: true, APIMartProviderEnabled: true, APIMartAPIKey: "test", APIMartBaseURL: srv.URL}, prices)
+			if err := prices.AddSupplemental(providermodels.RuntimeRegistry().DEVSmokePrices()); err != nil {
+				t.Fatal(err)
+			}
+			catalog, err := productcatalog.FromConfig(config.Config{Env: "development", FeatureDEVModelSmokeEnabled: model == domain.Seedance20FastAPIMartModelID, FeatureAPIMartKling30TurboEnabled: true, FeatureAPIMartMiniMaxH3Enabled: true, FeatureVideoRouterEnabled: true, FeatureAPIMartSeedance25Enabled: true, FeatureAPIMartOmni11FlashEnabled: true, FeatureAPIMartOmni11FlashExtEnabled: true, FeatureAPIMartKlingV3Enabled: true, FeatureAPIMartVeo31FastEnabled: true, FeatureAPIMartVeo31QualityEnabled: true, FeatureAPIMartVeo31LiteEnabled: true, APIMartProviderEnabled: true, APIMartAPIKey: "test", APIMartBaseURL: srv.URL}, prices)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -136,9 +146,12 @@ func testAPIMartVideoLifecycle(t *testing.T, alias domain.VideoRouteAlias, model
 			if err != nil {
 				t.Fatal(err)
 			}
-			price, err := prices.Snapshot(pricingcatalog.ProductKey{Operation: domain.OperationVideoGenerate, Modality: domain.ModalityVideo, VideoRouteAlias: alias, Resolution: resolution, DurationSec: duration})
+			price, err := prices.Snapshot(productcatalog.VideoGenerationPriceKey(alias, resolution, duration))
 			if err != nil {
 				t.Fatal(err)
+			}
+			if alias == domain.VideoRouteSeedance20Fast && (credits != price.InternalCredits || resolved.InternalCostCredits != credits) {
+				t.Fatalf("Seedance APIMart quote = %d, routed = %d, want %d", price.InternalCredits, resolved.InternalCostCredits, credits)
 			}
 			credits = price.InternalCredits
 			raw, err := json.Marshal(price)

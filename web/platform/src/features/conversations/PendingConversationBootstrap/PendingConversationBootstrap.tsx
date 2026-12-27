@@ -6,7 +6,7 @@ import { useDictionary } from "@/i18n/LocaleProvider";
 import { pendingImagePreview, savePendingMediaJob } from "../pending-media-job";
 import { savePendingTextJob } from "../pending-text-job";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "@/i18n/navigation";
 
 import { PendingGenerationIndicator } from "../PendingGenerationIndicator";
@@ -34,7 +34,15 @@ type PendingConversationBootstrapProps = {
 
 type BootstrapStatus = "active" | "failed" | "missing";
 
+const subscribeToHydration = () => () => {};
+
 export function PendingConversationBootstrap({ conversationKey }: PendingConversationBootstrapProps) {
+  // The pending message and its attachments are only available in this tab.
+  const hydrated = useSyncExternalStore(subscribeToHydration, () => true, () => false);
+  return hydrated ? <PendingMessage conversationKey={conversationKey} /> : null;
+}
+
+function PendingMessage({ conversationKey }: PendingConversationBootstrapProps) {
   const t = useDictionary();
   const router = useRouter();
   const { pinConversationModel, resolvePendingConversation, upsertConversation } = useWorkspaceConversationList();

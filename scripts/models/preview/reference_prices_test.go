@@ -11,7 +11,7 @@ func TestReferencePricesUseCanonicalCustomerQuotesAndCombinedLimits(t *testing.T
 	if err != nil {
 		t.Fatal(err)
 	}
-	rows, err := referencePrices(catalog)
+	rows, err := prepareReferencePreview(&catalog)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -29,6 +29,12 @@ func TestReferencePricesUseCanonicalCustomerQuotesAndCombinedLimits(t *testing.T
 	}
 	if _, exists := rows["nano_banana_pro"]["8K:1:1:1:1"]; exists {
 		t.Fatal("exported unsupported resolution")
+	}
+	if rows["nano_banana_3"]["1K:1:1:14:1"] <= rows["nano_banana_3"]["1K:1:1:1:1"] || rows["nano_banana_3"]["1K:1:1:1:1"] <= 0 {
+		t.Fatal("Nano Banana 3 reference prices missing")
+	}
+	if _, exists := rows["nano_banana_3"]["1K:1:1:15:1"]; exists {
+		t.Fatal("exported unsupported reference count")
 	}
 	for id, variants := range rows {
 		if len(variants) == 0 {

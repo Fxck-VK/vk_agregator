@@ -374,7 +374,6 @@ export function useImageGeneration({ access = "authenticated", model, promptValu
   const reset = useCallback(() => {
     if (busy) return;
     setQualitySelection({ modelID: "", value: "" });
-    setAspectRatio(null);
     setOutputCountSelection({ modelID: "", value: 1 });
     setPrepareIntent(null);
     setPreparation(null);

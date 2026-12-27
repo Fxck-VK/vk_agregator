@@ -8,7 +8,7 @@ import (
 const (
 	StaticCatalogVersion = 15
 
-	PublicImageNanoBanana2        = "nano_banana_2"
+	PublicImageNanoBanana2        = domain.NanoBanana2ModelID
 	PublicImageNanoBananaPro      = "nano_banana_pro"
 	PublicImageGPTImage2          = "gpt_image_2"
 	PublicImageQwenImage3         = "qwen_image_3"

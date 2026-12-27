@@ -247,6 +247,7 @@ $runStage = {
                 "--severity", "HIGH,CRITICAL",
                 "--exit-code", "1",
                 "--no-progress",
+                "--timeout", "15m",
                 "--config", "/src/trivy-filesystem.yaml",
                 "."
             )

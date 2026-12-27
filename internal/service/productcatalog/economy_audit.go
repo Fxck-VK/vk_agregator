@@ -264,7 +264,11 @@ func AuditWorkspaceEconomy(c WorkspaceModelList) (EconomicAudit, error) {
 					if err != nil {
 						return report, err
 					}
-					q, err := pricingcatalog.EconomicVideoSnapshot(pricingcatalog.ProductKey{Operation: domain.OperationVideoGenerate, Modality: domain.ModalityVideo, VideoRouteAlias: domain.VideoRouteAlias(m.ID), Resolution: res, DurationSec: seconds})
+					priceKey := pricingcatalog.VideoGenerationKey(domain.VideoRouteAlias(m.ID), "", res, seconds, "")
+					if m.ID == string(domain.VideoRouteSeedance20Fast) && m.Verification != "legacy-unverified" {
+						priceKey = pricingcatalog.VideoGenerationKey(domain.VideoRouteSeedance20Fast, "", res, seconds, domain.Seedance20FastAPIMartModelID)
+					}
+					q, err := pricingcatalog.EconomicVideoSnapshot(priceKey)
 					if err != nil {
 						return report, err
 					}

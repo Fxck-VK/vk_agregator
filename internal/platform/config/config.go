@@ -1938,7 +1938,7 @@ func (c Config) validateVideoRouteProviderConfig() error {
 			baseURLEnv:        "RUNWAYML_BASE_URL",
 		},
 		{
-			enabled:           c.FeatureVideoRouteSeedance20FastEnabled,
+			enabled:           c.FeatureVideoRouteSeedance20FastEnabled && !c.FeatureDEVModelSmokeEnabled,
 			routeEnv:          "FEATURE_VIDEO_ROUTE_SEEDANCE_2_0_FAST_ENABLED",
 			providerEnabled:   c.PoYoProviderEnabled,
 			providerSwitchEnv: "POYO_PROVIDER_ENABLED",
@@ -1997,7 +1997,6 @@ func (c Config) validateVideoRouteProviderConfig() error {
 		{c.FeatureAPIMartMiniMaxH3Enabled, "FEATURE_APIMART_MINIMAX_H3_ENABLED"},
 		{c.FeatureAPIMartKling26MotionEnabled, "FEATURE_APIMART_KLING_2_6_MOTION_CONTROL_ENABLED"},
 		{c.FeatureAPIMartVeo31FastEnabled, "FEATURE_APIMART_VEO_3_1_FAST_ENABLED"},
-		{c.FeatureAPIMartVeo31QualityEnabled, "FEATURE_APIMART_VEO_3_1_QUALITY_ENABLED"},
 		{c.FeatureAPIMartVeo31LiteEnabled, "FEATURE_APIMART_VEO_3_1_LITE_ENABLED"},
 	} {
 		if feature.enabled && (!c.FeatureVideoRouterEnabled || !c.APIMartProviderEnabled || strings.TrimSpace(c.APIMartAPIKey) == "" || strings.TrimSpace(c.APIMartBaseURL) == "") {
@@ -2108,7 +2107,7 @@ func (c Config) validateEnabledGenerationProvidersSelected() error {
 		{c.FeatureVideoRouteHailuo23StandardEnabled, "FEATURE_VIDEO_ROUTE_HAILUO_2_3_STANDARD_ENABLED", "apimart"},
 		{c.FeatureVideoRouteKlingO3StandardEnabled, "FEATURE_VIDEO_ROUTE_KLING_O3_STANDARD_ENABLED", "poyo"},
 		{c.FeatureVideoRouteRunwayGen4TurboEnabled, "FEATURE_VIDEO_ROUTE_RUNWAY_GEN4_TURBO_ENABLED", "runway"},
-		{c.FeatureVideoRouteSeedance20FastEnabled, "FEATURE_VIDEO_ROUTE_SEEDANCE_2_0_FAST_ENABLED", "poyo"},
+		{c.FeatureVideoRouteSeedance20FastEnabled && !c.FeatureDEVModelSmokeEnabled, "FEATURE_VIDEO_ROUTE_SEEDANCE_2_0_FAST_ENABLED", "poyo"},
 		{c.FeatureAPIMartSeedance25Enabled, "FEATURE_APIMART_SEEDANCE_2_5_ENABLED", "apimart"},
 		{c.FeatureAPIMartOmni11FlashEnabled, "FEATURE_APIMART_OMNI_1_1_FLASH_ENABLED", "apimart"},
 		{c.FeatureAPIMartOmni11FlashExtEnabled, "FEATURE_APIMART_OMNI_1_1_FLASH_EXT_ENABLED", "apimart"},
@@ -2117,7 +2116,6 @@ func (c Config) validateEnabledGenerationProvidersSelected() error {
 		{c.FeatureAPIMartMiniMaxH3Enabled, "FEATURE_APIMART_MINIMAX_H3_ENABLED", "apimart"},
 		{c.FeatureAPIMartKling26MotionEnabled, "FEATURE_APIMART_KLING_2_6_MOTION_CONTROL_ENABLED", "apimart"},
 		{c.FeatureAPIMartVeo31FastEnabled, "FEATURE_APIMART_VEO_3_1_FAST_ENABLED", "apimart"},
-		{c.FeatureAPIMartVeo31QualityEnabled, "FEATURE_APIMART_VEO_3_1_QUALITY_ENABLED", "apimart"},
 		{c.FeatureAPIMartVeo31LiteEnabled, "FEATURE_APIMART_VEO_3_1_LITE_ENABLED", "apimart"},
 		{c.FeatureVideoRouteRunwayGen45Enabled, "FEATURE_VIDEO_ROUTE_RUNWAY_GEN4_5_ENABLED", "poyo"},
 	} {

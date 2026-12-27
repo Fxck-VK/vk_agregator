@@ -413,7 +413,7 @@
       "id": "nano_banana_3",
       "kind": "image",
       "mode": "reference_or_cost",
-      "reason": "DEV smoke only. Apply the standard cost multiplier and rounding to the measured one-frame 1K text-only charge. Actual token costs vary."
+      "reason": "DEV manual smoke. Use the existing 1K base and the documented high-precision reference input rate. APIMart settles actual token usage."
     },
     {
       "id": "nano_banana_2",

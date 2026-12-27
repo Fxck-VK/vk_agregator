@@ -59,12 +59,26 @@ func catalogExpansionCandidates() []MediaCandidate {
 		c.Capabilities.Application.Notes = []string{"Ожидает допуска. Подготовлена генерация по тексту; вложения и переключение звука не подключены. FPS и фактический результат требуют платной live-проверки."}
 		out = append(out, c)
 	}
+	fast := nextVideoCandidate(string(domain.VideoRouteSeedance20Fast), "Seedance 2.0 Fast", domain.Seedance20FastAPIMartModelID, "https://docs.apimart.ai/en/api-reference/videos/seedance-2-0/generation", 4, 15, []string{"480p", "720p"}, 9, 3)
+	fast.CheckedAt = "2026-12-27"
+	fast.Capabilities.API.Video.Images.Extensions = []string{}
+	fast.Capabilities.API.Video.Videos.Extensions = []string{}
+	fast.Capabilities.API.Video.AspectRatios = []string{"16:9", "9:16", "1:1", "4:3", "3:4", "21:9", "adaptive"}
+	fast.Capabilities.API.Notes = []string{"Поддерживаются URL фото, видео и аудио, а также явные роли первого и последнего кадров."}
+	app := fast.Capabilities.Application.Video
+	app.Duration = selectedVideoDuration([]int{5, 10}, nil)
+	app.Resolutions = []string{"720p"}
+	app.AspectRatios = []string{"16:9", "9:16", "1:1"}
+	app.AllowedImageCounts = []int{0}
+	app.Audio = VideoAudioCapability{Mode: videoAudioSilent}
+	fast.Capabilities.Application.Notes = []string{"На DEV доступна генерация по тексту. Загрузка фото недоступна на новом маршруте до проверки."}
+	out = append(out, fast)
 	return out
 }
 
 func catalogExpansionFacts(c MediaCandidate) []MediaCandidateOperationFact {
 	switch c.PublicID {
-	case "nano_banana_3", "nano_banana", "grok_imagine_1_5_video", "kling_2_6", "seedance_2_0", "seedance_2_0_mini", "seedream_5_0_flash", "z_image_turbo", "flux_2_max", "flux_2_flex", "qwen_image_3_pro":
+	case domain.NanoBanana2ModelID, domain.NanoBanana3ModelID, string(domain.VideoRouteSeedance20Fast), "nano_banana", "grok_imagine_1_5_video", "kling_2_6", "seedance_2_0", "seedance_2_0_mini", "seedream_5_0_flash", "z_image_turbo", "flux_2_max", "flux_2_flex", "qwen_image_3_pro":
 	default:
 		return nil
 	}
@@ -73,7 +87,9 @@ func catalogExpansionFacts(c MediaCandidate) []MediaCandidateOperationFact {
 		endpoint, op = apimartVideoEndpoint, "text_to_video"
 	}
 	limits := append([]string(nil), c.Capabilities.API.Notes...)
-	// Facts for media inputs live in the API capability profile. Only the implemented
-	// text operation is proposed for admission; no unimplemented operation is enabled.
-	return []MediaCandidateOperationFact{{ID: op, Kind: c.Kind, Endpoint: endpoint, NativeVersion: c.ModelCode, SourceID: c.PublicID + "_generation", InputModes: []string{"prompt"}, KnownLimits: limits}}
+	inputModes := []string{"prompt"}
+	if c.PublicID == domain.NanoBanana2ModelID || c.PublicID == domain.NanoBanana3ModelID {
+		inputModes = append(inputModes, "optional image_urls")
+	}
+	return []MediaCandidateOperationFact{{ID: op, Kind: c.Kind, Endpoint: endpoint, NativeVersion: c.ModelCode, SourceID: c.PublicID + "_generation", InputModes: inputModes, KnownLimits: limits}}
 }

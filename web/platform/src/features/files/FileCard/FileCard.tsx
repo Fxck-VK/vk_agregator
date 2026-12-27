@@ -5,7 +5,7 @@ import { MediaState, StateNotice } from "@/components/ui/AsyncState/AsyncState";
 import { useMessages, useDictionary } from "@/i18n/LocaleProvider";
 
 import Image from "next/image";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactEventHandler } from "react";
 
 import type { Dictionary } from "@/i18n/dictionary";
 import type { ImageJob, ImageJobResult } from "@/lib/web-api/contracts";
@@ -24,6 +24,8 @@ type FileCardProps = {
   result: ImageJobResult | null;
   resultState: FileResultState;
   showDeleteControl?: boolean;
+  compactPreview?: { position: number; count: number };
+  onImageLoad?: ReactEventHandler<HTMLImageElement>;
 } & ({
   onOpenPreview: (
     job: ImageJob,
@@ -39,7 +41,7 @@ type FileCardProps = {
   };
 });
 
-export function FileCard({ isRetrying, job, onOpenPreview, onRequestResult, onRetryJob, result, resultState, selectionAction, showDeleteControl = true }: Readonly<FileCardProps>) {
+export function FileCard({ compactPreview, isRetrying, job, onImageLoad, onOpenPreview, onRequestResult, onRetryJob, result, resultState, selectionAction, showDeleteControl = true }: Readonly<FileCardProps>) {
   const msg = useMessages();
   const t = useDictionary();
   const deletion = useArtifactDeletion();
@@ -71,10 +73,14 @@ export function FileCard({ isRetrying, job, onOpenPreview, onRequestResult, onRe
   if (result !== null) {
     const artifacts = result.artifacts.filter(artifact => !deletion.isDeleted(artifact.id, artifact.deleted));
     if (artifacts.length === 0) return null;
+    const position = compactPreview ? msg("filePreviewDialog.valueOfValue", {
+      value1: compactPreview.position, value2: compactPreview.count,
+    }) : "";
     return (
       <article
         aria-busy={isRetrying || undefined}
         className={`${styles.card} ${styles.mediaCard}`}
+        data-compact={compactPreview ? true : undefined}
         ref={cardRef}
       >
         {artifacts.map((artifact) => {
@@ -90,8 +96,9 @@ export function FileCard({ isRetrying, job, onOpenPreview, onRequestResult, onRe
                 width={artifact.width || undefined}
                 src={`${artifactPath}?preview=1`}
                 loading="lazy"
+                onLoad={onImageLoad}
                 action={{
-                  label: selectionAction ? `${selectionAction.label} «${job.prompt}»` : msg("fileCard.openFileValue", { value1: job.prompt }),
+                  label: selectionAction ? `${selectionAction.label} «${job.prompt}»` : msg("fileCard.openFileValue", { value1: job.prompt }) + position,
                   className: styles.mediaLink,
                   onClick: event => {
                     if (selectionAction) selectionAction.onSelect(job, artifact);
@@ -110,7 +117,7 @@ export function FileCard({ isRetrying, job, onOpenPreview, onRequestResult, onRe
                 ) : null}
               </MediaImage>
               {!selectionAction ? <a
-                aria-label={`${t.files.download}: ${job.prompt}`}
+                aria-label={`${t.files.download}: ${job.prompt}${position}`}
                 className={styles.downloadLabel}
                 download
                 href={artifactPath}
@@ -124,7 +131,7 @@ export function FileCard({ isRetrying, job, onOpenPreview, onRequestResult, onRe
                   unoptimized
                   width={20}
                 />
-                <span>{t.files.download}</span>
+                {!compactPreview ? <span>{t.files.download}</span> : null}
               </a> : null}
             </div>
           );

@@ -23,7 +23,7 @@ describe("attachment policy", () => {
         expect(policy.accept, model.id).not.toMatch(/\*|video|audio|pdf/);
       }
     }
-    expect(attachmentPolicy(models.find(model => model.id === "video_veo_3_1_quality") as GenerationModel).enabled).toBe(false);
+    expect(attachmentPolicy(models.find(model => model.id === "video_veo_3_1_lite") as GenerationModel).enabled).toBe(false);
   });
 
   it("fails closed for missing, disabled, unknown or incomplete input contracts", () => {

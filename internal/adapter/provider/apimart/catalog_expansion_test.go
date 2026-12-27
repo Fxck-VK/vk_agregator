@@ -29,6 +29,7 @@ func TestCatalogExpansionWireContracts(t *testing.T) {
 		{"grok-imagine-1.5-video-ext", map[string]any{"resolution": "720p", "size": "16:9", "duration": float64(6), "nsfw_check": true}, []string{"audio", "generate_audio", "mode", "aspect_ratio"}},
 		{"kling-v2-6", map[string]any{"mode": "std", "aspect_ratio": "16:9", "duration": float64(5), "audio": false}, []string{"resolution", "size", "generate_audio"}},
 		{"seedance-2.0", map[string]any{"resolution": "720p", "size": "16:9", "duration": float64(5), "generate_audio": false}, []string{"audio", "mode", "aspect_ratio"}},
+		{domain.Seedance20FastAPIMartModelID, map[string]any{"resolution": "720p", "size": "16:9", "duration": float64(5), "generate_audio": false, "nsfw_check": true}, []string{"image_urls", "image_with_roles", "audio", "mode"}},
 		{"seedance-2.0-mini", map[string]any{"resolution": "720p", "size": "16:9", "duration": float64(5), "generate_audio": false}, []string{"audio", "mode", "aspect_ratio"}},
 	} {
 		t.Run(tc.model, func(t *testing.T) {
@@ -72,6 +73,17 @@ func TestCatalogExpansionRejectsBeforeHTTP(t *testing.T) {
 		{"kling prompt", "kling-v2-6", func(r *domain.ProviderRequest) { r.Prompt = strings.Repeat("я", 2501) }},
 		{"seedance short", "seedance-2.0", func(r *domain.ProviderRequest) { r.DurationSec = 3 }},
 		{"seedance prompt", "seedance-2.0", func(r *domain.ProviderRequest) { r.Prompt = strings.Repeat("я", 4001) }},
+		{"fast too short", domain.Seedance20FastAPIMartModelID, func(r *domain.ProviderRequest) { r.Prompt = "яя" }},
+		{"fast too long", domain.Seedance20FastAPIMartModelID, func(r *domain.ProviderRequest) { r.Prompt = strings.Repeat("я", 2001) }},
+		{"fast duration", domain.Seedance20FastAPIMartModelID, func(r *domain.ProviderRequest) { r.DurationSec = 6 }},
+		{"fast resolution", domain.Seedance20FastAPIMartModelID, func(r *domain.ProviderRequest) { r.Resolution = "480p" }},
+		{"fast sound", domain.Seedance20FastAPIMartModelID, func(r *domain.ProviderRequest) { r.VideoAudio = true }},
+		{"fast reference", domain.Seedance20FastAPIMartModelID, func(r *domain.ProviderRequest) {
+			r.InputURLs = []string{"https://example.com/ref.png"}
+		}},
+		{"fast frame", domain.Seedance20FastAPIMartModelID, func(r *domain.ProviderRequest) {
+			r.VideoMedia = &domain.VideoMediaRequest{Mode: domain.VideoMediaModeImage, StartFrame: &domain.VideoFrame{URL: "https://example.com/start.png"}}
+		}},
 		{"mini 1080", "seedance-2.0-mini", func(r *domain.ProviderRequest) { r.Resolution = "1080p" }},
 		{"unpriced native input", "seedance-2.0", func(r *domain.ProviderRequest) {
 			r.Params = json.RawMessage(`{"video_urls":["https://example.com/a.mp4"]}`)
@@ -101,7 +113,7 @@ func TestCatalogExpansionRejectsBeforeHTTP(t *testing.T) {
 }
 
 func TestCatalogExpansionSubmitAndEstimate(t *testing.T) {
-	for _, model := range []string{"gemini-2.5-flash-image-preview", "grok-imagine-1.5-video-ext", "kling-v2-6", "seedance-2.0", "seedance-2.0-mini"} {
+	for _, model := range []string{"gemini-2.5-flash-image-preview", "grok-imagine-1.5-video-ext", "kling-v2-6", "seedance-2.0", "seedance-2.0-mini", domain.Seedance20FastAPIMartModelID} {
 		t.Run(model, func(t *testing.T) {
 			r := expansionRequest(model)
 			calls := 0

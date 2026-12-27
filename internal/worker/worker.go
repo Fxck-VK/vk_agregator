@@ -1429,6 +1429,10 @@ func (p *processor) buildRequest(ctx context.Context, job *domain.Job, attempt i
 		maxOutputTokens = textOutputLimit
 	}
 	var inputURLs []string
+	nanoBananaReferences := pp.Provider == domain.ProviderAPIMart && (modelCode == domain.NanoBanana2APIMartModelID || modelCode == domain.NanoBanana3ProviderModelID)
+	if nanoBananaReferences && !slices.Equal(job.InputArtifactIDs, pp.ReferenceArtifactIDs) {
+		return domain.ProviderRequest{}, referenceInputError("worker: invalid job-bound image references")
+	}
 	viduReferences := pp.Provider == domain.ProviderAPIMart && (modelCode == "viduq3" || modelCode == "viduq3-mix")
 	if viduReferences {
 		if len(pp.ReferenceArtifactIDs) < 1 || len(pp.ReferenceArtifactIDs) > 7 || !slices.Equal(job.InputArtifactIDs, pp.ReferenceArtifactIDs) {
@@ -1455,7 +1459,7 @@ func (p *processor) buildRequest(ctx context.Context, job *domain.Job, attempt i
 	}
 	keepOriginalSound := pp.KeepOriginalSound == nil || *pp.KeepOriginalSound
 	if job.Modality == domain.ModalityImage && providermodels.IsPendingMediaRoute(pp.Provider, modelCode) {
-		if len(job.InputArtifactIDs) > 0 || len(pp.ReferenceArtifactIDs) > 0 || len(inputURLs) > 0 {
+		if !nanoBananaReferences && (len(job.InputArtifactIDs) > 0 || len(pp.ReferenceArtifactIDs) > 0 || len(inputURLs) > 0) {
 			return domain.ProviderRequest{}, providerResultError{class: domain.ProviderErrInvalidRequest, message: "image references are not enabled"}
 		}
 		keepOriginalSound = false

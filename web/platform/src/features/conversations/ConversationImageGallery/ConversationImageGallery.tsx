@@ -9,10 +9,10 @@ import { AssistantMessageContent } from "@/components/chat/AssistantMessageConte
 import { VideoPlayer } from "@/components/media/VideoPlayer/VideoPlayer";
 import { FileCard } from "@/features/files/FileCard/FileCard";
 import { FilePreviewDialog } from "@/features/files/FilePreviewDialog/FilePreviewDialog";
-import { ImageGenerationGrid } from "@/features/image-generation/ImageGenerationGrid/ImageGenerationGrid";
+import { ImageGenerationGrid, imageFanLimit } from "@/features/image-generation/ImageGenerationGrid/ImageGenerationGrid";
 import type { ConversationImage, ConversationMessage } from "@/lib/web-api/contracts";
 
-import { collectConversationImages, loadEarlierConversationImages } from "./conversation-images";
+import { assistantMessageText, collectConversationImages, loadEarlierConversationImages } from "./conversation-images";
 import styles from "./ConversationImageGallery.module.css";
 import { useArtifactDeletion } from "@/features/files/artifact-deletion";
 
@@ -92,13 +92,21 @@ export function ConversationAssistantMessage({ message }: Readonly<{ message: Co
   const t = useDictionary();
   const msg = useMessages();
   const gallery = useContext(GalleryContext);
+  const text = assistantMessageText(message);
   const images = collectConversationImages([message]);
   const deletion = useArtifactDeletion();
   const visibleImages = images.filter(image => !deletion.isDeleted(image.artifact.id, image.artifact.deleted));
+  const nextImage = visibleImages[imageFanLimit];
+  const [preview, setPreview] = useState<{ id: string; ratio: string } | null>(null);
+  const first = visibleImages[0];
+  const initialRatio = first?.artifact.width && first.artifact.height
+    ? `${first.artifact.width}:${first.artifact.height}`
+    : first?.job.aspect_ratio;
+  const aspectRatio = preview && preview.id === first?.artifact.id ? preview.ratio : initialRatio;
 
   return (
     <>
-      <AssistantMessageContent markdown={message.text} omitImageArtifactIDs={images.map((image) => image.artifact.id)} />
+      {text ? <AssistantMessageContent markdown={text} /> : null}
       {message.videos?.map(video => deletion.isDeleted(video.id, video.deleted)
         ? <StateNotice inline key={video.id}>{t.files.deleted}</StateNotice>
         : <VideoPlayer key={video.id} layout="message" download title={msg("conversationImageGallery.generatedVideo")}
@@ -106,12 +114,24 @@ export function ConversationAssistantMessage({ message }: Readonly<{ message: Co
             source={{ src: `/web/v1/video-artifacts/${video.id}` }} />)}
       {images.filter(image => deletion.isDeleted(image.artifact.id, image.artifact.deleted)).map(image => <StateNotice inline key={image.artifact.id}>{t.files.deleted}</StateNotice>)}
       {visibleImages.length > 0 && gallery ? (
-        <ImageGenerationGrid count={visibleImages.length} aspectRatio={`${visibleImages[0].artifact.width || 1}:${visibleImages[0].artifact.height || 1}`}>
-          {visibleImages.map((image) => (
+        <ImageGenerationGrid
+          count={visibleImages.length}
+          aspectRatio={aspectRatio}
+          fan
+          onOpenMore={nextImage ? trigger => gallery.openPreview(nextImage, trigger) : undefined}
+        >
+          {visibleImages.slice(0, imageFanLimit).map((image, index) => (
             <div className={styles.image} key={image.artifact.id}>
               <FileCard
+                compactPreview={visibleImages.length > 1 ? { position: index + 1, count: visibleImages.length } : undefined}
                 isRetrying={false}
                 job={image.job}
+                onImageLoad={image === first ? event => {
+                  const { naturalWidth, naturalHeight } = event.currentTarget;
+                  if (naturalWidth > 0 && naturalHeight > 0) {
+                    setPreview({ id: image.artifact.id, ratio: `${naturalWidth}:${naturalHeight}` });
+                  }
+                } : undefined}
                 onOpenPreview={(_job, _artifact, trigger) => gallery.openPreview(image, trigger)}
                 onRequestResult={noAction}
                 onRetryJob={noAction}
@@ -119,12 +139,12 @@ export function ConversationAssistantMessage({ message }: Readonly<{ message: Co
                 resultState="idle"
                 showDeleteControl={false}
               />
-              {gallery.pendingArtifactID === image.artifact.id ? <StateNotice inline kind="loading">{t.conversations.imagesLoading}</StateNotice> : null}
-              {gallery.failedArtifactID === image.artifact.id ? <StateNotice inline kind="error">{t.conversations.imagesLoadFailure}</StateNotice> : null}
             </div>
           ))}
         </ImageGenerationGrid>
       ) : null}
+      {visibleImages.some(image => gallery?.pendingArtifactID === image.artifact.id) ? <StateNotice inline kind="loading">{t.conversations.imagesLoading}</StateNotice> : null}
+      {visibleImages.some(image => gallery?.failedArtifactID === image.artifact.id) ? <StateNotice inline kind="error">{t.conversations.imagesLoadFailure}</StateNotice> : null}
     </>
   );
 }

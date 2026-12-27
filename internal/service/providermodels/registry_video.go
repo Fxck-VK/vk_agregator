@@ -63,6 +63,7 @@ type VideoRoute struct {
 	PricingKeys         []pricingcatalog.ProductKey
 	DisabledPricingKeys []pricingcatalog.ProductKey
 	LoadTestOnly        bool
+	Retired             bool
 }
 
 // ProviderModelAlias maps legacy server-side model selections to public video
@@ -355,7 +356,7 @@ func providerModelAliases() []ProviderModelAlias {
 		{Alias: domain.VideoRouteKlingO3Standard, ProviderModelID: "kling-o3"},
 		{Alias: domain.VideoRouteKlingO3Standard, ProviderModelID: "kling-o3-standard"},
 		{Alias: domain.VideoRouteKlingO3Standard, ProviderModelID: "Kling O3 Standard"},
-		{Alias: domain.VideoRouteSeedance20Fast, ProviderModelID: "seedance-2.0-fast"},
+		{Alias: domain.VideoRouteSeedance20Fast, ProviderModelID: domain.Seedance20FastAPIMartModelID},
 		{Alias: domain.VideoRouteRunwayGen4Turbo, ProviderModelID: "runway-gen-4-turbo"},
 	}
 }

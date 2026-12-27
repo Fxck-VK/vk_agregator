@@ -28,7 +28,6 @@ func TestKlingVeoPublicRoutesExposeSafeCatalogBounds(t *testing.T) {
 		domain.VideoRouteKling26Motion,
 		domain.VideoRouteVeo31Lite,
 		domain.VideoRouteVeo31Fast,
-		domain.VideoRouteVeo31Quality,
 	} {
 		if route := publicRouteByAlias(routes, alias); route == nil {
 			t.Fatalf("public route %s missing from %+v", alias, routes)
@@ -80,7 +79,6 @@ func TestKlingVeoPublicRoutesExposeSafeCatalogBounds(t *testing.T) {
 	}{
 		{alias: domain.VideoRouteVeo31Lite, maxRefs: 0, refs: false},
 		{alias: domain.VideoRouteVeo31Fast, maxRefs: 3, refs: true},
-		{alias: domain.VideoRouteVeo31Quality, maxRefs: 2, refs: true},
 	} {
 		route := publicRouteByAlias(routes, tc.alias)
 		if route == nil ||
@@ -91,6 +89,20 @@ func TestKlingVeoPublicRoutesExposeSafeCatalogBounds(t *testing.T) {
 			!containsString(route.AllowedResolutions, "4k") {
 			t.Fatalf("%s public constraints mismatch: %+v", tc.alias, route)
 		}
+	}
+}
+
+func TestRetiredVeoQualityRejectsNewRequestsEvenWhenEnabled(t *testing.T) {
+	catalog := newConfiguredCatalog(t, map[domain.VideoRouteAlias]bool{domain.VideoRouteVeo31Quality: true})
+	if publicRouteByAlias(catalog.PublicRoutes(), domain.VideoRouteVeo31Quality) != nil {
+		t.Fatal("retired route is advertised")
+	}
+	_, err := catalog.Resolve(context.Background(), videorouter.Request{
+		Modality: domain.ModalityVideo, Operation: domain.OperationVideoGenerate,
+		Params: json.RawMessage(`{"video_route_alias":"video_veo_3_1_quality","resolution":"720p","duration_sec":8,"aspect_ratio":"16:9"}`),
+	})
+	if !errors.Is(err, videorouter.ErrRouteDisabled) {
+		t.Fatalf("retired route resolve error = %v", err)
 	}
 }
 

@@ -1122,7 +1122,6 @@ func TestProviderMediaAndConfigOperatorDTOsAreSafe(t *testing.T) {
 		domain.VideoRouteKlingV3,
 		domain.VideoRouteKling26Motion,
 		domain.VideoRouteVeo31Fast,
-		domain.VideoRouteVeo31Quality,
 		domain.VideoRouteVeo31Lite,
 	} {
 		route := findVideoRouteDTO(configHealth.VideoRoutes, string(alias))
@@ -1131,6 +1130,9 @@ func TestProviderMediaAndConfigOperatorDTOsAreSafe(t *testing.T) {
 			route.Status != "ok" || route.Reason != "ready" {
 			t.Fatalf("expected ready APIMart matrix route %s in config health, got %+v", alias, route)
 		}
+	}
+	if retired := findVideoRouteDTO(configHealth.VideoRoutes, string(domain.VideoRouteVeo31Quality)); retired == nil || retired.Enabled {
+		t.Fatalf("expected the retired Quality route to remain disabled, got %+v", retired)
 	}
 
 	rec, _ = do(t, h, "/admin/media-safety/operator")

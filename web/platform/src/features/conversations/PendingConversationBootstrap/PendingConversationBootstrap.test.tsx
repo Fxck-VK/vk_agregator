@@ -1,4 +1,6 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ usePathname: vi.fn(), useRouter: vi.fn() }));
@@ -62,6 +64,29 @@ describe("PendingConversationBootstrap", () => {
     window.sessionStorage.clear();
   });
 
+  it("restores a pending prompt after hydration without a mismatch or duplicate submission", async () => {
+    vi.mocked(webBrowserMutation).mockReturnValueOnce(new Promise<Response>(() => {}));
+    window.sessionStorage.clear();
+    const view = (
+      <WorkspaceConversationListProvider accountId={accountId} initialConversations={[]}>
+        <PendingConversationBootstrap conversationKey={conversationIdempotencyId} />
+      </WorkspaceConversationListProvider>
+    );
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(view);
+    seedIntent();
+    const onRecoverableError = vi.fn();
+    let root: ReturnType<typeof hydrateRoot> | undefined;
+    try {
+      await act(async () => { root = hydrateRoot(container, view, { onRecoverableError }); });
+      expect(onRecoverableError).not.toHaveBeenCalled();
+      expect(container.querySelector('[data-chat-pending="user"]')).toHaveTextContent("Первый вопрос");
+      expect(webBrowserMutation).toHaveBeenCalledTimes(1);
+    } finally {
+      await act(async () => root?.unmount());
+    }
+  });
+
   it("sends image settings in the new conversation and stores its public job for refresh recovery", async () => {
     savePendingConversationBootstrap({conversationKey:conversationIdempotencyId,messageKey:messageIdempotencyId,prompt:"Кадр",modelId:"nano_banana_2",generationOptions:{image_quality:"2K",output_count:2,aspect_ratio:"9:16"}});
     vi.mocked(webBrowserMutation).mockResolvedValueOnce(Response.json(conversation,{status:201})).mockResolvedValueOnce(Response.json(job,{status:201}));
@@ -73,14 +98,15 @@ describe("PendingConversationBootstrap", () => {
     expect(JSON.parse(window.sessionStorage.getItem(`neirohub:conversation-pending-media:${serverConversationId}`)!)).toMatchObject({jobID:job.job_id,baselineSeq:0,image:{count:2,aspectRatio:"9:16"}});
   });
 
-  it("shows four image placeholders before the first request resolves and removes them on failure", async () => {
+  it("shows a four-photo fan before the first request resolves and removes it on failure", async () => {
     savePendingConversationBootstrap({ conversationKey: conversationIdempotencyId, messageKey: messageIdempotencyId, prompt: "Четыре кадра", modelId: "nano_banana_2", generationOptions: { image_quality: "2K", output_count: 4, aspect_ratio: "9:16" } });
     let rejectRequest!: (error: Error) => void;
     vi.mocked(webBrowserMutation).mockReturnValueOnce(new Promise((_resolve, reject) => { rejectRequest = reject; }));
     const { container } = renderPending();
     const history = within(screen.getByRole("region", { name: ru.conversations.historyTitle }));
     const messages = within(history.getByRole("list"));
-    expect(messages.getAllByRole("progressbar")).toHaveLength(4);
+    expect(messages.getAllByRole("progressbar")).toHaveLength(3);
+    expect(messages.getByText("+1")).toBeVisible();
     expect(container.querySelector('[data-ui="image-generation-grid"]')).toHaveAttribute("data-count", "4");
     expect(container.querySelector('[data-ui="image-generation-grid"]')).toHaveStyle({ "--generation-aspect-ratio": "0.5625" });
     rejectRequest(new Error("offline"));

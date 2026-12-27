@@ -62,7 +62,7 @@ func TestReleaseImageActivationAndRetryCheckStoredModelBeforeEffects(t *testing.
 				_ = json.Unmarshal(job.Params, &params)
 				params["model_id"] = "release-pending-fixture"
 				for _, c := range providermodels.MediaCandidates() {
-					if c.Kind == "image" {
+					if c.Kind == "image" && !productionReleaseModels[c.PublicID] {
 						params["model_id"] = c.PublicID
 						break
 					}

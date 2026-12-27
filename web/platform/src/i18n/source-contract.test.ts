@@ -33,4 +33,4 @@ it("keeps UI copy in dictionaries and prevents direct Russian imports or fixed l
     visit(source);
   }
   expect(violations).toEqual([]);
-});
+}, 60_000); // Parsing all platform source files can take longer on Windows.

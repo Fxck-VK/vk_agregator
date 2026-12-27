@@ -6,17 +6,42 @@ const imageExpansionCheckedAt = "2026-09-30"
 
 func imageExpansionCandidates() []MediaCandidate {
 	ratios := []string{"1:1", "4:3", "3:4", "16:9", "9:16", "3:2", "2:3"}
-	// The API's layered, editing, search and upscale modes are not product options.
-	api := ImageCapabilities{Images: inputCapability(Supported, integer(14), "png", "jpg", "jpeg", "webp"),
-		AspectRatios: []string{"1:1", "1:4", "1:8", "2:3", "3:2", "3:4", "4:1", "4:3", "4:5", "5:4", "8:1", "9:16", "16:9", "21:9", "auto"},
-		Resolutions:  []string{"1K", "2K", "4K", "8K"}, MaxOutputCount: integer(4)}
-	app := ImageCapabilities{Images: noInput(), AspectRatios: append([]string(nil), ratios...), Resolutions: []string{"1K"}, MaxOutputCount: integer(1)}
+	// Native capabilities are broader than the product options exposed here.
+	bananaAPI := ImageCapabilities{
+		Images:         inputCapability(Supported, integer(domain.NanoBanana3MaxReferenceImages), "png", "jpg", "jpeg", "webp"),
+		AspectRatios:   []string{"1:1", "1:4", "1:8", "2:3", "3:2", "3:4", "4:1", "4:3", "4:5", "5:4", "8:1", "9:16", "16:9", "21:9", "auto"},
+		Resolutions:    []string{"1K", "2K", "4K", "8K"},
+		MaxOutputCount: integer(4),
+	}
+	bananaApp := ImageCapabilities{
+		Images:         inputCapability(Supported, integer(domain.NanoBanana3MaxReferenceImages), "png", "jpg", "jpeg"),
+		AspectRatios:   append([]string(nil), ratios...),
+		Resolutions:    []string{"1K"},
+		MaxOutputCount: integer(1),
+	}
+	banana2App := ImageCapabilities{
+		Images:         inputCapability(Supported, integer(domain.NanoBanana2MaxReferenceImages), "png", "jpg", "jpeg"),
+		AspectRatios:   append([]string(nil), defaultImageAspectRatios...),
+		Resolutions:    []string{"1K", "2K", "4K"},
+		MaxOutputCount: integer(1),
+	}
+	banana2API := banana2App
+	banana2API.Images = inputCapability(Supported, integer(domain.NanoBanana2MaxReferenceImages), "png", "jpg", "jpeg", "webp")
+	banana2API.AspectRatios = append(append([]string(nil), banana2App.AspectRatios...), "1:4", "4:1", "1:8", "8:1", "auto")
+	banana2API.Resolutions = []string{"0.5K", "1K", "2K", "4K"}
 	out := []MediaCandidate{{
-		PublicID: "nano_banana_3", Name: "Nano Banana 3", Kind: "image", Provider: domain.ProviderAPIMart,
-		ModelCode: "gemini-nano-banana-3", Documentation: apimartDocsBase + "images/gemini-nano-banana-3/generation", CheckedAt: "2026-12-27",
+		PublicID: domain.NanoBanana2ModelID, Name: "Nano Banana 2", Kind: "image", Provider: domain.ProviderAPIMart,
+		ModelCode: domain.NanoBanana2APIMartModelID, Documentation: "https://docs.apimart.ai/en/api-reference/images/gemini-3.1-flash/generation", CheckedAt: "2026-12-27",
 		Capabilities: ModelCapabilities{SchemaVersion: 1,
-			API:         CapabilityProfile{Image: &api, Notes: []string{"Обычная генерация, до 4 изображений в 1K–4K, одно в 8K. До 20 МБ на изображение, 64 МБ суммарно. Стоимость зависит от токенов."}},
-			Application: CapabilityProfile{Image: &app, Notes: []string{"Проверка на DEV. Один кадр JPEG 1K по тексту. Поиск, вложения, прозрачность, слои и увеличение отключены."}},
+			API:         CapabilityProfile{Image: &banana2API, Notes: []string{"До 14 фото по 10 МБ. На маршруте Ext пропорции 1:4, 4:1, 1:8 и 8:1 доступны только в 1K."}},
+			Application: CapabilityProfile{Image: &banana2App, Notes: []string{"Ручная проверка на DEV. До 14 фото PNG/JPEG по 10 МБ, один результат в 1K, 2K или 4K."}},
+		},
+	}, {
+		PublicID: domain.NanoBanana3ModelID, Name: "Nano Banana 3", Kind: "image", Provider: domain.ProviderAPIMart,
+		ModelCode: domain.NanoBanana3ProviderModelID, Documentation: "https://apimart.ai/model/nano-banana-3", CheckedAt: "2026-12-27",
+		Capabilities: ModelCapabilities{SchemaVersion: 1,
+			API:         CapabilityProfile{Image: &bananaAPI, Notes: []string{"Обычная генерация, до 4 изображений в 1K–4K, одно в 8K. До 14 референсов, до 20 МБ каждый и 64 МБ суммарно. Стоимость зависит от токенов."}},
+			Application: CapabilityProfile{Image: &bananaApp, Notes: []string{"Ручная проверка на DEV. Один кадр JPEG 1K, до 14 фото PNG/JPEG."}},
 		},
 	}}
 	for _, spec := range []struct {

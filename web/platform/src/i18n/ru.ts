@@ -251,6 +251,14 @@ export const ru = {
     returnToPresentation: "Вернуться к презентации",
     historyProgressLabel: "Загрузка сообщений",
     refreshDelayed: "Автоматическое обновление задерживается. Ответ можно проверить позже.",
+    videoFailure: {
+      generation_failed: "Не удалось создать видео.",
+      model_unavailable: "Не удалось создать видео. Попробуйте другую модель.",
+      try_later: "Генерация видео временно недоступна. Попробуйте позже.",
+      result_unavailable: "Не удалось получить готовое видео.",
+      content_rejected: "Запрос отклонён проверкой содержимого. Измените описание или исходное изображение.",
+      uncharged: "Звёзды не списаны.",
+    },
     scrollToLatest: "К последнему сообщению",
     composerLabel: "Новое сообщение",
     composerPlaceholder: `Задайте вопрос ${brandName}`,
@@ -414,7 +422,7 @@ export const ru = {
     referenceDescription: "Создание и редактирование изображений с референсами",
     textDescription: "Создание изображений по текстовому описанию",
     empty: "Подходящих нейросетей не найдено.",
-    openCatalogue: "Все нейросети и возможности",
+    openCatalogue: "Все нейросети",
   },
   imageHistory: {
     title: "История генераций",

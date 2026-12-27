@@ -53,6 +53,38 @@ describe("ConversationComposer", () => {
     expect(screen.queryByRole("button", { name: ru.conversations.composerMediaUpload })).toBeNull();
   });
 
+  it("keeps the chosen image ratio across models and submits the current valid ratio", () => {
+    const models = projectImageModelCatalog(parsedCatalog).items;
+    const banana = { ...models.find(model => model.id === "nano_banana_2")!, category: "images" as const };
+    const withoutPortrait = {
+      ...banana,
+      id: "landscape-only",
+      allowed_aspect_ratios: ["16:9"],
+      default_aspect_ratio: "16:9",
+    };
+    const onSubmit = vi.fn(() => false);
+    const rendered = render(<ConversationComposer {...chatScrollProps} generationModel={referenceModel} onSubmit={onSubmit} />);
+    const input = screen.getByRole("textbox");
+    fireEvent.change(input, { target: { value: "Портрет" } });
+    fireEvent.click(screen.getByRole("button", { name: "Соотношение сторон: 16:9" }));
+    fireEvent.click(screen.getByRole("radio", { name: "3:4" }));
+
+    rendered.rerender(<ConversationComposer {...chatScrollProps} generationModel={banana} onSubmit={onSubmit} />);
+    expect(screen.getByRole("button", { name: "Соотношение сторон: 3:4" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: ru.conversations.composerSubmit }));
+    expect(onSubmit).toHaveBeenLastCalledWith("Портрет", expect.objectContaining({ aspect_ratio: "3:4" }));
+
+    rendered.rerender(<ConversationComposer {...chatScrollProps} generationModel={withoutPortrait} onSubmit={onSubmit} />);
+    expect(screen.getByRole("button", { name: "Соотношение сторон: 16:9" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: ru.conversations.composerSubmit }));
+    expect(onSubmit).toHaveBeenLastCalledWith("Портрет", expect.objectContaining({ aspect_ratio: "16:9" }));
+
+    rendered.rerender(<ConversationComposer {...chatScrollProps} generationModel={textGenerationModel} onSubmit={onSubmit} />);
+    rendered.rerender(<ConversationComposer {...chatScrollProps} generationModel={referenceModel} onSubmit={onSubmit} />);
+    expect(screen.getByRole("button", { name: "Соотношение сторон: 3:4" })).toBeVisible();
+    expect(input).toHaveValue("Портрет");
+  });
+
   it(`uses the exact ${brandName} question placeholder`, () => {
     render(<ConversationComposer {...chatScrollProps} onSubmit={vi.fn()} />);
 

@@ -2,6 +2,8 @@ package providermodels
 
 import (
 	"testing"
+
+	"vk-ai-aggregator/internal/domain"
 	"vk-ai-aggregator/internal/service/pricingcatalog"
 )
 
@@ -91,4 +93,24 @@ func TestDEVSmokeSunoKeepsUnpreparedToolsClosed(t *testing.T) {
 	if RuntimeRegistry().MediaCandidateRunnable("lyria_3_5", "extend") {
 		t.Fatal("Lyria continuation is unsupported")
 	}
+}
+
+func TestDEVSeedanceFastRetainsPoYoForExistingJobs(t *testing.T) {
+	if err := ConfigureDEVSmoke("development", true); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = ConfigureDEVSmoke("development", false) })
+	alias := domain.VideoRouteSeedance20Fast
+	legacy, _ := StaticRegistry().VideoRoute(alias)
+	current, ok := RuntimeRegistry().VideoRoute(alias)
+	if !ok || legacy.Provider != domain.ProviderPoYo || current.Provider != domain.ProviderAPIMart ||
+		current.ProviderModelID != domain.Seedance20FastAPIMartModelID || current.Limits.SupportsReferenceImage {
+		t.Fatalf("unexpected Seedance route: base %s, DEV %+v", legacy.Provider, current)
+	}
+	for _, contract := range RuntimeRegistry().ProviderMediaContracts(MediaContractRuntime{}) {
+		if contract.Provider == legacy.Provider && contract.Model == legacy.ProviderModelID {
+			return
+		}
+	}
+	t.Fatal("DEV dropped the output contract for in-flight PoYo jobs")
 }

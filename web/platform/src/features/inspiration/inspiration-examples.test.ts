@@ -7,13 +7,20 @@ import {
 
 describe("selectInspirationExamples", () => {
   it("includes the complete uploaded inspiration collection", () => {
-    expect(inspirationExamples).toHaveLength(14);
+    expect(inspirationExamples).toHaveLength(15);
+    expect(inspirationExamples[0]).toMatchObject({
+      id: "giant-dog-in-paris",
+      modelId: "nano_banana_pro",
+      mediaPath: "/assets/images/inspiration/giant-dog-in-paris.webp",
+      mediaWidth: 768,
+      mediaHeight: 1376,
+    });
     expect(inspirationExamples).toEqual(expect.arrayContaining([
       expect.objectContaining({ mediaType: "image", mediaPath: "/assets/images/inspiration/sleeping-on-cloud.png" }),
       expect.objectContaining({ mediaType: "video", mediaPath: "/assets/videos/inspiration/video-1.mp4" }),
       expect.objectContaining({ mediaType: "video", mediaPath: "/assets/videos/inspiration/video-2.mp4" }),
     ]));
-    expect(inspirationExamples.filter((example) => example.mediaType === "image")).toHaveLength(12);
+    expect(inspirationExamples.filter((example) => example.mediaType === "image")).toHaveLength(13);
     expect(inspirationExamples.filter((example) => example.mediaType === "video")).toHaveLength(2);
   });
 
@@ -24,13 +31,13 @@ describe("selectInspirationExamples", () => {
   });
 
   it("uses the shared collection when the selected model has no dedicated examples", () => {
-    expect(selectInspirationExamples("nano-banana-pro")).toEqual(inspirationExamples.slice(0, 3));
+    expect(selectInspirationExamples("unlisted-model")).toEqual(inspirationExamples.slice(0, 3));
   });
 
   it("can limit the shared collection to image examples", () => {
     const imageExamples = selectInspirationExamples(null, 20, "image");
 
-    expect(imageExamples).toHaveLength(12);
+    expect(imageExamples).toHaveLength(13);
     expect(imageExamples.every((example) => example.mediaType === "image")).toBe(true);
   });
 

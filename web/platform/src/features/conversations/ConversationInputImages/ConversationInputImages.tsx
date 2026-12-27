@@ -82,6 +82,6 @@ function InputImage({ id, onReady, onOpen }: {
       </button>
     ) : current?.failed ? (
       <RetryAction iconOnly label={msg("chatComposer.uploadFailedRetry")} aria-label={msg("conversationInputImages.retry")} onClick={() => setAttempt(value => value + 1)} />
-    ) : <MediaState label={msg("conversationInputImages.loading")} />}
+    ) : <MediaState compact label={msg("conversationInputImages.loading")} />}
   </div>;
 }

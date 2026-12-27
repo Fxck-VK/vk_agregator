@@ -146,12 +146,7 @@ func (r Resolver) Resolve(request Request) (Resolution, error) {
 		return Resolution{}, err
 	}
 
-	key := pricingcatalog.ProductKey{
-		Operation:    domain.OperationImageGenerate,
-		Modality:     domain.ModalityImage,
-		ImageModelID: trustedModel.ModelID,
-		Quality:      public.ImageQuality,
-	}.Normalize()
+	key := pricingcatalog.ImageGenerationKey(trustedModel.ModelID, public.ImageQuality, trustedModel.ModelCode)
 	if !key.Valid() || r.pricing == nil {
 		return Resolution{}, ErrPriceUnavailable
 	}
@@ -169,7 +164,7 @@ func (r Resolver) Resolve(request Request) (Resolution, error) {
 	}
 
 	size := imageSizeForQuality(trustedModel.Provider, public.ImageQuality)
-	if pricingcatalog.IsBoundedAPIMartImage(trustedModel.ModelID) || trustedModel.ModelID == "nano_banana" || trustedModel.ModelID == "imagen_4_0" {
+	if pricingcatalog.IsBoundedAPIMartImage(trustedModel.ModelID) || pricingcatalog.IsNanoBanana2APIMartKey(key) || trustedModel.ModelID == "nano_banana" || trustedModel.ModelID == "imagen_4_0" {
 		size = public.AspectRatio
 	}
 	return Resolution{

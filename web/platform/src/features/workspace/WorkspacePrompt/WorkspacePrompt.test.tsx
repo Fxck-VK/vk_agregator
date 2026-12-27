@@ -37,7 +37,7 @@ const selectedTextModel = {
 
 it("hides unsupported upload paths on workspace and updates filters immediately on model change", () => {
   const parsed = parseModelCatalog(catalog);
-  const video = { ...projectVideoModelCatalog(parsed).items.find(item => item.id === "video_veo_3_1_quality")!, category: "video" as const };
+  const video = { ...projectVideoModelCatalog(parsed).items.find(item => item.id === "video_veo_3_1_lite")!, category: "video" as const };
   const image = { ...projectImageModelCatalog(parsed).items.find(item => item.id === "nano_banana_2")!, category: "images" as const };
   const { container, rerender } = renderPrompt({ selectedGenerationModel: video });
   expect(screen.queryByRole("button", { name: ru.conversations.composerMediaUpload })).toBeNull();

@@ -266,6 +266,7 @@ $preflightScript = Get-Content -LiteralPath $preflightScriptPath -Raw
 Assert-Contains $preflightScript 'scripts/ci/validate-release-contract.ps1' 'DEV preflight shared release regressions'
 Assert-Contains $preflightScript 'Docker engine must be running before preflight' 'DEV preflight early Docker check'
 Assert-Contains $preflightScript '"--config", "/src/trivy-filesystem.yaml"' 'DEV preflight explicit filesystem config'
+Assert-Contains $preflightScript '"--timeout", "15m"' 'DEV preflight bounded filesystem scan on Docker Desktop'
 Assert-Contains $preflightScript 'Assert-TrivyFilesystemScanScope -RepositoryRoot $repoRoot' 'DEV preflight filesystem scope guard'
 Assert-Contains $preflightScript 'scripts/ci/test-trivy-filesystem-scope.ps1' 'DEV preflight scope regression test'
 Assert-Contains $preflightScript 'Assert-CIBashEnvironment' 'DEV preflight early Bash prerequisite check'

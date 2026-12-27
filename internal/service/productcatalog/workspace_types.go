@@ -1,6 +1,7 @@
 package productcatalog
 
 import (
+	"vk-ai-aggregator/internal/domain"
 	"vk-ai-aggregator/internal/service/imagegeneration"
 	"vk-ai-aggregator/internal/service/modelcontract"
 	"vk-ai-aggregator/internal/service/providermodels"
@@ -10,6 +11,19 @@ import (
 // Web transport bounds; provider/model limits may be narrower.
 const WebReferenceMaxBytes = 20 << 20
 const WebReferenceMaxDimension = 4096
+
+func WebImageReferenceMaxBytes(modelID string) int64 {
+	if modelID == domain.NanoBanana2ModelID {
+		model, ok := providermodels.RuntimeRegistry().PublicImageModel(modelID)
+		if ok && model.ProviderModelID == domain.NanoBanana2APIMartModelID {
+			return domain.NanoBanana2APIMartReferenceBytes
+		}
+	}
+	if modelID == domain.NanoBanana3ModelID {
+		return domain.NanoBanana3MaxReferenceBytes
+	}
+	return WebReferenceMaxBytes
+}
 
 // Leave multipart headroom below the shared 50 MiB ingress limit.
 const WebMotionVideoMaxBytes = 48 << 20

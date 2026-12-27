@@ -24,9 +24,9 @@ const submitButtonStylesheet = readFileSync(
 );
 
 describe("shared ChatComposer layout", () => {
-  it("keeps the sticky conversation dock visually transparent", () => {
+  it("fades messages into the workspace before the sticky input starts", () => {
     expect(conversationComposerStylesheet).toMatch(
-      /\.dock\s*\{[^}]*position:\s*sticky;[^}]*background:\s*transparent;/s,
+      /\.dock\s*\{[^}]*position:\s*sticky;[^}]*background:\s*linear-gradient\(transparent, var\(--color-workspace\) var\(--space-4\)\);/s,
     );
   });
 

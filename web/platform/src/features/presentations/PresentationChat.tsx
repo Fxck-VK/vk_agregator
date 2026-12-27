@@ -285,10 +285,10 @@ function PresentationChatContent({ accountId, conversationId, initialMessages }:
       <ol className={historyStyles.messages}>
         {!messages.length && !pendingPrompt && !currentReply ? <li className={historyStyles.assistantMessage}><AssistantMessageContent markdown={copy.welcome} /></li> : null}
         {messages.map(message => <li className={message.role === "user" ? historyStyles.userMessage : historyStyles.assistantMessage} key={message.id}>
-          {message.role === "user" ? <p className={styles.userText}>{message.text}</p> : <AssistantMessageContent markdown={message.text} />}
+          {message.role === "user" ? <p dir="auto">{message.text}</p> : <AssistantMessageContent markdown={message.text} />}
         </li>)}
         {pendingPrompt && !(lastMessage?.role === "user" && lastMessage.text === pendingPrompt)
-          ? <li className={historyStyles.userMessage}><p className={styles.userText}>{pendingPrompt}</p></li> : null}
+          ? <li className={historyStyles.userMessage}><p dir="auto">{pendingPrompt}</p></li> : null}
         {currentReply ? <li className={historyStyles.assistantMessage} aria-live="polite"><AssistantMessageContent markdown={currentReply} /></li> : null}
       </ol>
       {readError ? <StateNotice inline kind="error" action={statusRetry}>{readError}</StateNotice>

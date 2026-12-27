@@ -298,7 +298,7 @@ func (p ProductPrice) Snapshot() (PricingSnapshot, error) {
 		snapshot.TextInputTokenCap = TextMaxInputTokens
 		snapshot.TextOutputTokenCap = TextMaxOutputTokens
 	}
-	if IsBoundedAPIMartImage(p.Key.ImageModelID) {
+	if IsBoundedAPIMartImage(p.Key.ImageModelID) || IsNanoBanana2APIMartKey(p.Key) {
 		snapshot.ImageOutputCount = 1
 	}
 	if IsGPTImage25(p.Key.ImageModelID) {
@@ -375,6 +375,9 @@ func (s PricingSnapshot) Valid() bool {
 		}
 	}
 	if IsBoundedAPIMartImage(s.Key.ImageModelID) && (s.ImageOutputCount < 1 || s.ImageOutputCount > 15) {
+		return false
+	}
+	if IsNanoBanana2APIMartKey(s.Key) && (s.ImageOutputCount != 1 || s.ImageReferenceCount < 0 || s.ImageReferenceCount > domain.NanoBanana2MaxReferenceImages) {
 		return false
 	}
 	if IsGPTImage25(s.Key.ImageModelID) && (s.ImagePromptByteCap <= 0 || s.ImagePromptByteCap > domain.GPTImage25MaxPromptBytes || s.ImageTextInputFloor <= 0 || s.ImageTextInputFloor >= s.Floor.Amount) {

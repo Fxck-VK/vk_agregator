@@ -371,6 +371,10 @@ func (h *Handler) sendControlResponse(ctx context.Context, t domain.CommandType,
 		keyboard = h.videoModelKeyboard()
 	}
 	switch t {
+	case domain.CommandMenuVideoSeedance1, domain.CommandMenuVideoSeedance1Lite:
+		if route, ok := h.videoModeForRouteAlias(string(domain.VideoRouteSeedance20Fast)); ok && !route.SupportsReferenceImage {
+			msgText = videoDurationSelectionText(route)
+		}
 	case domain.CommandAccount, domain.CommandBalance:
 		view, err := h.accountView(ctx, user, balance, groupID)
 		if err != nil {

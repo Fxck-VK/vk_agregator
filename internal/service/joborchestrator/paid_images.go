@@ -23,7 +23,8 @@ func validatePaidImagePrice(in CreateJobInput) error {
 		OutputCount int                 `json:"output_count"`
 		References  []uuid.UUID         `json:"reference_artifact_ids"`
 	}
-	snapshotRequiresParams := pricingSnapshotProvided(in.PricingSnapshot) && pricingcatalog.IsBoundedAPIMartImage(in.PricingSnapshot.Key.ImageModelID)
+	key := in.PricingSnapshot.Key
+	snapshotRequiresParams := pricingSnapshotProvided(in.PricingSnapshot) && (pricingcatalog.IsBoundedAPIMartImage(key.ImageModelID) || pricingcatalog.IsNanoBanana2APIMartKey(key))
 	if len(bytes.TrimSpace(in.Params)) == 0 {
 		if snapshotRequiresParams {
 			return ErrBackendPriceRequired
@@ -134,6 +135,19 @@ func paidImageReplaySelectionFromParams(raw json.RawMessage) (paidImageReplaySel
 }
 
 func (p paidImageReplaySelection) samePublicIntent(other paidImageReplaySelection) bool {
+	if p.ModelID == domain.NanoBanana2ModelID && p.ModelID == other.ModelID &&
+		(p.Provider == domain.ProviderPoYo && other.ModelCode == domain.NanoBanana2APIMartModelID ||
+			other.Provider == domain.ProviderPoYo && p.ModelCode == domain.NanoBanana2APIMartModelID) {
+		// The old PoYo adapter used Size for transport and AspectRatio for
+		// framing. Replay compares the user's framing, not the transport size.
+		if p.AspectRatio == "" {
+			p.AspectRatio = p.Size
+		}
+		if other.AspectRatio == "" {
+			other.AspectRatio = other.Size
+		}
+		p.Size, other.Size = p.AspectRatio, other.AspectRatio
+	}
 	return p.ModelID == other.ModelID &&
 		p.Prompt == other.Prompt &&
 		p.Quality == other.Quality &&

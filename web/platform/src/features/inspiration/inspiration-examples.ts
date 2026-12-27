@@ -46,6 +46,22 @@ export function getInspirationExamples(locale: Locale = "ru"): readonly Inspirat
   const t = getDictionary(locale);
   return [
     // New owner-supplied cards go first; preserve the older examples' stable IDs.
+    {
+      id: "giant-dog-in-paris",
+      modelId: "nano_banana_pro",
+      modelName: "Nano Banana Pro",
+      quality: "1K",
+      mediaType: "image",
+      mediaPath: assetPaths.images.inspiration.giantDogInParis,
+      mediaAlt: msg("inspirationExamples.giantDogInParisAlt"),
+      mediaWidth: 768,
+      mediaHeight: 1376,
+      title: msg("inspirationExamples.giantDogInParisTitle"),
+      prompt: msg("inspirationExamples.giantDogInParisPrompt"),
+      downloadName: `${brandFilePrefix}-giant-dog-in-paris.webp`,
+      openLabel: msg("inspirationExamples.openTheValueExample", { value1: msg("inspirationExamples.giantDogInParisTitle") }),
+      canRecreate: true,
+    },
     uploadedExample({
       id: "porcelain-beauty",
       mediaType: "image",

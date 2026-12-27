@@ -251,6 +251,14 @@ export const en = {
     returnToPresentation: "Return to presentation",
     historyProgressLabel: "Loading messages",
     refreshDelayed: "Automatic updates are delayed. You can check the response later.",
+    videoFailure: {
+      generation_failed: "Couldn't generate the video.",
+      model_unavailable: "Couldn't generate the video. Try another model.",
+      try_later: "Video generation is temporarily unavailable. Try again later.",
+      result_unavailable: "Couldn't retrieve the finished video.",
+      content_rejected: "The request was rejected by the content check. Change the description or source image.",
+      uncharged: "No stars were charged.",
+    },
     scrollToLatest: "Go to latest message",
     composerLabel: "New message",
     composerPlaceholder: `Ask ${brandName} a question`,
@@ -414,7 +422,7 @@ export const en = {
     referenceDescription: "Create and edit images using references",
     textDescription: "Create images from text descriptions",
     empty: "No matching AI models found.",
-    openCatalogue: "All AI models and features",
+    openCatalogue: "All AI models",
   },
   imageHistory: {
     title: "Generation history",

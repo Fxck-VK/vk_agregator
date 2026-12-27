@@ -7,17 +7,12 @@ import (
 	"strings"
 
 	"vk-ai-aggregator/internal/service/imagegeneration"
-	"vk-ai-aggregator/internal/service/pricingcatalog"
 	"vk-ai-aggregator/internal/service/productcatalog"
 )
 
 // Only public customer totals are exported. Provider facts and arithmetic stay
 // in the same resolver used by real jobs; the local simulator performs a lookup.
-func referencePrices(catalog productcatalog.WorkspaceModelList) (map[string]map[string]int64, error) {
-	prices, err := pricingcatalog.NewStaticCatalog()
-	if err != nil {
-		return nil, err
-	}
+func referencePrices(catalog productcatalog.WorkspaceModelList, prices imagegeneration.SnapshotCatalog) (map[string]map[string]int64, error) {
 	result := map[string]map[string]int64{}
 	for _, model := range catalog.Items {
 		for _, op := range model.Operations {

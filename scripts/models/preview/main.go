@@ -9,9 +9,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"slices"
 
 	"vk-ai-aggregator/internal/domain"
+	"vk-ai-aggregator/internal/platform/config"
 	"vk-ai-aggregator/internal/service/imagegeneration"
 	"vk-ai-aggregator/internal/service/pricingcatalog"
 	"vk-ai-aggregator/internal/service/productcatalog"
@@ -29,10 +29,7 @@ func main() {
 	if err != nil {
 		fail(err)
 	}
-	if err := includePresentationPreview(&catalog); err != nil {
-		fail(err)
-	}
-	references, err := referencePrices(catalog)
+	references, err := prepareReferencePreview(&catalog)
 	if err != nil {
 		fail(err)
 	}
@@ -66,44 +63,84 @@ func main() {
 	fmt.Printf("catalog preview: %d models\n", len(catalog.Items))
 }
 
-// Project just the presentation candidate through the real DEV resolver. Keep
-// unrelated pending candidates and the static admission audit unchanged.
-func includePresentationPreview(list *productcatalog.WorkspaceModelList) error {
-	const id = "nano_banana_3"
+func prepareReferencePreview(catalog *productcatalog.WorkspaceModelList) (map[string]map[string]int64, error) {
 	if err := providermodels.ConfigureDEVSmoke("development", true); err != nil {
-		return err
+		return nil, err
 	}
 	defer func() { _ = providermodels.ConfigureDEVSmoke("development", false) }()
 	prices, err := pricingcatalog.NewStaticCatalog()
 	if err != nil {
+		return nil, err
+	}
+	if err := prices.AddSupplemental(providermodels.RuntimeRegistry().DEVSmokePrices()); err != nil {
+		return nil, err
+	}
+	if err := includeNanoBananaPreviews(catalog, prices); err != nil {
+		return nil, err
+	}
+	if err := includeSeedanceFastPreview(catalog, prices); err != nil {
+		return nil, err
+	}
+	return referencePrices(*catalog, prices)
+}
+
+func includeSeedanceFastPreview(catalog *productcatalog.WorkspaceModelList, prices *pricingcatalog.Catalog) error {
+	runtime, err := productcatalog.FromConfig(config.Config{
+		Env: "development", FeatureDEVModelSmokeEnabled: true, FeatureVideoRouterEnabled: true,
+		APIMartProviderEnabled: true, APIMartAPIKey: "local-preview", APIMartBaseURL: "https://api.apimart.ai/v1",
+	}, prices)
+	if err != nil {
 		return err
 	}
-	if err = prices.AddSupplemental(providermodels.RuntimeRegistry().DEVSmokePrices()); err != nil {
+	for _, route := range runtime.VideoRoutes() {
+		if route.Alias != string(domain.VideoRouteSeedance20Fast) {
+			continue
+		}
+		preview := productcatalog.WorkspaceCatalog(productcatalog.WorkspaceConfig{Pricing: prices, VideoRoutes: []productcatalog.VideoRoute{route}})
+		for i, entry := range catalog.Items {
+			if entry.ID == route.Alias && len(preview.Items) == 1 {
+				catalog.Items[i] = preview.Items[0]
+				return nil
+			}
+		}
+	}
+	return fmt.Errorf("Seedance 2.0 Fast preview is unavailable")
+}
+
+// Show the DEV-only reference path in the simulator without exposing other smoke models.
+func includeNanoBananaPreviews(catalog *productcatalog.WorkspaceModelList, prices *pricingcatalog.Catalog) error {
+	runtime, err := productcatalog.FromConfig(config.Config{
+		Env: "development", FeatureDEVModelSmokeEnabled: true,
+		APIMartProviderEnabled: true, APIMartAPIKey: "local-preview",
+		APIMartBaseURL: "https://api.apimart.ai/v1",
+	}, prices)
+	if err != nil {
 		return err
 	}
-	catalog := productcatalog.New(productcatalog.Config{
-		EnabledImageModels: map[string]bool{id: true}, ImageProviderReady: map[domain.ProviderName]bool{domain.ProviderAPIMart: true},
-		PricingCatalog: prices,
-	})
-	images := catalog.ImageModels()
-	if len(images) != 1 || images[0].ID != id || !images[0].Enabled {
-		return fmt.Errorf("DEV image model unavailable for %s", id)
+	replaced := map[string]bool{}
+	for _, model := range runtime.ImageModels() {
+		if (model.ID != domain.NanoBanana2ModelID && model.ID != domain.NanoBanana3ModelID) || !model.Enabled {
+			continue
+		}
+		preview := productcatalog.WorkspaceCatalog(productcatalog.WorkspaceConfig{
+			ImageReferenceUploads: true, Pricing: prices, ImageModels: []imagegeneration.PublicModel{{
+				ID: model.ID, Name: model.Name, Enabled: true, Ready: true,
+				QualityOptions: model.QualityOptions, DefaultQuality: model.DefaultQuality,
+				SupportsReferenceImage: model.SupportsReferenceImage, MaxReferenceImages: model.MaxReferenceImages,
+				MaxOutputCount: model.MaxOutputCount, AllowedAspectRatios: model.AllowedAspectRatios,
+			}},
+		})
+		for i, entry := range catalog.Items {
+			if entry.ID == model.ID && len(preview.Items) == 1 {
+				catalog.Items[i] = preview.Items[0]
+				replaced[model.ID] = true
+				break
+			}
+		}
 	}
-	m := images[0]
-	projection := productcatalog.WorkspaceCatalog(productcatalog.WorkspaceConfig{
-		Pricing: prices,
-		ImageModels: []imagegeneration.PublicModel{{
-			ID: m.ID, Name: m.Name, Enabled: true, Ready: true,
-			QualityOptions: m.QualityOptions, DefaultQuality: m.DefaultQuality,
-			MaxOutputCount: m.MaxOutputCount, AllowedAspectRatios: m.AllowedAspectRatios,
-		}},
-	})
-	find := func(item productcatalog.WorkspaceModel) bool { return item.ID == id }
-	from, to := slices.IndexFunc(projection.Items, find), slices.IndexFunc(list.Items, find)
-	if from < 0 || to < 0 || projection.Items[from].Verification != "dev-smoke" || list.Items[to].Verification != "pending-verification" {
-		return fmt.Errorf("unexpected admission for %s", id)
+	if !replaced[domain.NanoBanana2ModelID] || !replaced[domain.NanoBanana3ModelID] {
+		return fmt.Errorf("Nano Banana reference preview is unavailable")
 	}
-	list.Items[to] = projection.Items[from]
 	return nil
 }
 

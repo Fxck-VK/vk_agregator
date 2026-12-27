@@ -19,16 +19,20 @@ function getClassBlock(className: string) {
 }
 
 describe("ConversationHistory message surfaces", () => {
-  it("keeps user prompts compact and renders assistant replies directly on the page", () => {
+  it("aligns attachments and actions to the right and gives only the prompt a bubble", () => {
     const userMessage = getClassBlock("userMessage");
-    const assistantMessage = getClassBlock("assistantMessage");
+    const bubble = getClassBlock("userMessage > p");
 
     expect(userMessage).toContain("justify-self: end");
-    expect(userMessage).toContain("inline-size: fit-content");
-    expect(userMessage).toContain("max-inline-size:");
-    expect(userMessage).toContain("background: transparent");
-    expect(userMessage).not.toContain("background: var(--color-accent)");
-    expect(userMessage).toContain("border: 0.0625rem solid var(--color-border)");
+    expect(userMessage).toContain("align-items: flex-end");
+    expect(userMessage).not.toMatch(/border:|background:|padding:/);
+    expect(bubble).toContain("background: var(--color-surface-raised)");
+    expect(bubble).toContain("white-space: pre-wrap");
+    expect(bubble).toContain("max-inline-size: 100%");
+  });
+
+  it("renders assistant replies directly on the page", () => {
+    const assistantMessage = getClassBlock("assistantMessage");
     expect(assistantMessage).toContain("border: 0");
     expect(assistantMessage).toContain("padding: 0");
     expect(assistantMessage).toContain("background: transparent");

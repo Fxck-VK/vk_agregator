@@ -306,7 +306,7 @@ describe("MusicWorkspace", () => {
     expect(screen.getByRole("button", { name: "Подождите…" })).toHaveAttribute("aria-busy", "true");
   });
 
-  it("starts with quick creation and reveals song settings without losing the idea", () => {
+  it("reveals song settings without losing the idea", () => {
     const onRequestConfirmation = vi.fn();
     render(<StatefulWorkspace onRequestConfirmation={onRequestConfirmation} />);
     expect(screen.getByPlaceholderText("Новый трек")).toBeVisible();
@@ -315,18 +315,46 @@ describe("MusicWorkspace", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Описание трека" }), {
       target: { value: "A song about coming home" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Песня по своему тексту" }));
+    const trigger = screen.getByRole("button", { name: "Настройки трека" });
+    fireEvent.click(trigger);
     const panel = within(screen.getByRole("dialog", { name: "Настройки трека" }));
+    fireEvent.click(panel.getByRole("tab", { name: "Свой текст" }));
     expect(panel.getByRole("textbox", { name: "Свой текст песни" })).toBeVisible();
     fireEvent.click(panel.getByRole("button", { name: "WAV" }));
     expect(screen.getByRole("textbox", { name: "Описание трека" })).toHaveValue("A song about coming home");
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("textbox", { name: "Название" })).not.toBeInTheDocument();
-    const trigger = screen.getByRole("button", { name: "Настройки трека" });
     expect(trigger).toHaveFocus();
     fireEvent.click(trigger);
     expect(within(screen.getByRole("dialog", { name: "Настройки трека" })).getByRole("button", { name: "WAV" })).toHaveAttribute("aria-pressed", "true");
     expect(onRequestConfirmation).not.toHaveBeenCalled();
+  });
+
+  it("shows only the remaining cards in the music workspace", () => {
+    const hiddenOperations: MusicWorkspaceOperation[] = [
+      { id: "lyrics", label: "Написать текст песни", enabled: true },
+      { id: "sounds", label: "Создать звук", enabled: true },
+      { id: "cover", label: "Сделать кавер", enabled: true },
+      { id: "upsample_tags", label: "Улучшить описание стиля", enabled: true },
+      { id: "voice", label: "Создать голос", enabled: false },
+      { id: "persona", label: "Создать персону", enabled: false },
+    ];
+    const operations: MusicWorkspaceOperation[] = [
+      generateOperation, ...hiddenOperations,
+      { id: "inspo", label: "Вдохновение", enabled: true },
+      { id: "upload_cover", label: "Кавер из загрузки", enabled: true },
+      { id: "remaster", label: "Ремастеринг", enabled: true },
+    ];
+    render(<StatefulWorkspace operations={operations} />);
+    const tools = screen.getByRole("region", { name: "Все инструменты" });
+    within(tools).getAllByRole("group").forEach(group => fireEvent.click(group.querySelector("summary")!));
+    for (const { label } of hiddenOperations) {
+      expect(screen.queryByRole("button", { name: label })).not.toBeInTheDocument();
+    }
+    expect(screen.queryByRole("button", { name: "Песня по своему тексту" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Инструментал" })).not.toBeInTheDocument();
+    expect(within(tools).getByRole("button", { name: "Кавер из загрузки" })).toBeVisible();
+    expect(within(tools).getByRole("button", { name: "Ремастеринг" })).toBeVisible();
   });
 
   it("preserves selected sources when the tool is reopened", () => {
@@ -383,7 +411,9 @@ describe("MusicWorkspace", () => {
     expect(group).not.toHaveAttribute("open");
     fireEvent.click(fromAudio);
     expect(group).toHaveAttribute("open");
-    fireEvent.click(screen.getByRole("button", { name: "Кавер из загрузки" }));
+    const card = screen.getByRole("button", { name: "Кавер из загрузки" });
+    expect(within(card).queryByText("Пока недоступно", { exact: true })).not.toBeInTheDocument();
+    fireEvent.click(card);
     fireEvent.click(screen.getByRole("button", { name: "Выбрать аудио" }));
     expect(onRequestOwnedUpload).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("button", { name: "Подготовить Кавер из загрузки" })).toBeDisabled();
@@ -419,8 +449,10 @@ describe("MusicWorkspace", () => {
     expect(screen.queryByRole("checkbox", { name: "Инструментал" })).not.toBeInTheDocument();
     expect(screen.queryByRole("toolbar", { name: "Формат файла" })).not.toBeInTheDocument();
     expect(screen.queryByRole("slider", { name: "Вес описания" })).not.toBeInTheDocument();
-    expect(screen.getByRole("slider", { name: "Целевая длительность" })).toHaveAttribute("max", "240");
-    expect(screen.getByRole("slider", { name: "Целевая длительность" })).toHaveValue("240");
+    fireEvent.click(screen.getByRole("button", { name: "Целевая длительность: 240 с" }));
+    const duration = screen.getByRole("listbox", { name: "Целевая длительность" });
+    expect(within(duration).getByRole("option", { name: "240 с", selected: true })).toBeVisible();
+    expect(within(duration).queryByRole("option", { name: "241 с" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Создать песню" })).toBeEnabled();
   });
 

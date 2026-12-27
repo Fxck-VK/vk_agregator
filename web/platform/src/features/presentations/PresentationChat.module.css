@@ -10,10 +10,6 @@
   line-height: 1.2;
 }
 
-.userText {
-  white-space: pre-wrap;
-}
-
 .prices, .links {
   display: flex;
   align-items: center;
@@ -24,6 +20,12 @@
 
 .prices {
   font-size: 0.75rem;
+}
+
+:global([data-ui="chat-composer-trailing-controls"]):has(.prices) {
+  min-inline-size: 0;
+  flex-shrink: 1;
+  flex-wrap: nowrap;
 }
 
 .result {

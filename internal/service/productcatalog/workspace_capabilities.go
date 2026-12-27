@@ -8,7 +8,16 @@ import (
 // Public capability descriptions follow the same priced controls as submission.
 // Native support never enables uploads or controls on the web surface.
 func workspaceCapabilities(id string, op WorkspaceOperation) *providermodels.ModelCapabilities {
-	if c, ok := providermodels.MediaCandidateByID(id); ok {
+	useCandidate := true
+	if id == domain.NanoBanana2ModelID || id == string(domain.VideoRouteSeedance20Fast) && op.Enabled {
+		useCandidate = providermodels.RuntimeRegistry().IsDEVSmokeModel(id)
+	}
+	if c, ok := providermodels.MediaCandidateByID(id); ok && useCandidate {
+		if (id == domain.NanoBanana2ModelID || id == domain.NanoBanana3ModelID) && !op.Inputs.Images.Enabled {
+			zero := 0
+			c.Capabilities.Application.Image.Images = providermodels.InputCapability{Support: providermodels.Unsupported, Extensions: []string{}, MaxCount: &zero}
+			c.Capabilities.Application.Notes = []string{"В этом режиме загрузка фото недоступна."}
+		}
 		if id == "whisper_1" && op.Enabled && op.Inputs.Audio.Enabled && c.Capabilities.Application.Audio != nil {
 			maximum := 1
 			c.Capabilities.Application.Audio.Audio = providermodels.InputCapability{Support: providermodels.Supported, MaxCount: &maximum, Extensions: []string{"mp3", "wav"}}

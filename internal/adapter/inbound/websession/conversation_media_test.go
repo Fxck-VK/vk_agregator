@@ -288,6 +288,51 @@ func TestConversationAttachmentsRequireCompletedOwnedModeratedResults(t *testing
 	}
 }
 
+func TestConversationVideoFailureIsSafeAndPersistsInOwnedHistory(t *testing.T) {
+	h, conversations, sessions, _, _ := newWebConversationMessageTestHandler(t)
+	owner, jobID := uuid.New(), uuid.New()
+	conversation := seedWebMessageConversation(t, conversations, owner, domain.ConversationSourceWeb)
+	params, _ := json.Marshal(map[string]string{"conversation_id": conversation.ID.String(), "conversation_source": "web", "video_route_alias": string(domain.VideoRouteVeo31Quality)})
+	job := &domain.Job{
+		ID: jobID, AccountID: owner, Source: "web",
+		ChannelContext: &domain.ChannelContext{Channel: domain.ChannelWeb}, ResultMode: domain.ResultModeAccountHistory,
+		OperationType: domain.OperationVideoGenerate, Modality: domain.ModalityVideo, Status: domain.JobStatusFailedTerminal,
+		ErrorCode: string(domain.ProviderErrInternal), ErrorMessage: "private provider detail", Params: params,
+	}
+	h.deps.ImageJobReader = &imageJobReaderStub{job: job}
+	if _, err := conversations.UpsertMessage(context.Background(), &domain.ConversationMessage{
+		ConversationID: conversation.ID, JobID: jobID, Role: domain.ConversationRoleUser, Text: "Synthetic camera movement",
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	jobPath := "/web/v1/conversations/" + conversation.ID.String() + "/jobs/" + jobID.String()
+	messagesPath := "/web/v1/conversations/" + conversation.ID.String() + "/messages"
+	for _, path := range []string{jobPath, messagesPath} {
+		rec := httptest.NewRecorder()
+		h.Routes().ServeHTTP(rec, authenticatedConversationRequest(t, http.MethodGet, path, sessions, owner))
+		body := rec.Body.String()
+		if rec.Code != http.StatusOK || !strings.Contains(body, `"reason":"model_unavailable","uncharged":true`) ||
+			strings.Contains(body, "private provider detail") || strings.Contains(body, "provider_internal_error") {
+			t.Fatalf("unsafe or missing failure for %s: %d %s", path, rec.Code, body)
+		}
+	}
+	rec := httptest.NewRecorder()
+	h.Routes().ServeHTTP(rec, authenticatedConversationRequest(t, http.MethodGet, jobPath, sessions, uuid.New()))
+	if rec.Code != http.StatusNotFound || strings.Contains(rec.Body.String(), "video_failure") {
+		t.Fatalf("foreign job exposed: %d %s", rec.Code, rec.Body.String())
+	}
+
+	job.CostCaptured = 600
+	if failure := conversationVideoFailure(job); failure == nil || failure.Uncharged {
+		t.Fatal("captured credits reported as uncharged")
+	}
+	job.Status = domain.JobStatusProviderFailed
+	if conversationVideoFailure(job) != nil {
+		t.Fatal("intermediate failure exposed as terminal")
+	}
+}
+
 func TestWebVideoArtifactRangeAndForeignOwnership(t *testing.T) {
 	h, _, sessions := newImageJobTestHandler(t)
 	owner, jobID, artifactID, conversationID := uuid.New(), uuid.New(), uuid.New(), uuid.New()

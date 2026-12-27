@@ -15,7 +15,7 @@ import { useMessages } from "@/i18n/LocaleProvider";
 import type { MessageKey } from "@/i18n/messages";
 
 import type { MusicOperationID, MusicWorkspaceOperation } from "./MusicWorkspace";
-import { MusicToolIcon, type MusicToolIconKind } from "./MusicToolIcon";
+import { MusicToolIcon } from "./MusicToolIcon";
 import styles from "./MusicWorkspace.module.css";
 
 const genreHints = [
@@ -95,18 +95,15 @@ export function MusicToolGroup({ title, children }: Readonly<{ title: string; ch
   );
 }
 
-export function MusicOperationPrice({ operation }: Readonly<{ operation?: MusicWorkspaceOperation }>) {
+export function MusicOperationPrice({ className, operation }: Readonly<{ className?: string; operation?: MusicWorkspaceOperation }>) {
   const msg = useMessages();
-  if (operation?.quote) return <CreditAmount value={operation.quote.credits} />;
+  if (operation?.quote) return <CreditAmount className={className} value={operation.quote.credits} />;
   const value = operation?.maxEstimateCredits ?? operation?.estimateCredits;
   if (value == null) return null;
-  return <CreditAmount prefix={msg(operation?.maxEstimateCredits != null ? "music.operation.upTo" : "music.studio.approximatePrice")} value={value} />;
+  return <CreditAmount className={className} prefix={msg(operation?.maxEstimateCredits != null ? "music.operation.upTo" : "music.studio.approximatePrice")} value={value} />;
 }
 
 const descriptions: Partial<Record<MusicOperationID, MessageKey>> = {
-  lyrics: "music.studio.lyricsDescription",
-  sounds: "music.studio.soundsDescription",
-  cover: "music.studio.coverDescription",
   upload_cover: "music.studio.uploadCoverDescription",
   upload_extend: "music.studio.uploadExtendDescription",
   mashup: "music.studio.mashupDescription",
@@ -116,17 +113,13 @@ const descriptions: Partial<Record<MusicOperationID, MessageKey>> = {
   add_instrumental: "music.studio.instrumentalDescription",
 };
 
-export function MusicToolCard({ active, busy, children, description, icon, label, onClick, operation, panelId, unavailable }: Readonly<{
+export function MusicToolCard({ active, busy, label, onClick, operation, panelId }: Readonly<{
   active?: boolean;
   busy: boolean;
-  children?: ReactNode;
-  description?: string;
-  icon?: MusicToolIconKind;
   label: string;
   onClick: MouseEventHandler<HTMLButtonElement>;
   operation: MusicWorkspaceOperation;
   panelId?: string;
-  unavailable?: boolean;
 }>) {
   const msg = useMessages();
   const descriptionKey = descriptions[operation.id];
@@ -135,14 +128,11 @@ export function MusicToolCard({ active, busy, children, description, icon, label
       aria-controls={active ? panelId : undefined} aria-expanded={active === true}
       className={styles.toolCard} disabled={busy} onClick={onClick}>
       <span className={styles.toolCardHeader}>
-        <span className={styles.toolIcon}><MusicToolIcon kind={icon ?? operation.id} /></span>
+        <span className={styles.toolIcon}><MusicToolIcon kind={operation.id} /></span>
         <span className={styles.toolName}>{label}</span>
       </span>
-      <span className={styles.toolDescription}>{description ?? (descriptionKey ? msg(descriptionKey) : operation.description)}</span>
-      <span className={styles.toolCardFooter}>
-        <span className={styles.toolTag}>{unavailable ? msg("music.studio.toolUnavailable") : children ?? msg("music.studio.openTool")}</span>
-        <span className={styles.toolPrice}><MusicOperationPrice operation={operation} /></span>
-      </span>
+      <span className={styles.toolDescription}>{descriptionKey ? msg(descriptionKey) : operation.description}</span>
+      <MusicOperationPrice className={styles.toolPrice} operation={operation} />
     </CardSurface>
   );
 }

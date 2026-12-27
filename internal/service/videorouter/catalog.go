@@ -103,7 +103,9 @@ type Catalog struct {
 func NewCatalog(cfg Config) (*Catalog, error) {
 	routes := make(map[domain.VideoRouteAlias]Route)
 	modelIDs := make(map[string]domain.VideoRouteAlias)
-	for _, spec := range DefaultRouteSpecs() {
+	registry := providermodels.RuntimeRegistry()
+	for _, registered := range registry.VideoRoutes() {
+		spec := registered.Spec
 		if err := spec.Validate(); err != nil {
 			return nil, err
 		}
@@ -113,7 +115,7 @@ func NewCatalog(cfg Config) (*Catalog, error) {
 		providerCfg := cfg.Providers[spec.Provider]
 		route := Route{
 			Spec:                   spec,
-			Enabled:                cfg.EnabledRoutes[spec.Alias],
+			Enabled:                !registered.Retired && cfg.EnabledRoutes[spec.Alias],
 			ProviderEnabled:        providerCfg.Enabled,
 			ProviderConfigured:     !providerCfg.RequireAPIKey || providerCfg.APIKeyConfigured,
 			ProviderBaseConfigured: !providerCfg.RequireBaseURL || providerCfg.BaseURLConfigured,
@@ -125,7 +127,7 @@ func NewCatalog(cfg Config) (*Catalog, error) {
 		}
 		modelIDs[modelKey] = spec.Alias
 	}
-	for _, alias := range providermodels.RuntimeRegistry().ProviderModelAliases() {
+	for _, alias := range registry.ProviderModelAliases() {
 		addProviderModelAlias(modelIDs, alias.Alias, alias.ProviderModelID)
 	}
 	quote := pricingcatalog.EconomicVideoSnapshot
@@ -337,7 +339,7 @@ func (c *Catalog) Resolve(ctx context.Context, req Request) (Resolution, error) 
 		quality = pricingcatalog.VideoQualityAudio
 	}
 	if decision, ok := economycatalog.ModelEconomicDecision(string(routeAlias)); ok && decision.Mode == "reference_or_cost" {
-		quote, err := c.quote(pricingcatalog.ProductKey{Operation: domain.OperationVideoGenerate, Modality: domain.ModalityVideo, VideoRouteAlias: routeAlias, Quality: quality, Resolution: normalize(resolutionRaw), DurationSec: durationSec})
+		quote, err := c.quote(pricingcatalog.VideoGenerationKey(routeAlias, quality, normalize(resolutionRaw), durationSec, route.Spec.ProviderModelID))
 		if err != nil {
 			return Resolution{}, fmt.Errorf("%w: %s", ErrRouteCostUnavailable, routeAlias)
 		}

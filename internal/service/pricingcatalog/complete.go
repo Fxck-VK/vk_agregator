@@ -3,6 +3,8 @@ package pricingcatalog
 import (
 	"math/big"
 	"sync"
+
+	"vk-ai-aggregator/internal/domain"
 	"vk-ai-aggregator/internal/service/economycatalog"
 )
 
@@ -18,6 +20,9 @@ func EconomicVideoSnapshot(key ProductKey) (PricingSnapshot, error) {
 	s, err := c.Snapshot(key)
 	if err == nil {
 		return s, nil
+	}
+	if key.VideoRouteAlias == domain.VideoRouteSeedance20Fast && key.Quality == seedance20FastAPIMartTariff {
+		return seedance20FastAPIMartQuote("", key.Resolution, key.DurationSec)
 	}
 	return MediaVideoCandidateQuote(string(key.VideoRouteAlias), key.Quality, key.Resolution, key.DurationSec)
 }

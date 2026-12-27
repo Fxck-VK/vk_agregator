@@ -69,9 +69,10 @@ export function ImageQualitySelector({
         <div className={`${styles.options} ${resolutionOptions.length > 3 ? styles.wrappedOptions : ""}`} role="radiogroup">
           {resolutionOptions.map((quality) => {
             const selected = quality === selectedValue;
+            const optionLabel = imageResolutionLabel(quality, msg);
             return (
               <PopoverOption
-                aria-label={imageResolutionLabel(quality, msg)}
+                aria-label={optionLabel}
                 className={styles.option}
                 key={quality}
                 onClick={() => {
@@ -81,7 +82,7 @@ export function ImageQualitySelector({
                 }}
                 selected={selected}
               >
-                {imageResolutionLabel(quality, msg)}
+                {/^\d+p$/i.test(optionLabel) ? <span className={styles.pixelResolution}>{optionLabel}</span> : optionLabel}
               </PopoverOption>
             );
           })}

@@ -20,6 +20,10 @@ func (r Registry) ProviderMediaContracts(runtime MediaContractRuntime) []domain.
 		maxBytes = defaultExpectedMaxVideoBytes
 	}
 	routes := r.VideoRoutes()
+	if route, ok := r.VideoRoute(domain.VideoRouteSeedance20Fast); ok && route.Provider == domain.ProviderAPIMart {
+		// In-flight jobs carry a PoYo snapshot and still need their output policy.
+		routes = append(routes, videoRoute(seedance20FastSpec(), FeatureVideoSeedance20Fast, poyoReadiness(), nil, nil, false))
+	}
 	contracts := make([]domain.ProviderMediaContract, 0, len(routes))
 	for _, route := range routes {
 		durations := append([]int(nil), route.Spec.AllowedDurationsSec...)

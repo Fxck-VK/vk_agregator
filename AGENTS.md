@@ -184,6 +184,12 @@ input formats, limits or provider mapping, read `docs/runbooks/MODEL_ONBOARDING.
 and follow its mandatory checklist. Use the existing registry, a typed admission
 contract and dated source/verification evidence. Unknown capabilities stay
 disabled; do not invent provider facts, live results or verification dates.
+Check photo input for each operation against the exact provider route during
+onboarding. To mark photo input ready, verify the upload button and clipboard
+paste (Ctrl+V), delivery to the provider, use of the photo in the result, input
+limits and billing. If a route supports photos and Epifera lists it with
+text-only input, state this restriction in the model picker before selection,
+including on DEV.
 Run `go run ./scripts/models/check` and the relevant contract/adapter tests.
 Do not extend or refresh `providermodels/onboarding/legacy.json` to bypass
 admission. Report incomplete checks explicitly. Paid live calls require the

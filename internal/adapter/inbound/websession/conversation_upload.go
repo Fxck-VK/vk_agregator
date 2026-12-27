@@ -40,14 +40,18 @@ func (h *Handler) quoteConversationImage(w http.ResponseWriter, r *http.Request)
 	}{price.InternalCredits})
 }
 
-// History references come from the persisted account-owned job, never URLs or
-// identifiers in user text. Each image is still authorized on delivery.
+// History references and terminal video status come from the persisted
+// account-owned job. Each image is still authorized on delivery.
 func (h *Handler) attachConversationInputs(ctx context.Context, owner, conversationID, jobID uuid.UUID, message *safeConversationMessage) {
-	if h.deps.ImageJobReader == nil || h.deps.InputArtifacts == nil {
+	if h.deps.ImageJobReader == nil || jobID == uuid.Nil {
 		return
 	}
 	job, err := h.deps.ImageJobReader.GetByIDForAccount(ctx, owner, jobID)
 	if err != nil || !ownedConversationJob(job, owner, conversationID) {
+		return
+	}
+	message.VideoFailure = conversationVideoFailure(job)
+	if h.deps.InputArtifacts == nil {
 		return
 	}
 	var params struct {
@@ -113,11 +117,15 @@ func (h *Handler) uploadConversationInput(w http.ResponseWriter, r *http.Request
 		writeError(w, 503, "attachment storage unavailable")
 		return
 	}
-	if !h.imageReferencesEnabled(r.URL.Query().Get("model_id")) {
+	modelID := r.URL.Query().Get("model_id")
+	if modelID == domain.NanoBanana2ModelID && !h.requireReleaseModel(w, r, modelID, "image") {
+		return
+	}
+	if !h.imageReferencesEnabled(modelID) {
 		writeError(w, 400, "attachments unsupported for model")
 		return
 	}
-	if r.URL.Query().Get("model_id") == string(domain.VideoRouteKling26Motion) && !h.requireReleaseModel(w, r, string(domain.VideoRouteKling26Motion), "video") {
+	if modelID == string(domain.VideoRouteKling26Motion) && !h.requireReleaseModel(w, r, modelID, "video") {
 		return
 	}
 	allowed, err := h.deps.WebChatMessageLimiter.Allow(r.Context(), "upload:"+principal.AccountID.String())
@@ -129,8 +137,9 @@ func (h *Handler) uploadConversationInput(w http.ResponseWriter, r *http.Request
 		writeError(w, 429, "upload rate limited")
 		return
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, productcatalog.WebReferenceMaxBytes+(1<<20))
-	if err := r.ParseMultipartForm(productcatalog.WebReferenceMaxBytes); err != nil {
+	maxBytes := productcatalog.WebImageReferenceMaxBytes(modelID)
+	r.Body = http.MaxBytesReader(w, r.Body, maxBytes+(1<<20))
+	if err := r.ParseMultipartForm(maxBytes); err != nil {
 		var large *http.MaxBytesError
 		if errors.As(err, &large) {
 			writeError(w, 413, "attachment too large")
@@ -150,13 +159,13 @@ func (h *Handler) uploadConversationInput(w http.ResponseWriter, r *http.Request
 		return
 	}
 	defer file.Close()
-	data, err := io.ReadAll(io.LimitReader(file, productcatalog.WebReferenceMaxBytes+1))
-	if len(data) > productcatalog.WebReferenceMaxBytes {
+	data, err := io.ReadAll(io.LimitReader(file, maxBytes+1))
+	if int64(len(data)) > maxBytes {
 		writeError(w, 413, "attachment too large")
 		return
 	}
 	mime, cfg, validationErr := webInputImage(data)
-	if err != nil || validationErr != nil || !validReferenceGeometry(r.URL.Query().Get("model_id"), cfg) {
+	if err != nil || validationErr != nil || !validReferenceGeometry(modelID, cfg) {
 		writeError(w, 400, "invalid image attachment")
 		return
 	}
@@ -199,7 +208,7 @@ func (h *Handler) validateConversationInputs(w http.ResponseWriter, r *http.Requ
 			writeError(w, 404, "attachment not found")
 			return false
 		}
-		if !validWebInput(a, owner) {
+		if !validWebInput(a, owner) || a.SizeBytes > productcatalog.WebImageReferenceMaxBytes(req.ModelID) {
 			writeError(w, 400, "invalid attachment")
 			return false
 		}

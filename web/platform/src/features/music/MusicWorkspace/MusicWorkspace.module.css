@@ -171,11 +171,6 @@
   text-align: start;
 }
 
-.quickTools .toolCard {
-  gap: var(--space-2);
-  padding: var(--space-3);
-}
-
 .toolCardHeader {
   display: flex;
   align-items: center;
@@ -215,24 +210,9 @@
   display: none;
 }
 
-.toolCardFooter {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  margin-block-start: auto;
-}
-
-.toolTag {
-  border-radius: 999px;
-  background: rgb(255 255 255 / 4%);
-  padding: 0.15rem 0.5rem;
-  color: var(--color-text-muted);
-  font-size: 0.75rem;
-}
-
 .toolPrice {
+  align-self: flex-end;
+  margin-block-start: auto;
   font-size: 0.75rem;
   color: inherit;
 }
@@ -530,8 +510,10 @@
   gap: var(--space-3);
 }
 
-.durationSlider {
-  display: grid;
+.durationPicker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
   gap: var(--space-2);
 }
 
@@ -710,14 +692,16 @@
   }
 }
 
+@media (width >= 60rem) {
+  .workspace {
+    padding-block-start: clamp(var(--space-5), calc(20dvh - 4.5rem), 7rem);
+  }
+}
+
 @media (width >= 60rem) and (height <= 50rem) {
   .workspace {
     gap: var(--space-3);
-    padding-block: var(--space-5) var(--space-2);
-  }
-
-  .quickTools .toolCard {
-    padding-block: var(--space-2);
+    padding-block-end: var(--space-2);
   }
 
   .toolGroupToggle {

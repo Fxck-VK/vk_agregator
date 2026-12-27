@@ -4,6 +4,7 @@ import { useMessages } from "@/i18n/LocaleProvider";
 
 
 import { useState } from "react";
+import { DurationPicker } from "@/components/ui/DurationPicker/DurationPicker";
 import type { GenerationOptions } from "./generation-options-contract";
 export type { GenerationOptions } from "./generation-options-contract";
 import { ImageGenerationControls } from "@/features/image-generation/ImageGenerationComposer/ImageGenerationControls";
@@ -12,6 +13,10 @@ import { ImageQualitySelector } from "@/features/image-generation/ImageQualitySe
 import { resolveImageResolution } from "@/features/image-generation/image-resolution-options";
 import type { GenerationModel } from "./generation-model-catalog";
 import { imagePrice } from "./image-price";
+
+function videoDurations(model: Extract<GenerationModel, { category: "video" }>, resolution: string | undefined) {
+ return model.allowed_durations_sec.filter(duration => model.price_by_option[`${resolution}:${duration}`] > 0 && (!model.variants || model.variants.some(variant => variant.resolution === resolution && variant.duration_sec === duration)));
+}
 
 function videoAspectRatios(model: Extract<GenerationModel, { category: "video" }>, options: GenerationOptions) {
  return model.allowed_aspect_ratios.filter(ratio => !model.variants || model.variants.some(variant =>
@@ -29,7 +34,7 @@ export function resolveGenerationOptions(model: GenerationModel | undefined, sav
  if (model?.category === "video") {
   const resolution = model.allowed_resolutions.includes(saved.resolution ?? "") ? saved.resolution! : model.default_resolution;
   if (model.motion_control) return {options:{resolution,character_orientation:saved.character_orientation === "video" ? "video" as const : "image" as const,keep_original_sound:saved.keep_original_sound ?? true},cost:undefined};
-  const durations = model.allowed_durations_sec.filter(duration => model.price_by_option[`${resolution}:${duration}`] > 0 && (!model.variants || model.variants.some(variant => variant.resolution === resolution && variant.duration_sec === duration)));
+  const durations = videoDurations(model, resolution);
   const duration_sec = durations.includes(saved.duration_sec ?? 0) ? saved.duration_sec! : durations.includes(model.default_duration_sec) ? model.default_duration_sec : durations[0];
   const ratios = videoAspectRatios(model, { resolution, duration_sec });
   const aspect_ratio = ratios.includes(saved.aspect_ratio ?? "") ? saved.aspect_ratio! : ratios.includes(model.default_aspect_ratio) ? model.default_aspect_ratio : ratios[0];
@@ -41,7 +46,11 @@ export function resolveGenerationOptions(model: GenerationModel | undefined, sav
 export function useGenerationControls(model: GenerationModel | undefined, disabled: boolean, onPromptChange: (prompt:string)=>void) {
   const msg = useMessages();
  const [byModel,setByModel] = useState<Record<string,GenerationOptions>>({});
- const {options,cost} = resolveGenerationOptions(model,model ? byModel[model.id] : undefined);
+ const [preferredImageAspectRatio, setPreferredImageAspectRatio] = useState<string>();
+ const saved = model ? byModel[model.id] : undefined;
+ const {options,cost} = resolveGenerationOptions(model, model?.category === "images"
+  ? { ...saved, aspect_ratio: preferredImageAspectRatio }
+  : saved);
  const change = (patch:GenerationOptions) => {
   if (model) setByModel(current=>({...current,[model.id]:{...options,...patch}}));
  };
@@ -50,7 +59,7 @@ export function useGenerationControls(model: GenerationModel | undefined, disabl
   modelID={model.id} qualityLabel={model.quality_label} showOutputCount={model.show_output_count} allowedAspectRatios={model.allowed_aspect_ratios?.filter(ratio=>!model.price_by_variant || model.price_by_variant[`${options.image_quality}:${ratio}`]>0)} aspectRatio={options.aspect_ratio!}
   imageQuality={options.image_quality!} qualityOptions={model.quality_options} outputCount={options.output_count!}
   maxOutputCount={model.max_output_count ?? 1} isSubmitting={disabled}
-  onAspectRatioChange={aspect_ratio=>change({aspect_ratio})} onImageQualityChange={image_quality=>change({image_quality})}
+  onAspectRatioChange={setPreferredImageAspectRatio} onImageQualityChange={image_quality=>change({image_quality})}
   onOutputCountChange={output_count=>change({output_count})} onPromptChange={onPromptChange}
  />;
  if (model?.category === "video" && model.motion_control) controls = <>
@@ -63,7 +72,8 @@ export function useGenerationControls(model: GenerationModel | undefined, disabl
   {model.automatic_resolution ? null : <ImageQualitySelector disabled={disabled} label={msg("generationOptions.resolution")} value={options.resolution!} options={model.allowed_resolutions} onChange={resolution=>change({resolution})}/>}
   {model.automatic_duration
     ? <ImageQualitySelector disabled label={msg("generationOptions.duration")} value={msg("generationOptions.automaticDuration")} options={[msg("generationOptions.automaticDuration")]} onChange={()=>{}}/>
-    : <ImageQualitySelector disabled={disabled} label={msg("generationOptions.duration")} value={msg("generationOptions.valueS", { value1: options.duration_sec ?? "—" })} options={model.allowed_durations_sec.filter(value=>model.price_by_option[`${options.resolution}:${value}`] > 0 && (!model.variants || model.variants.some(variant=>variant.resolution===options.resolution && variant.duration_sec===value))).map(value=>msg("generationOptions.valueS", { value1: value }))} onChange={value=>change({duration_sec:parseInt(value,10)})}/>}
+    : <DurationPicker disabled={disabled} label={msg("generationOptions.duration")} value={options.duration_sec}
+        options={videoDurations(model, options.resolution)} onChange={duration_sec => change({duration_sec})}/>}
  </>;
  return {options,controls,cost,canSubmit:model !== undefined && (model.category === "text" || model.category === "video" && model.motion_control === true || (cost ?? 0)>0)};
 }

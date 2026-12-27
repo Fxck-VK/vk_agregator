@@ -1,0 +1,105 @@
+.icon {
+  inline-size: var(--input-control-icon-size, 1.25rem);
+  block-size: var(--input-control-icon-size, 1.25rem);
+  flex: none;
+}
+
+.triggerValue {
+  display: grid;
+  justify-items: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.triggerValue > span,
+.triggerValue::before {
+  grid-area: 1 / 1;
+}
+
+.triggerValue::before {
+  content: attr(data-width-reference);
+  visibility: hidden;
+}
+
+.title {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text);
+  font-size: var(--font-size-ui);
+  font-weight: var(--font-weight-semibold);
+}
+
+.wheel {
+  --duration-wheel-row: 2.75rem;
+  --duration-wheel-inset: calc(var(--duration-wheel-row) * var(--duration-wheel-offset));
+
+  position: relative;
+  isolation: isolate;
+  border-radius: var(--radius-sm);
+}
+
+.wheel::before {
+  position: absolute;
+  z-index: -1;
+  inset: var(--duration-wheel-inset) 0 auto;
+  block-size: var(--duration-wheel-row);
+  border: 0.0625rem solid var(--color-accent);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  content: "";
+  pointer-events: none;
+}
+
+.viewport {
+  block-size: calc(var(--duration-wheel-inset) * 2 + var(--duration-wheel-row));
+  overflow: auto;
+  padding-block: var(--duration-wheel-inset);
+  overscroll-behavior-block: contain;
+  scroll-snap-type: block mandatory;
+  scroll-behavior: auto;
+  overflow-anchor: none;
+  touch-action: pinch-zoom;
+  user-select: none;
+  cursor: grab;
+  scrollbar-width: none;
+  mask-image: linear-gradient(transparent, black 28% 72%, transparent);
+}
+
+.viewport[data-motion] {
+  scroll-snap-type: none;
+}
+
+.viewport[data-motion="dragging"] {
+  cursor: grabbing;
+}
+
+.wheel:has(:focus-visible)::before {
+  border-color: var(--color-focus);
+  box-shadow: inset 0 0 0 0.0625rem var(--color-focus);
+}
+
+.wheel .viewport:focus-visible {
+  outline: none;
+}
+
+.option {
+  display: grid;
+  block-size: var(--duration-wheel-row);
+  place-items: center;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-ui);
+  font-variant-numeric: tabular-nums;
+  scroll-snap-align: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .option {
+    transition: color var(--motion-fast);
+  }
+}
+
+.option:is(:hover, [aria-selected="true"]) {
+  color: var(--color-text);
+}
+
+.option[aria-selected="true"] {
+  font-weight: var(--font-weight-semibold);
+}

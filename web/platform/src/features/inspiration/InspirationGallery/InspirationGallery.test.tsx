@@ -25,12 +25,12 @@ describe("InspirationGallery", () => {
 
   it("shows the selected example title above its prompt", () => {
     render(<InspirationGallery />);
-    fireEvent.click(screen.getByRole("button", { name: "Открыть пример «Фарфоровая красота»" }));
+    fireEvent.click(screen.getByRole("button", { name: "Открыть пример «Большой пёс в Париже»" }));
     const dialog = screen.getByRole("dialog", { name: ru.inspiration.dialogLabel });
-    expect(within(dialog).getByRole("heading", { name: "Фарфоровая красота" })).toBeVisible();
+    expect(within(dialog).getByRole("heading", { name: "Большой пёс в Париже" })).toBeVisible();
     fireEvent.click(within(dialog).getByRole("button", { name: ru.inspiration.nextExample }));
-    expect(within(dialog).queryByRole("heading", { name: "Фарфоровая красота" })).not.toBeInTheDocument();
-    expect(within(dialog).getByRole("heading", { name: inspirationExamples[1].title })).toBeVisible();
+    expect(within(dialog).queryByRole("heading", { name: "Большой пёс в Париже" })).not.toBeInTheDocument();
+    expect(within(dialog).getByRole("heading", { name: "Фарфоровая красота" })).toBeVisible();
   });
 
   it("uses the registered artwork when an example identifies a specific model", () => {
@@ -434,11 +434,12 @@ describe("InspirationGallery", () => {
 
   it("opens an owner-supplied image prompt without inventing the original model or resolution", () => {
     render(<InspirationGallery />);
-    fireEvent.click(screen.getByRole("button", { name: "Открыть пример «Фарфоровая красота»" }));
+    const example = inspirationExamples.find(item => item.id === "porcelain-beauty")!;
+    fireEvent.click(screen.getByRole("button", { name: example.openLabel }));
     const href = screen.getByRole("link", { name: ru.inspiration.recreate }).getAttribute("href")!;
     const target = new URL(href, "https://neirohub.test");
     expect(target.pathname).toBe("/ru/app/image");
-    expect(target.searchParams.get("prompt")).toBe(inspirationExamples[0].prompt);
+    expect(target.searchParams.get("prompt")).toBe(example.prompt);
     expect(target.searchParams.has("model")).toBe(false);
     expect(target.searchParams.has("quality")).toBe(false);
 

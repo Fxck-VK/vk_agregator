@@ -60,7 +60,9 @@ func klingVeoRoutes() []VideoRoute {
 		if entry.refs > 0 {
 			spec.InputModes = append(spec.InputModes, domain.VideoInputImage)
 		}
-		out = append(out, videoRoute(spec, entry.flag, apimartReadiness(), videoPricingKeys(spec.Alias, spec.AllowedResolutions, spec.AllowedDurationsSec), nil, false))
+		route := videoRoute(spec, entry.flag, apimartReadiness(), videoPricingKeys(spec.Alias, spec.AllowedResolutions, spec.AllowedDurationsSec), nil, false)
+		route.Retired = entry.alias == domain.VideoRouteVeo31Quality
+		out = append(out, route)
 	}
 	return out
 }

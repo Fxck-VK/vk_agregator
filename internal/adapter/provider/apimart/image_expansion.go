@@ -8,7 +8,8 @@ import (
 )
 
 const (
-	ModelNanoBanana3     = "gemini-nano-banana-3"
+	ModelNanoBanana2     = domain.NanoBanana2APIMartModelID
+	ModelNanoBanana3     = domain.NanoBanana3ProviderModelID
 	ModelSeedream50Flash = "seedream-5-0-flash"
 	ModelZImageTurbo     = "z-image-turbo"
 	ModelFlux2Max        = "flux-2-max"
@@ -18,8 +19,10 @@ const (
 
 func imageExpansionID(model string) string {
 	switch model {
+	case ModelNanoBanana2:
+		return domain.NanoBanana2ModelID
 	case ModelNanoBanana3:
-		return "nano_banana_3"
+		return domain.NanoBanana3ModelID
 	case ModelSeedream50Flash:
 		return "seedream_5_0_flash"
 	case ModelZImageTurbo:
@@ -46,7 +49,7 @@ func imageExpansionResolution(req domain.ProviderRequest) string {
 }
 
 // Dated wire facts: providermodels/image_expansion.go. The application exposes
-// one priced text-to-image output. Never merge native client params into this body.
+// one priced image output. Never merge native client params into this body.
 func buildImageExpansionBody(req domain.ProviderRequest) ([]byte, error) {
 	if req.Provider != "" && req.Provider != domain.ProviderAPIMart {
 		return nil, nextVisualInvalid("APIMart provider mismatch")
@@ -54,7 +57,8 @@ func buildImageExpansionBody(req domain.ProviderRequest) ([]byte, error) {
 	if imageExpansionID(req.ModelCode) == "" || req.Operation != domain.OperationImageGenerate || req.Modality != domain.ModalityImage {
 		return nil, nextVisualInvalid("unsupported image operation")
 	}
-	if len(req.InputURLs) > 0 || len(req.ReferenceArtifactIDs) > 0 || req.VideoMedia != nil || req.Music != nil || req.Speech != nil || req.VideoAudio || req.Draft || req.KeepOriginalSound || req.DurationSec != 0 || req.CharacterOrientation != "" || req.ReferenceVideoURL != "" || req.NegativePrompt != "" {
+	hasReferences := len(req.InputURLs) > 0 || len(req.ReferenceArtifactIDs) > 0
+	if (hasReferences && req.ModelCode != ModelNanoBanana2 && req.ModelCode != ModelNanoBanana3) || req.VideoMedia != nil || req.Music != nil || req.Speech != nil || req.VideoAudio || req.Draft || req.KeepOriginalSound || req.DurationSec != 0 || req.CharacterOrientation != "" || req.ReferenceVideoURL != "" || req.NegativePrompt != "" {
 		return nil, nextVisualInvalid("unsupported image input or control")
 	}
 	if req.OutputCount < 0 || req.OutputCount > 1 {
@@ -71,6 +75,9 @@ func buildImageExpansionBody(req domain.ProviderRequest) ([]byte, error) {
 	resolutions := []string{"1K", "2K"}
 	ratios := []string{"1:1", "4:3", "3:4", "16:9", "9:16", "3:2", "2:3"}
 	switch req.ModelCode {
+	case ModelNanoBanana2:
+		resolutions = []string{"1K", "2K", "4K"}
+		ratios = append(ratios, "4:5", "5:4", "21:9")
 	case ModelNanoBanana3:
 		resolutions = []string{"1K"}
 	case ModelSeedream50Flash:
@@ -110,10 +117,26 @@ func buildImageExpansionBody(req domain.ProviderRequest) ([]byte, error) {
 		body["n"] = 1
 	}
 	switch req.ModelCode {
+	case ModelNanoBanana2:
+		if hasReferences {
+			refs, err := preparedImageReferences(req, domain.NanoBanana2MaxReferenceImages, domain.NanoBanana2APIMartReferenceBytes, 0)
+			if err != nil {
+				return nil, err
+			}
+			body["image_urls"] = refs
+		}
 	case ModelNanoBanana3:
 		body["thinking_level"] = "minimal"
 		body["background"] = "opaque"
 		body["output_format"] = "jpeg"
+		if hasReferences {
+			refs, err := preparedImageReferences(req, domain.NanoBanana3MaxReferenceImages, domain.NanoBanana3MaxReferenceBytes, domain.NanoBanana3MaxTotalReferenceBytes)
+			if err != nil {
+				return nil, err
+			}
+			body["image_urls"] = refs
+			body["media_resolution"] = "high"
+		}
 	case ModelSeedream50Flash:
 		body["output_format"] = "png"
 	case ModelFlux2Max, ModelFlux2Flex:
@@ -123,4 +146,25 @@ func buildImageExpansionBody(req domain.ProviderRequest) ([]byte, error) {
 		body["prompt_extend"] = false
 	}
 	return nextVisualMarshal(body, "invalid image request")
+}
+
+func preparedImageReferences(req domain.ProviderRequest, maxCount, maxBytes, maxTotalBytes int) ([]string, error) {
+	if len(req.InputURLs) != len(req.ReferenceArtifactIDs) || len(req.InputURLs) > maxCount {
+		return nil, nextVisualInvalid("invalid image reference count")
+	}
+	total := 0
+	for _, input := range req.InputURLs {
+		if !strings.HasPrefix(input, "data:") {
+			return nil, nextVisualInvalid("APIMart requires a prepared image attachment")
+		}
+		file, err := decodeReferenceImageDataURL(input, maxBytes, isSeedream50LiteReferenceType, "reference image")
+		if err != nil {
+			return nil, err
+		}
+		total += len(file.Data)
+		if maxTotalBytes > 0 && total > maxTotalBytes {
+			return nil, nextVisualInvalid("image references exceed total byte limit")
+		}
+	}
+	return req.InputURLs, nil
 }

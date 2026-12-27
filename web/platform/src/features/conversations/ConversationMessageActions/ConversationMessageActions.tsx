@@ -144,16 +144,18 @@ export function ConversationMessageActions(props: Readonly<ConversationMessageAc
   };
 
   return (
-    <div className={styles.actions}>
-      <button
-        aria-label={copyLabel}
-        className={styles.action}
-        data-tooltip={copyLabel}
-        onClick={() => void copyMessage()}
-        type="button"
-      >
-        {copied ? <CheckIcon /> : <CopyIcon />}
-      </button>
+    <div className={styles.actions} data-kind={kind}>
+      {messageText ? (
+        <button
+          aria-label={copyLabel}
+          className={styles.action}
+          data-tooltip={copyLabel}
+          onClick={() => void copyMessage()}
+          type="button"
+        >
+          {copied ? <CheckIcon /> : <CopyIcon />}
+        </button>
+      ) : null}
       {kind === "user" ? (
         <button
           aria-label={t.conversations.recreateMessage}

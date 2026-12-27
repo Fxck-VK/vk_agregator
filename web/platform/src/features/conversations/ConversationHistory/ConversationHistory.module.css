@@ -4,6 +4,19 @@
   min-block-size: 100%;
 }
 
+/* Keep scrolled attachments behind the workspace header. */
+.content::before {
+  content: "";
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 11;
+  flex: none;
+  block-size: var(--header-height);
+  margin-block-end: calc(-1 * var(--header-height));
+  background: linear-gradient(var(--color-workspace) calc(100% - var(--space-4)), transparent);
+  pointer-events: none;
+}
+
 .history {
   flex: 1;
   inline-size: min(100%, var(--workspace-page-shell-width));
@@ -23,14 +36,11 @@
   text-underline-offset: 0.2em;
 }
 
-.messages,
-.userMessage > p {
-  margin: 0;
-}
-
 .messages {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -42,15 +52,32 @@
 }
 
 .userMessage {
-  border: 0.0625rem solid var(--color-border);
-  border-radius: var(--radius-lg);
-  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
   justify-self: end;
-  inline-size: fit-content;
-  max-inline-size: min(80%, 48rem);
-  background: transparent;
+  inline-size: min(80%, 33.75rem);
   color: var(--color-text);
   overflow-wrap: anywhere;
+}
+
+.userMessage > p {
+  max-inline-size: 100%;
+  margin: 0;
+  padding: 0.625rem var(--space-4);
+  border-radius: var(--radius-2xl);
+  background: var(--color-surface-raised);
+  white-space: pre-wrap;
+}
+
+.userMessage > p:empty {
+  display: none;
+}
+
+@media (width < 48rem) {
+  .userMessage {
+    inline-size: min(90%, 33.75rem);
+  }
 }
 
 .assistantMessage {

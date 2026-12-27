@@ -2100,15 +2100,16 @@ type safeConversationMessageList struct {
 }
 
 type safeConversationMessage struct {
-	InputImages []uuid.UUID                       `json:"input_images,omitempty"`
-	Images      []safeConversationImage           `json:"images,omitempty"`
-	Videos      []safeConversationVideo           `json:"videos,omitempty"`
-	ID          uuid.UUID                         `json:"id"`
-	Seq         int64                             `json:"seq"`
-	Role        domain.ConversationMessageRole    `json:"role"`
-	Text        string                            `json:"text"`
-	Rating      *domain.ConversationMessageRating `json:"rating"`
-	CreatedAt   time.Time                         `json:"created_at"`
+	InputImages  []uuid.UUID                       `json:"input_images,omitempty"`
+	VideoFailure *safeConversationVideoFailure     `json:"video_failure,omitempty"`
+	Images       []safeConversationImage           `json:"images,omitempty"`
+	Videos       []safeConversationVideo           `json:"videos,omitempty"`
+	ID           uuid.UUID                         `json:"id"`
+	Seq          int64                             `json:"seq"`
+	Role         domain.ConversationMessageRole    `json:"role"`
+	Text         string                            `json:"text"`
+	Rating       *domain.ConversationMessageRating `json:"rating"`
+	CreatedAt    time.Time                         `json:"created_at"`
 }
 
 type safeConversationMessageRating struct {
@@ -2116,8 +2117,9 @@ type safeConversationMessageRating struct {
 }
 
 type safeWebChatJob struct {
-	JobID  uuid.UUID        `json:"job_id"`
-	Status domain.JobStatus `json:"status"`
+	JobID        uuid.UUID                     `json:"job_id"`
+	Status       domain.JobStatus              `json:"status"`
+	VideoFailure *safeConversationVideoFailure `json:"video_failure,omitempty"`
 }
 
 type webChatJobParams struct {
@@ -2293,14 +2295,12 @@ func preparedWebImageJobReplay(job *domain.Job, accountID uuid.UUID, idempotency
 	if err := json.Unmarshal(job.PricingSnapshot, &snapshot); err != nil || !snapshot.Valid() || snapshot.InternalCredits != job.CostEstimate {
 		return safeImageJob{}, false
 	}
-	key := snapshot.Key.Normalize()
-	if key.Operation != domain.OperationImageGenerate || key.Modality != domain.ModalityImage || key.ImageModelID != intent.ModelID || key.Quality != intent.ImageQuality {
-		return safeImageJob{}, false
-	}
-
 	var params webImageJobParams
 	if err := json.Unmarshal(job.Params, &params); err != nil || params.Prompt != prompt || params.ModelID != intent.ModelID || params.ImageQuality != intent.ImageQuality ||
 		strings.TrimSpace(params.ModelName) == "" || params.Provider == "" || strings.TrimSpace(params.ModelCode) == "" {
+		return safeImageJob{}, false
+	}
+	if snapshot.Key.Normalize() != pricingcatalog.ImageGenerationKey(intent.ModelID, intent.ImageQuality, params.ModelCode) {
 		return safeImageJob{}, false
 	}
 	// The incoming intent already passed model-specific ratio validation.

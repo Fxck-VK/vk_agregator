@@ -56,6 +56,9 @@ func (h *Handler) releaseModelAllowed(r *http.Request, id, kind string) bool {
 	if id == pricingcatalog.PresentationScriptModelID {
 		return false
 	}
+	if profile != "dev" && (id == domain.NanoBanana2ModelID || id == string(domain.VideoRouteSeedance20Fast)) && providermodels.RuntimeRegistry().IsDEVSmokeModel(id) {
+		return false
+	}
 	if id == string(domain.VideoRouteKling26Motion) && profile != "dev" {
 		return false
 	}

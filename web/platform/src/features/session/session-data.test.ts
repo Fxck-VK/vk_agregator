@@ -52,6 +52,7 @@ describe("loadWorkspaceSession", () => {
       },
       balance: 1000,
       conversations: [
+        { title: "Три фото 9:16" },
         { title: "Журавль на облаке" },
         { title: "Подготовить макет" },
         { title: "Идеи для проекта" },

@@ -47,3 +47,16 @@
   overflow-wrap: anywhere;
   text-align: center;
 }
+
+.options:has(.pixelResolution) {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.options:has(.pixelResolution) .option {
+  flex: 1 1 max-content;
+}
+
+.pixelResolution {
+  white-space: nowrap;
+}

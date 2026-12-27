@@ -9,7 +9,7 @@ import (
 )
 
 const (
-	PublicImageNanoBanana2   = "nano_banana_2"
+	PublicImageNanoBanana2   = domain.NanoBanana2ModelID
 	PublicImageNanoBananaPro = "nano_banana_pro"
 	PublicImageGPTImage2     = "gpt_image_2"
 	PublicImageQwenImage3    = "qwen_image_3"
@@ -279,7 +279,10 @@ func ImageOperationalLimits(id string, outputCount, referenceCount int) (int, in
 // the attached adapter path. Zero means only per-file and reference-count limits
 // are currently known for this public model.
 func ImageReferenceTotalByteLimit(id string) int64 {
-	if id == PublicImageGPTImage2 {
+	switch id {
+	case domain.NanoBanana3ModelID:
+		return domain.NanoBanana3MaxTotalReferenceBytes
+	case PublicImageGPTImage2:
 		return 256 << 20
 	}
 	return 0

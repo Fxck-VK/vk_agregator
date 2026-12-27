@@ -65,6 +65,12 @@ func MediaCandidateOperationFacts(publicID string) []MediaCandidateOperationFact
 
 func buildMediaCandidateDraftContract(candidate MediaCandidate) modelcontract.Contract {
 	facts := MediaCandidateOperationFacts(candidate.PublicID)
+	checks := mediaCandidateDraftChecks(facts, candidate.CheckedAt)
+	if candidate.PublicID == domain.NanoBanana2ModelID || candidate.PublicID == domain.NanoBanana3ModelID {
+		for _, ext := range []string{".png", ".jpg", ".jpeg"} {
+			checks = append(checks, modelcontract.Check{Scenario: "generate/live-input/images/" + ext, Status: "not_run", CheckedAt: candidate.CheckedAt})
+		}
+	}
 	return modelcontract.Contract{
 		SchemaVersion:   1,
 		PublicID:        candidate.PublicID,
@@ -76,7 +82,7 @@ func buildMediaCandidateDraftContract(candidate MediaCandidate) modelcontract.Co
 		Categories:      mediaCandidateCategories(candidate),
 		Sources:         mediaCandidateSources(candidate, facts),
 		Operations:      mediaCandidateOperations(candidate, facts),
-		Checks:          mediaCandidateDraftChecks(facts, candidate.CheckedAt),
+		Checks:          checks,
 	}
 }
 
@@ -445,7 +451,7 @@ func mediaCandidateSources(candidate MediaCandidate, facts []MediaCandidateOpera
 	if len(sources) == 0 && strings.TrimSpace(candidate.Documentation) != "" {
 		addURL("candidate_documentation", candidate.Documentation)
 	}
-	if candidate.PublicID == "nano_banana_3" {
+	if candidate.PublicID == string(domain.VideoRouteSeedance20Fast) {
 		addURL(candidate.PublicID+"_pricing", "https://api.apimart.ai/api/pricing/model?model="+url.QueryEscape(candidate.ModelCode))
 	}
 	if IsVideoExpansion(candidate.PublicID) {
@@ -454,6 +460,12 @@ func mediaCandidateSources(candidate MediaCandidate, facts []MediaCandidateOpera
 			checkedAt = candidate.CheckedAt
 		}
 		sources = append(sources, modelcontract.Source{ID: candidate.PublicID + "_pricing", URL: "https://api.apimart.ai/api/pricing/model?model=" + url.QueryEscape(candidate.ModelCode), CheckedAt: checkedAt})
+	}
+	if candidate.PublicID == domain.NanoBanana2ModelID || candidate.PublicID == domain.NanoBanana3ModelID {
+		addURL(candidate.PublicID+"_pricing", "https://api.apimart.ai/api/pricing/model?model="+url.QueryEscape(candidate.ModelCode))
+	}
+	if candidate.PublicID == domain.NanoBanana2ModelID {
+		addURL("apimart_moderation_pricing", "https://api.apimart.ai/api/pricing/model?model=omni-moderation-latest")
 	}
 	return sources
 }
@@ -487,6 +499,8 @@ func mediaCandidateSourceURL(sourceID string) string {
 		return apimartDocsBase + "videos/kling-v2-6/generation"
 	case "seedance_2_0_generation", "seedance_2_0_mini_generation":
 		return apimartDocsBase + "videos/seedance-2-0/generation"
+	case "video_seedance_2_0_fast_generation":
+		return "https://docs.apimart.ai/en/api-reference/videos/seedance-2-0/generation"
 	case "wan_3_0_generation":
 		return "https://docs.apimart.ai/ru/api-reference/videos/wan3.0-video/generation"
 	case "vidu_q3_pro_generation":
@@ -600,6 +614,17 @@ func mediaCandidateOperations(candidate MediaCandidate, facts []MediaCandidateOp
 
 func mediaCandidateImageOperation(candidate MediaCandidate, fact MediaCandidateOperationFact) modelcontract.Operation {
 	inputs := explicitUnsupportedInputs()
+	if candidate.PublicID == domain.NanoBanana2ModelID || candidate.PublicID == domain.NanoBanana3ModelID {
+		formats := []modelcontract.FileFormat{{Extension: ".png", MIME: "image/png"}, {Extension: ".jpg", MIME: "image/jpeg"}, {Extension: ".jpeg", MIME: "image/jpeg"}}
+		inputs.Images = enabledImageInput(false, domain.NanoBanana3MaxReferenceImages, nil, formats, domain.NanoBanana3MaxReferenceBytes)
+		inputs.Images.MaxWidth, inputs.Images.MaxHeight = 4096, 4096
+		inputs.MaxTotalBytes = domain.NanoBanana3MaxTotalReferenceBytes
+		if candidate.PublicID == domain.NanoBanana2ModelID {
+			inputs.Images.MaxCount = domain.NanoBanana2MaxReferenceImages
+			inputs.Images.MaxBytes = domain.NanoBanana2APIMartReferenceBytes
+			inputs.MaxTotalBytes = int64(inputs.Images.MaxCount) * inputs.Images.MaxBytes
+		}
+	}
 	image := candidate.Capabilities.Application.Image
 	variants := make([]modelcontract.ImageVariant, 0, len(image.AspectRatios))
 	defaultVariant := 0
@@ -762,6 +787,10 @@ func mediaCandidateVideoVariants(modelCode, operationID string) []modelcontract.
 		durations = integerRange(6, 15)
 	case "kling-v2-6":
 		resolutions = []string{"720p", "1080p"}
+		aspects = []string{"16:9", "9:16", "1:1"}
+		durations = []int{5, 10}
+	case domain.Seedance20FastAPIMartModelID:
+		resolutions = []string{"720p"}
 		aspects = []string{"16:9", "9:16", "1:1"}
 		durations = []int{5, 10}
 	case "seedance-2.0", "seedance-2.0-mini":

@@ -70,3 +70,9 @@
   transform: translate(-50%, 0);
   visibility: visible;
 }
+
+.actions[data-kind="user"] .action[data-tooltip]::after {
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+  transform: none;
+}

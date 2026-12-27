@@ -63,6 +63,9 @@ func gptImage25Floor(quality, aspectRatio string) (int64, bool) {
 // Custom runtime floors fail closed instead of silently overriding operators'
 // tariff decisions with a different public rate table.
 func QuoteAPIMartImage(s PricingSnapshot, aspectRatio string, references int) (PricingSnapshot, error) {
+	if IsNanoBanana2APIMartKey(s.Key) {
+		return quoteNanoBanana2APIMart(s, references)
+	}
 	if IsImageExpansion(s.Key.ImageModelID) {
 		return quoteImageExpansion(s, references)
 	}

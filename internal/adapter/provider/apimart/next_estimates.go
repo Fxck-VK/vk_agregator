@@ -12,8 +12,13 @@ func estimateNextVisual(req domain.ProviderRequest) (domain.CostEstimate, error)
 	}
 	var quote pricingcatalog.PricingSnapshot
 	var err error
-	if imageExpansionID(req.ModelCode) != "" {
+	if req.ModelCode == ModelNanoBanana2 {
+		quote, err = pricingcatalog.NanoBanana2APIMartQuote(imageExpansionResolution(req))
+	} else if imageExpansionID(req.ModelCode) != "" {
 		quote, err = pricingcatalog.ImageCandidateQualityQuote(imageExpansionID(req.ModelCode), imageExpansionResolution(req))
+		if err == nil && req.ModelCode == ModelNanoBanana3 {
+			quote, err = pricingcatalog.QuoteAPIMartImage(quote, req.AspectRatio, len(req.InputURLs))
+		}
 	} else if spec, ok := videoExpansionSpec(req.ModelCode); ok {
 		// Advanced native input modes have separate rates. Only the wired,
 		// priced reference-only Vidu routes may include media in a quote.
@@ -60,5 +65,5 @@ func estimateNextVisual(req domain.ProviderRequest) (domain.CostEstimate, error)
 	if err != nil {
 		return domain.CostEstimate{}, &Error{Class: domain.ProviderErrModelUnavailable, Message: "media price unavailable"}
 	}
-	return domain.CostEstimate{AmountCredits: (quote.Floor.Amount + 99999) / 100000, Currency: "credits", Estimated: req.ModelCode == ModelNanoBanana3}, nil
+	return domain.CostEstimate{AmountCredits: (quote.Floor.Amount + 99999) / 100000, Currency: "credits", Estimated: req.ModelCode == ModelNanoBanana2 || req.ModelCode == ModelNanoBanana3}, nil
 }

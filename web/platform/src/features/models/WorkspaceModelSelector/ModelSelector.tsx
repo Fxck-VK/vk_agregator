@@ -19,6 +19,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { createPortal } from "react-dom";
 
@@ -336,6 +337,34 @@ export function ModelSelector({
     requestClose(true);
   };
 
+  const navigateOptions = (event: ReactKeyboardEvent<HTMLElement>) => {
+    if (!isOpen || event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === "Enter" && event.target === searchRef.current) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    const viewport = listViewportRef.current;
+    if (!viewport) return;
+    const buttons = Array.from(viewport.querySelectorAll<HTMLButtonElement>("li > button:enabled"));
+    const from = buttons.findIndex(button => button === event.target);
+    const fromSearch = event.target === searchRef.current || event.target === viewport;
+    if (!buttons.length || (from < 0 && !fromSearch)) return;
+    const down = event.key === "ArrowDown";
+    const nextIndex = fromSearch ? (down ? 0 : buttons.length - 1) : from + (down ? 1 : -1);
+    const nextOption = buttons[nextIndex];
+    event.preventDefault();
+    event.stopPropagation();
+    if (nextOption) {
+      nextOption.focus({ preventScroll: true });
+      nextOption.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    } else {
+      viewport.scrollTop = 0;
+      searchRef.current?.focus({ preventScroll: true });
+    }
+  };
+
   const popover = popoverState === "closed" ? null : (
     <section
       aria-hidden={popoverState === "closing" ? true : undefined}
@@ -345,6 +374,7 @@ export function ModelSelector({
       data-state={popoverState}
       id={dialogId}
       inert={popoverState === "closing" ? true : undefined}
+      onKeyDown={navigateOptions}
       ref={popoverRef}
       role="dialog"
       style={renderInPortal ? {

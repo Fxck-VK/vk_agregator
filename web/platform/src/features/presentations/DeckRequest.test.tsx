@@ -28,7 +28,7 @@ describe("presentation progress", () => {
     const retryConversation = "12345678-0000-4000-8000-012345678903";
     view.rerender(<DeckRequest accountId="account" prompt="" run={{ conversation: retryConversation, job }} onProgress={onProgress} {...handlers} />);
     expect(await screen.findByRole("button", { name: "К брифу" })).toBeVisible();
-    expect(onProgress).toHaveBeenLastCalledWith("");
+    await waitFor(() => expect(onProgress).toHaveBeenLastCalledWith(""));
     expect(client.write).not.toHaveBeenCalled();
   });
 

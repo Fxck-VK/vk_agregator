@@ -19,6 +19,8 @@ func MediaVideoCandidateQuote(model, mode, resolution string, seconds int) (Pric
 		return quote, err
 	}
 	switch model {
+	case string(domain.VideoRouteSeedance20Fast):
+		return seedance20FastAPIMartQuote(mode, resolution, seconds)
 	// Public discounted USD/second, checked 2026-09-28 at the endpoint above
 	// for grok-imagine-1.5-video-ext, kling-v2-6, seedance-2.0 and seedance-2.0-mini.
 	// Input-video tariffs require separately probed duration and are not enabled.

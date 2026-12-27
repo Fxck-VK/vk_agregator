@@ -27,6 +27,38 @@ async function dropPhoto(page: Page, name = "preview.png", path = "/assets/image
 
 const uploadResult = { artifact_id: "70000000-0000-4000-8000-000000000009", mime_type: "image/png", size_bytes: 2358724, width: 1024, height: 1536 };
 
+test("six sent photos stay together above the right-aligned prompt on desktop and phone", async ({ page }) => {
+  const chat = "20000000-0000-4000-8000-000000000004";
+  const photos = Array.from({ length: 6 }, (_, index) => `70000000-0000-4000-8000-00000000000${index}`);
+  const text = "Собери серию из этих фотографий. Сохрани естественный свет и подпиши каждый кадр.";
+  await page.route(`**/web/v1/conversations/${chat}/messages?*`, route => route.fulfill({
+    json: { items: [{
+      id: "30000000-0000-4000-8000-000000000001", seq: 1, role: "user", text,
+      input_images: photos, created_at: "2026-01-01T00:00:00Z",
+    }] },
+  }));
+  await page.route("**/web/v1/input-artifacts/*", route => route.fulfill({
+    path: "public/assets/images/inspiration/paper-crane-cloud.png",
+  }));
+  await page.goto(`/ru/app/chat/${chat}`);
+  const prompt = page.getByText(text, { exact: true });
+  const images = page.locator('[data-ui="conversation-input-image"] img');
+  await expect(images).toHaveCount(6);
+  for (const [width, rows] of [[1440, 1], [768, 1], [390, 2]]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect.poll(async () => {
+      const boxes = await images.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()));
+      return new Set(boxes.map(box => box.top)).size;
+    }).toBe(rows);
+    const last = await images.last().boundingBox();
+    const bubble = await prompt.boundingBox();
+    expect(last!.width).toBeCloseTo(last!.height, 0);
+    expect(last!.x + last!.width).toBeCloseTo(bubble!.x + bubble!.width, 0);
+    expect(last!.y + last!.height).toBeLessThan(bubble!.y);
+    await expect(images.first()).toHaveCSS("object-fit", "cover");
+  }
+});
+
 test("photo tile supports loading, hover tooltip, keyboard removal, failure and retry", async ({ page, context, baseURL }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await context.addCookies([{ name: "nh_csrf", value: "local-test-only", url: baseURL! }]);

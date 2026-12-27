@@ -25,6 +25,11 @@ const ASPECT_RATIO_ICON_PATHS = {
   "9:16": "/assets/icons/ui/aspect-ratios/aspect-9x16-white.svg",
 } as const;
 
+const maxPanelColumns = 5;
+const preferredColumnWidth = 104;
+const panelPadding = 24;
+const minimumPanelWidth = 192;
+
 type ImageAspectRatioSelectorProps = {
   options?: readonly string[];
   disabled: boolean;
@@ -37,6 +42,7 @@ export function ImageAspectRatioSelector({ disabled, onChange, portalLayer, valu
   const msg = useMessages();
   const [isOpen, setIsOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelWidth = Math.max(minimumPanelWidth, Math.min(options.length, maxPanelColumns) * preferredColumnWidth + panelPadding);
 
   return (
     <div className={styles.root}>
@@ -59,7 +65,7 @@ export function ImageAspectRatioSelector({ disabled, onChange, portalLayer, valu
         label={msg("imageAspectRatioSelector.aspectRatio")}
         onClose={() => setIsOpen(false)}
         portalLayer={portalLayer}
-        width={544}
+        width={panelWidth}
       >
         <p className={styles.title}>{msg("imageAspectRatioSelector.aspectRatio")}</p>
         <div className={styles.options} role="radiogroup">

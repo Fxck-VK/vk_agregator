@@ -1,11 +1,9 @@
 import type { MusicOperationID } from "./MusicWorkspace";
 
-export type MusicToolIconKind = MusicOperationID | "own_lyrics" | "instrumental" | "settings";
+type MusicToolIconKind = MusicOperationID | "settings";
 
 const paths: Record<MusicToolIconKind, string> = {
   generate: "M9 17V6l10-2v11M9 9l10-2M9 17a3 2 0 1 1-3-2 3 2 0 0 1 3 2ZM19 15a3 2 0 1 1-3-2 3 2 0 0 1 3 2ZM3 6h4M5 4v4",
-  own_lyrics: "M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h13v-5M8 8h4M8 12h3M8 16h1M12 16l1-4 5.5-5.5 3 3L16 15l-4 1Zm4.8-7.8 3 3",
-  instrumental: "M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm4 7v7m4-7v7m4-7v7M7 5v7h2V5m6 0v7h2V5",
   lyrics: "M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h9m-1-18 5 5m-5-5v5h5v4M8 9h3m-3 4h5m5 7v-6l4-1v6m-4 1a1.5 1 0 1 1-3 0 1.5 1 0 0 1 3 0Zm4-1a1.5 1 0 1 1-3 0 1.5 1 0 0 1 3 0Z",
   sounds: "M2 12h3l2.5-6 3 12 3.5-13 3 11 2-4h3m-3-6h4m-2-2v4",
   cover: "M5 7a8.5 8.5 0 0 1 14.5 1M20 4v4h-4M19 17a8.5 8.5 0 0 1-14.5-1M4 20v-4h4m7-4a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z",

@@ -40,7 +40,7 @@ func TestDEVSmokePublicControlsReachAdapterWithoutNetwork(t *testing.T) {
 	}
 	var images []imagegeneration.PublicModel
 	for _, m := range runtime.ImageModels() {
-		images = append(images, imagegeneration.PublicModel{ID: m.ID, Name: m.Name, Enabled: true, Ready: true, QualityOptions: m.QualityOptions, DefaultQuality: m.DefaultQuality, MaxOutputCount: m.MaxOutputCount, AllowedAspectRatios: m.AllowedAspectRatios})
+		images = append(images, imagegeneration.PublicModel{ID: m.ID, Name: m.Name, Enabled: true, Ready: true, QualityOptions: m.QualityOptions, DefaultQuality: m.DefaultQuality, MaxOutputCount: m.MaxOutputCount, AllowedAspectRatios: m.AllowedAspectRatios, SupportsReferenceImage: m.SupportsReferenceImage, MaxReferenceImages: m.MaxReferenceImages})
 	}
 	catalog := productcatalog.WorkspaceCatalog(productcatalog.WorkspaceConfig{ImageModels: images, VideoRoutes: runtime.VideoRoutes(), Pricing: prices, IncludePendingMedia: true, ImageReferenceUploads: true})
 	owner, inputID := uuid.New(), uuid.New()
@@ -49,7 +49,7 @@ func TestDEVSmokePublicControlsReachAdapterWithoutNetwork(t *testing.T) {
 	if err := png.Encode(&input, image.NewRGBA(image.Rect(0, 0, 128, 128))); err != nil {
 		t.Fatal(err)
 	}
-	if err := artifacts.Create(context.Background(), &domain.Artifact{ID: inputID, OwnerAccountID: owner, Kind: domain.ArtifactKindInput, MediaType: domain.MediaTypeImage, Status: domain.ArtifactStatusReady, StorageBucket: "inputs", StorageKey: "reference.png", MimeType: "image/png"}); err != nil {
+	if err := artifacts.Create(context.Background(), &domain.Artifact{ID: inputID, OwnerAccountID: owner, Kind: domain.ArtifactKindInput, MediaType: domain.MediaTypeImage, Status: domain.ArtifactStatusReady, StorageBucket: "inputs", StorageKey: "reference.png", MimeType: "image/png", SizeBytes: int64(input.Len())}); err != nil {
 		t.Fatal(err)
 	}
 	if err := objects.Put(context.Background(), "inputs", "reference.png", input.Bytes(), "image/png"); err != nil {
@@ -182,17 +182,28 @@ func TestDEVSmokePublicControlsReachAdapterWithoutNetwork(t *testing.T) {
 					checkRequest(m.ID, request)
 				}
 			} else if op.Image != nil {
-				result, err := imageResolver.Resolve(imagegeneration.Request{ModelID: m.ID, Quality: op.Image.DefaultQuality, AspectRatio: "16:9", Prompt: "A tree"})
+				var references []uuid.UUID
+				if m.ID == domain.NanoBanana2ModelID || m.ID == domain.NanoBanana3ModelID {
+					references = []uuid.UUID{inputID}
+				}
+				result, err := imageResolver.Resolve(imagegeneration.Request{ModelID: m.ID, Quality: op.Image.DefaultQuality, AspectRatio: "16:9", Prompt: "A tree", ReferenceCount: len(references)})
 				if err != nil {
 					t.Fatal(err)
 				}
 				w := result.Worker
-				params, _ := json.Marshal(map[string]any{"prompt": "A tree", "provider": w.Provider, "model_code": w.ModelCode, "model_id": m.ID, "size": w.Size, "aspect_ratio": w.AspectRatio, "output_count": w.OutputCount, "resolution": w.Resolution, "image_quality": w.ImageQuality})
+				inputs := map[string]any{"prompt": "A tree", "provider": w.Provider, "model_code": w.ModelCode, "model_id": m.ID, "size": w.Size, "aspect_ratio": w.AspectRatio, "output_count": w.OutputCount, "resolution": w.Resolution, "image_quality": w.ImageQuality}
+				if len(references) > 0 {
+					inputs["reference_artifact_ids"] = references
+				}
+				params, _ := json.Marshal(inputs)
 				price, _ := json.Marshal(result.PricingSnapshot)
-				p := processor{}
-				r, err := p.buildRequest(context.Background(), &domain.Job{ID: uuid.New(), AccountID: uuid.New(), OperationType: domain.OperationImageGenerate, Modality: domain.ModalityImage, Params: params, PricingSnapshot: price, CostReserved: result.PricingSnapshot.InternalCredits}, 1)
+				p := processor{artifactRepo: artifacts, objects: objects}
+				r, err := p.buildRequest(context.Background(), &domain.Job{ID: uuid.New(), AccountID: owner, OperationType: domain.OperationImageGenerate, Modality: domain.ModalityImage, Params: params, PricingSnapshot: price, CostReserved: result.PricingSnapshot.InternalCredits, InputArtifactIDs: references}, 1)
 				if err != nil {
 					t.Fatal(err)
+				}
+				if len(r.InputURLs) != len(references) || len(r.ReferenceArtifactIDs) != len(references) {
+					t.Fatal("references lost during job hydration")
 				}
 				if _, err := adapter.Estimate(context.Background(), r); err != nil {
 					t.Fatalf("%s hydration: %v", m.ID, err)
@@ -201,7 +212,7 @@ func TestDEVSmokePublicControlsReachAdapterWithoutNetwork(t *testing.T) {
 			}
 		}
 	}
-	if count != 34 {
-		t.Fatalf("enabled candidates %d, want 34", count)
+	if count != 36 {
+		t.Fatalf("enabled candidates %d, want 36", count)
 	}
 }

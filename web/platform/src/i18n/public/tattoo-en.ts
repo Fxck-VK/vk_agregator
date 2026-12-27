@@ -46,7 +46,7 @@ export const tattooEn = {
       { label: "GPT Image 2.5 Flare", id: "gpt_image_2_5_flare" }, { label: "GPT Image 2", id: "gpt_image_2" },
       { label: "FLUX.2 Pro", id: "flux_2_pro" }, { label: "Imagen 4", id: "imagen_4_0" },
       { label: "Kling 3.0", id: "video_kling_v3" }, { label: "Kling 3.0 Turbo", id: "video_kling_3_0_turbo" },
-      { label: "Veo 3.1", id: "video_veo_3_1_quality" }, { label: "Seedance 2.0", id: "seedance_2_0" },
+      { label: "Seedance 2.0", id: "seedance_2_0" },
       { label: "Runway Gen-4.5", id: "video_runway_gen4_5" }, { label: "Wan 3.0", id: "wan_3_0" },
     ],
     tools: [{ label: "Image generator", href: "/ai/image-generator" }, { label: "Kling models", href: "/ai/kling" }, { label: "AI tools", href: "/ai" }, { label: "Music", href: "/app/music" }, { label: "Speech", href: "/app/speech" }, { label: "All models", href: "/app/models" }],

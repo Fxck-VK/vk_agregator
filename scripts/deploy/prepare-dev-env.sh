@@ -318,10 +318,11 @@ fi
 
 apimart_feature_enabled() {
   local name="$1"
+  local default_value="${2:-true}"
   local requested
   requested="$(get_raw_env_value "${name}")"
   if [[ "${apimart_provider_enabled}" == "true" ]] && has_raw_env_value APIMART_API_KEY; then
-    if [[ -z "${requested}" ]] || is_true_value "${requested}"; then
+    if is_true_value "${requested:-${default_value}}"; then
       printf 'true'
       return
     fi
@@ -342,8 +343,8 @@ video_kling_v3_enabled="$(apimart_feature_enabled FEATURE_APIMART_KLING_V3_ENABL
 video_kling_3_0_turbo_enabled="$(apimart_feature_enabled FEATURE_APIMART_KLING_3_0_TURBO_ENABLED)"
 video_minimax_h3_enabled="$(apimart_feature_enabled FEATURE_APIMART_MINIMAX_H3_ENABLED)"
 video_kling26_motion_enabled="$(apimart_feature_enabled FEATURE_APIMART_KLING_2_6_MOTION_CONTROL_ENABLED)"
-video_veo31_fast_enabled="$(apimart_feature_enabled FEATURE_APIMART_VEO_3_1_FAST_ENABLED)"
-video_veo31_quality_enabled="$(apimart_feature_enabled FEATURE_APIMART_VEO_3_1_QUALITY_ENABLED)"
+# The legacy Fast model is absent from the DEV provider catalogue.
+video_veo31_fast_enabled="$(apimart_feature_enabled FEATURE_APIMART_VEO_3_1_FAST_ENABLED false)"
 video_veo31_lite_enabled="$(apimart_feature_enabled FEATURE_APIMART_VEO_3_1_LITE_ENABLED)"
 video_kling_o3_enabled="${poyo_provider_enabled}"
 video_seedance_fast_enabled="${poyo_provider_enabled}"
@@ -359,7 +360,6 @@ if [[ "${video_hailuo_fast_enabled}" == "true" ||
       "${video_minimax_h3_enabled}" == "true" ||
       "${video_kling26_motion_enabled}" == "true" ||
       "${video_veo31_fast_enabled}" == "true" ||
-      "${video_veo31_quality_enabled}" == "true" ||
       "${video_veo31_lite_enabled}" == "true" ||
       "${video_kling_o3_enabled}" == "true" ||
       "${video_seedance_fast_enabled}" == "true" ||
@@ -537,7 +537,7 @@ sed \
   printf 'FEATURE_APIMART_MINIMAX_H3_ENABLED=%s\n' "${video_minimax_h3_enabled}"
   printf 'FEATURE_APIMART_KLING_2_6_MOTION_CONTROL_ENABLED=%s\n' "${video_kling26_motion_enabled}"
   printf 'FEATURE_APIMART_VEO_3_1_FAST_ENABLED=%s\n' "${video_veo31_fast_enabled}"
-  printf 'FEATURE_APIMART_VEO_3_1_QUALITY_ENABLED=%s\n' "${video_veo31_quality_enabled}"
+  printf 'FEATURE_APIMART_VEO_3_1_QUALITY_ENABLED=false\n'
   printf 'FEATURE_APIMART_VEO_3_1_LITE_ENABLED=%s\n' "${video_veo31_lite_enabled}"
   printf 'FEATURE_VIDEO_ROUTE_MOCK_TEXT_TO_VIDEO_ENABLED=false\n'
   printf 'FEATURE_VIDEO_ROUTE_RESELLER_EXPERIMENTS_ENABLED=false\n'

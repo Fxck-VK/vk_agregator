@@ -98,8 +98,9 @@ See [models, rates and input restrictions](../../docs/runbooks/MODEL_CATALOG.md#
 These additions still need manual live smoke and do not grant production admission.
 
 The existing development smoke switch also gates Nano Banana 3 in the image
-catalogue. Only a single opaque JPEG at 1K from text is wired. Production
-admission remains closed. Review the [test tariff and one-call evidence](../../docs/runbooks/MODEL_CATALOG.md#nano-banana-3-dev)
+catalogue. Presentations request a single opaque JPEG at 1K from text. The chat
+also accepts [owned reference images](../../docs/runbooks/MODEL_CATALOG.md#nano-banana-3-с-фото-2026-12-27).
+Production admission remains closed. Review the [test tariff and one-call evidence](../../docs/runbooks/MODEL_CATALOG.md#nano-banana-3-dev)
 before ordering a frame. Previewing or approving a prompt does not submit a job.
 
 It also exposes 21 text candidates from APIMart's documented Chat Completions
@@ -165,6 +166,12 @@ and produced media during manual smoke; offline tests do not establish live succ
 The user runs paid smoke manually. Deploy and infrastructure checks submit no
 generations. Setting the flag false hides new selections and blocks candidate
 execution; drain or resolve active smoke jobs before switching it off.
+
+Seedance 2.0 Fast uses APIMart for new text-to-video jobs in this mode.
+It uses the same public ID as the base PoYo route. Pending PoYo jobs continue
+using their saved provider and tariff, so keep PoYo configured while they drain.
+See [Seedance 2.0 Fast](../../docs/VIDEO_GENERATION.md#seedance-20-fast-on-dev)
+for the supported variants and separate tariff.
 
 ## MP3 downloads from links
 
@@ -972,14 +979,18 @@ verification and an authorized paid canary have passed.
 
 ## Additional APIMart video rollout
 
-DEV preparation enables Omni Flash/EXT, Kling V3, Motion 2.6, Veo 3.1
-Lite/Fast/Quality when APIMart is configured (explicit false still overrides).
+DEV preparation enables Omni Flash/EXT, Kling V3, Motion 2.6 and Veo 3.1 Lite
+when APIMart is configured (explicit false still overrides). The legacy Veo
+3.1 Fast route requires an explicit opt-in. The legacy Quality route is retired
+for new submissions, and DEV preparation forces its old flag to false.
+On 2026-12-26, the DEV provider catalogue exposed only the official Fast and
+Quality IDs. Admit the official routes separately after verifying their request
+contracts, pricing and outputs.
 All model flags retain false application defaults. New flag names:
 `FEATURE_APIMART_KLING_V3_ENABLED`,
 `FEATURE_APIMART_KLING_2_6_MOTION_CONTROL_ENABLED`,
 `FEATURE_APIMART_VEO_3_1_LITE_ENABLED`,
-`FEATURE_APIMART_VEO_3_1_FAST_ENABLED`,
-`FEATURE_APIMART_VEO_3_1_QUALITY_ENABLED`.
+`FEATURE_APIMART_VEO_3_1_FAST_ENABLED`.
 
 Motion requires `PROVIDER_REFERENCE_BASE_URL=https://dev-vk.epifera.com` and
 `PROVIDER_REFERENCE_SIGNING_KEY` (dedicated random secret, at least 32 bytes),

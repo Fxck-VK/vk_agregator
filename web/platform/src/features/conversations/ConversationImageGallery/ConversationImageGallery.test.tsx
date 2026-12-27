@@ -52,9 +52,9 @@ function closePreview() {
 describe("conversation image gallery", () => {
   afterEach(() => { cleanup(); vi.resetAllMocks(); });
 
-  it("uses the shared card and preview for the same artifact without duplicate Markdown media", () => {
+  it("shows only the shared card for an image reply, without caption or duplicate Markdown media", () => {
     render(<Gallery />);
-    expect(screen.getByText("Готово.")).toBeVisible();
+    expect(screen.queryByText("Готово.")).toBeNull();
     const card = screen.getByRole("article");
     expect(within(card).getByRole("img", { name: ru.files.generatedImageAlt })).toHaveAttribute("src", `${imagePath}?preview=1`);
     expect(screen.getAllByRole("link")).toHaveLength(1);
@@ -71,6 +71,60 @@ describe("conversation image gallery", () => {
     closePreview();
     expect(trigger).toHaveFocus();
     expect(webBrowserFetch).not.toHaveBeenCalled();
+  });
+
+  it("hides the caption for a batch and keeps Markdown in a text-only reply", () => {
+    const { container } = render(<Gallery messages={[
+      { ...message, text: "Служебная подпись", images: [image, secondImage] },
+      { ...secondMessage, text: "## Ответ на вопрос", images: [] },
+    ]} />);
+    expect(screen.getAllByRole("article")).toHaveLength(2);
+    expect(container.querySelector('[data-layout="fan"]')).toHaveAttribute("data-count", "2");
+    expect(screen.queryByRole("button", { name: /Открыть ещё/ })).toBeNull();
+    expect(screen.queryByText("Служебная подпись")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Ответ на вопрос" })).toBeVisible();
+  });
+
+  it("shows three cards and opens the first hidden photo with the counter after deduplication and deletion", () => {
+    const batch = Array.from({ length: 6 }, (_, index) => ({
+      ...image, artifact: { ...image.artifact, id: `40000000-0000-4000-8000-00000000001${index}`, deleted: index === 1 },
+    }));
+    const { container } = render(<Gallery messages={[{ ...message, images: [batch[0], ...batch] }]} />);
+    expect(container.querySelector('[data-layout="fan"]')).toHaveAttribute("data-count", "5");
+    expect(screen.getAllByRole("article")).toHaveLength(3);
+    expect(screen.getAllByRole("link")).toHaveLength(3);
+    expect(screen.getByText(ru.files.deleted)).toBeVisible();
+    const counter = screen.getByRole("button", { name: "Открыть ещё 2 фото" });
+    expect(counter).toHaveTextContent("+2");
+    fireEvent.click(counter);
+    const dialog = within(screen.getByRole("dialog"));
+    expect(dialog.getAllByTestId("file-preview-thumbnail")).toHaveLength(5);
+    expect(dialog.getByRole("link", { name: ru.files.previewDownloadLabel })).toHaveAttribute("href", `/web/v1/image-artifacts/${batch[4].artifact.id}`);
+    fireEvent.click(dialog.getByRole("button", { name: ru.files.previewNextFile }));
+    expect(dialog.getByRole("link", { name: ru.files.previewDownloadLabel })).toHaveAttribute("href", `/web/v1/image-artifacts/${batch[5].artifact.id}`);
+    closePreview();
+    expect(counter).toHaveFocus();
+  });
+
+  it.each([[0, 0], [0, 1600], [900, 0]])("uses the requested ratio for missing dimensions (%i × %i)", (width, height) => {
+    const portrait = {
+      job: { ...image.job, aspect_ratio: "9:16" },
+      artifact: { ...image.artifact, width, height },
+    };
+    const { container } = render(<Gallery messages={[{ ...message, images: [portrait] }]} />);
+    expect(container.querySelector('[data-ui="image-generation-grid"]')).toHaveStyle({ "--generation-aspect-ratio": "0.5625" });
+  });
+
+  it("uses the decoded preview when the stored ratio is wrong and ignores the download icon", () => {
+    const { container } = render(<Gallery />);
+    const grid = container.querySelector('[data-ui="image-generation-grid"]');
+    const preview = screen.getByRole("img", { name: ru.files.generatedImageAlt });
+    const icon = screen.getByRole("link").querySelector("img")!;
+    Object.defineProperties(preview, { naturalWidth: { value: 360 }, naturalHeight: { value: 640 } });
+    Object.defineProperties(icon, { naturalWidth: { value: 20 }, naturalHeight: { value: 20 } });
+    fireEvent.load(preview);
+    fireEvent.load(icon);
+    expect(grid).toHaveStyle({ "--generation-aspect-ratio": "0.5625" });
   });
 
   it("orders and deduplicates images from assistant messages only", () => {

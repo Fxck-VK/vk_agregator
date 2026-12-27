@@ -157,7 +157,7 @@ async function handleSource(request: Request): Promise<Response> {
       return new Response(new Uint8Array(artifact), {
         headers: {
           "Cache-Control": "no-store",
-          "Content-Type": "image/png",
+          "Content-Type": artifactPath.endsWith(".webp") ? "image/webp" : "image/png",
         },
       });
     }

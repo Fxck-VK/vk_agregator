@@ -65,7 +65,7 @@ func (h *Handler) conversationVideoRoutes() []productcatalog.VideoRoute {
 		if !productcatalog.WorkspaceVideoRouteSupported(route) || providermodels.VideoCandidateRequiresImages(route.Alias) && (h.deps.InputArtifacts == nil || h.deps.InputObjects == nil) {
 			continue
 		}
-		key := pricingcatalog.ProductKey{Operation: domain.OperationVideoGenerate, Modality: domain.ModalityVideo, VideoRouteAlias: domain.VideoRouteAlias(route.Alias), Resolution: route.DefaultResolution, DurationSec: route.DefaultDurationSec}
+		key := productcatalog.VideoGenerationPriceKey(domain.VideoRouteAlias(route.Alias), route.DefaultResolution, route.DefaultDurationSec)
 		if _, err := h.deps.ImagePricing.Snapshot(key); err == nil {
 			routes = append(routes, route)
 		}
@@ -168,7 +168,7 @@ func (h *Handler) resolveConversationMedia(req conversationGenerationRequest) (d
 		if !validCombination {
 			break
 		}
-		snapshot, err := h.deps.ImagePricing.Snapshot(pricingcatalog.ProductKey{Operation: domain.OperationVideoGenerate, Modality: domain.ModalityVideo, VideoRouteAlias: domain.VideoRouteAlias(route.Alias), Resolution: req.Resolution, DurationSec: req.DurationSec})
+		snapshot, err := h.deps.ImagePricing.Snapshot(productcatalog.VideoGenerationPriceKey(domain.VideoRouteAlias(route.Alias), req.Resolution, req.DurationSec))
 		if err != nil {
 			return "", "", nil, pricingcatalog.PricingSnapshot{}, err
 		}
@@ -263,7 +263,31 @@ func (h *Handler) getConversationJob(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "job not found")
 		return
 	}
-	writeJSON(w, http.StatusOK, safeWebChatJob{JobID: job.ID, Status: job.Status})
+	writeJSON(w, http.StatusOK, safeWebChatJob{JobID: job.ID, Status: job.Status, VideoFailure: conversationVideoFailure(job)})
+}
+
+type safeConversationVideoFailure struct {
+	JobID     uuid.UUID `json:"job_id"`
+	Reason    string    `json:"reason"`
+	Uncharged bool      `json:"uncharged"`
+}
+
+func conversationVideoFailure(job *domain.Job) *safeConversationVideoFailure {
+	if job.Modality != domain.ModalityVideo || job.OperationType != domain.OperationVideoGenerate || job.Status != domain.JobStatusFailedTerminal {
+		return nil
+	}
+	reason := "generation_failed"
+	switch job.ErrorCode {
+	case domain.JobErrModelUnavailable, string(domain.ProviderErrModelUnavailable), string(domain.ProviderErrInternal):
+		reason = "model_unavailable"
+	case domain.JobErrMediaOverloadedRetryLater, string(domain.ProviderErrOverloaded), string(domain.ProviderErrTimeout), string(domain.ProviderErrRateLimited):
+		reason = "try_later"
+	case domain.JobErrMediaProviderOutputInvalid, domain.JobErrMediaProcessingUnavailable, string(domain.ProviderErrOutputDownloadFailed):
+		reason = "result_unavailable"
+	case string(domain.ProviderErrContentRejected):
+		reason = "content_rejected"
+	}
+	return &safeConversationVideoFailure{JobID: job.ID, Reason: reason, Uncharged: job.CostCaptured == 0}
 }
 
 type safeConversationImage struct {

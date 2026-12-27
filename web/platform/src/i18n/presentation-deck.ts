@@ -76,7 +76,6 @@ export const presentationDeckCopy = {
     openHistory: "Открыть в истории",
   },
   result: {
-    exportReady: "Файл PowerPoint подготовлен.",
     exportReadyWithoutPhoto: "Файл PowerPoint подготовлен с однотонной обложкой.",
     previousSlide: "Предыдущий слайд",
     nextSlide: "Следующий слайд",

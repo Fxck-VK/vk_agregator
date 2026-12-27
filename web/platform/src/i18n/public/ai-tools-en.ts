@@ -15,7 +15,7 @@ const imageModels = [
   { id: "midjourney_v7", name: "Midjourney V7", description: "Explore expressive visual styles and image concepts with the Midjourney family." },
 ] as const;
 const videoModels = [
-  { id: "video_veo_3_1_fast", name: "Veo 3.1 Fast" }, { id: "video_veo_3_1_quality", name: "Veo 3.1" },
+  { id: "video_veo_3_1_fast", name: "Veo 3.1 Fast" },
   { id: "video_runway_gen4_5", name: "Runway Gen 4.5" }, { id: "video_kling_v3", name: "Kling 3.0" },
   { id: "video_kling_3_0_turbo", name: "Kling 3.0 Turbo" }, { id: "kling_2_6", name: "Kling 2.6" },
   { id: "video_kling_o3_standard", name: "Kling O3" }, { id: "kling_video_o1", name: "Kling O1" },

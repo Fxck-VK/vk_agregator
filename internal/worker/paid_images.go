@@ -12,7 +12,7 @@ import (
 func validatePaidImageJob(job *domain.Job, p promptParams) error {
 	var snapshot pricingcatalog.PricingSnapshot
 	snapshotErr := json.Unmarshal(job.PricingSnapshot, &snapshot)
-	if !pricingcatalog.IsBoundedAPIMartImage(snapshot.Key.ImageModelID) && !pricingcatalog.IsBoundedAPIMartImage(p.ModelID) && !providermodels.IsNewAPIMartImageRoute(p.Provider, p.ModelCode) {
+	if !pricingcatalog.IsBoundedAPIMartImage(snapshot.Key.ImageModelID) && !pricingcatalog.IsNanoBanana2APIMartKey(snapshot.Key) && !pricingcatalog.IsBoundedAPIMartImage(p.ModelID) && !providermodels.IsNewAPIMartImageRoute(p.Provider, p.ModelCode) {
 		return nil
 	}
 	if job.OperationType != domain.OperationImageGenerate || job.Modality != domain.ModalityImage || snapshotErr != nil || json.Unmarshal(job.Params, &p) != nil || job.CostReserved < snapshot.InternalCredits {

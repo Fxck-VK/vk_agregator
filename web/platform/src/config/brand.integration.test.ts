@@ -24,8 +24,10 @@ describe("website brand configuration", () => {
     const examples = getInspirationExamples(locale);
     expect(examples.find(example => example.id === "paper-crane-cloud")?.downloadName).toBe("пример-co-paper-crane-cloud.png");
     expect(examples.find(example => example.id === "spider-man-selfie")?.downloadName).toBe("пример-co-spider-man-selfie.png");
+    expect(examples.find(example => example.id === "giant-dog-in-paris")?.downloadName).toBe("пример-co-giant-dog-in-paris.webp");
     for (const example of examples) {
-      expect(example.downloadName).toMatch(/^пример-co-.+\.(png|mp4)$/);
+      expect(example.downloadName).toMatch(/^пример-co-.+\.(png|webp|mp4)$/);
+      expect(example.downloadName.split(".").at(-1)).toBe(example.mediaPath.split(".").at(-1));
       expect(example.downloadName.endsWith(".mp4")).toBe(example.mediaType === "video");
     }
   });

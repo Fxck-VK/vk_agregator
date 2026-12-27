@@ -46,7 +46,9 @@ func pendingMediaWorkspaceModels() []WorkspaceModel {
 		case "image":
 			model.Categories = []string{"images"}
 			model.Description = "Ожидает проверки перед запуском. Референсы и редактирование выключены."
-			model.Operations = append(model.Operations, pendingImageOperation(c))
+			op := pendingImageOperation(c)
+			model.Operations = append(model.Operations, op)
+			model.Capabilities = workspaceCapabilities(c.PublicID, op)
 		case "video":
 			model.Operations = append(model.Operations, pendingVideoOperation(c))
 		}
@@ -122,6 +124,9 @@ func pendingVideoOperation(c providermodels.MediaCandidate) WorkspaceOperation {
 		return pendingVideoExpansionOperation(c)
 	}
 	api := c.Capabilities.API.Video
+	if c.PublicID == string(domain.VideoRouteSeedance20Fast) {
+		api = c.Capabilities.Application.Video
+	}
 	video := WorkspaceVideo{AllowedResolutions: append([]string(nil), api.Resolutions...), AllowedAspectRatios: append([]string(nil), api.AspectRatios...), AllowedDurationsSec: []int{}, DefaultResolution: pendingDefaultResolution(api.Resolutions), DefaultAspectRatio: pendingDefaultAspect(api.AspectRatios), DefaultDurationSec: 5, StartImage: "unsupported", EndImage: "unsupported", PriceByOption: map[string]int64{}, Variants: []WorkspaceVideoVariant{}}
 	for _, seconds := range pendingVideoDurations(api.Duration) {
 		hasPrice := false

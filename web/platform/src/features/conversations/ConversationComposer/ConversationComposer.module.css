@@ -7,7 +7,7 @@
   padding-block: var(--space-4) max(var(--space-4), env(safe-area-inset-bottom));
   padding-inline: var(--workspace-page-inline-gutter);
   border: 0;
-  background: transparent;
+  background: linear-gradient(transparent, var(--color-workspace) var(--space-4));
 }
 
 @media (48rem <= width < 82rem) {

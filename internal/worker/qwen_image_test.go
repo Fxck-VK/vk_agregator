@@ -49,6 +49,9 @@ func TestImageExpansionAsyncLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = providermodels.ConfigureDEVSmoke("development", false) })
+	t.Run("Nano Banana 2 Ext with photo", func(t *testing.T) {
+		testAPIMartImageLifecycle(t, domain.NanoBanana2ModelID, apimart.ModelNanoBanana2, "2K", "2K", 0, true)
+	})
 	for _, tc := range []struct {
 		id, model, quality string
 		credits            int64
@@ -200,11 +203,12 @@ func testAPIMartImageLifecycle(t *testing.T, publicModel, providerModel, quality
 			if err := prices.AddSupplemental(providermodels.RuntimeRegistry().DEVSmokePrices()); err != nil {
 				t.Fatal(err)
 			}
-			snapshot, err := prices.Snapshot(pricingcatalog.ProductKey{Operation: domain.OperationImageGenerate, Modality: domain.ModalityImage, ImageModelID: publicModel, Quality: quality})
+			snapshot, err := prices.Snapshot(pricingcatalog.ImageGenerationKey(publicModel, quality, providerModel))
 			if err != nil {
 				t.Fatal(err)
 			}
 			refCount := 0
+			var referenceIDs []uuid.UUID
 			if withReference {
 				refCount = 1
 			}
@@ -238,12 +242,13 @@ func testAPIMartImageLifecycle(t *testing.T, publicModel, providerModel, quality
 				}
 				reference := h.createInputImageArtifact(t, owner, inputImage, "image/png")
 				input["reference_artifact_ids"] = []string{reference.ID.String()}
+				referenceIDs = []uuid.UUID{reference.ID}
 			}
 			params, err := json.Marshal(input)
 			if err != nil {
 				t.Fatal(err)
 			}
-			job := &domain.Job{ID: uuid.New(), AccountID: owner, UserID: owner, Source: "web", ResultMode: domain.ResultModeAccountHistory, ChannelContext: &domain.ChannelContext{Channel: domain.ChannelWeb}, OperationType: domain.OperationImageGenerate, Modality: domain.ModalityImage, Status: domain.JobStatusQueued, IdempotencyKey: uuid.NewString(), CostEstimate: credits, CostReserved: credits, PricingSnapshot: raw, Params: params}
+			job := &domain.Job{ID: uuid.New(), AccountID: owner, UserID: owner, Source: "web", ResultMode: domain.ResultModeAccountHistory, ChannelContext: &domain.ChannelContext{Channel: domain.ChannelWeb}, OperationType: domain.OperationImageGenerate, Modality: domain.ModalityImage, Status: domain.JobStatusQueued, IdempotencyKey: uuid.NewString(), CostEstimate: credits, CostReserved: credits, PricingSnapshot: raw, Params: params, InputArtifactIDs: referenceIDs}
 			if err := h.jobs.Create(ctx, job); err != nil {
 				t.Fatal(err)
 			}

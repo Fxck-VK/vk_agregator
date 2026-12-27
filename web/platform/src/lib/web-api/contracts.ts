@@ -150,10 +150,19 @@ export const imageJobStatusSchema = z.enum([
   "refunded",
 ]);
 
+const conversationVideoFailureSchema = z.object({
+  job_id: z.string().uuid(),
+  reason: z.enum(["generation_failed", "model_unavailable", "try_later", "result_unavailable", "content_rejected"]),
+  uncharged: z.boolean(),
+}).strict();
+
+export type ConversationVideoFailure = z.infer<typeof conversationVideoFailureSchema>;
+
 export const webChatJobSchema = z
   .object({
     job_id: z.string().uuid(),
     status: imageJobStatusSchema,
+    video_failure: conversationVideoFailureSchema.optional(),
   })
   .strict();
 
@@ -248,6 +257,7 @@ export const conversationMessageSchema = z.object({
   created_at: z.string().datetime({ offset: true }),
   images: z.array(conversationImageSchema).optional(),
   input_images: z.array(z.string().uuid()).max(16).optional(),
+  video_failure: conversationVideoFailureSchema.optional(),
 }).strict();
 
 export const conversationMessageListSchema = z.object({

@@ -6,6 +6,10 @@ import {
 import { webBrowserFetch } from "@/lib/web-api/browser";
 import { conversationHistoryPageLimit } from "../conversation-history-contract";
 
+export function assistantMessageText(message: ConversationMessage): string {
+  return message.images?.length ? "" : message.text;
+}
+
 export function collectConversationImages(messages: readonly ConversationMessage[]): ConversationImage[] {
   const images = new Map<string, ConversationImage>();
   for (const message of [...messages].sort((left, right) => left.seq - right.seq)) {

@@ -3377,13 +3377,13 @@
     {
       "id": "nano_banana_2",
       "name": "Nano Banana 2",
-      "description": "Создание изображений по текстовому описанию.",
+      "description": "Генерация изображений по тексту и до 14 фото.",
       "kind": "image",
       "categories": [
         "popular",
         "images"
       ],
-      "verification": "legacy-unverified",
+      "verification": "dev-smoke",
       "operations": [
         {
           "id": "generate",
@@ -3409,7 +3409,7 @@
                 }
               ],
               "max_count": 14,
-              "max_bytes": 20971520,
+              "max_bytes": 10000000,
               "max_width": 4096,
               "max_height": 4096
             },
@@ -3425,9 +3425,11 @@
               "support": "unknown",
               "enabled": false
             },
-            "max_total_bytes": 293601280
+            "max_total_bytes": 140000000
           },
           "image": {
+            "min_prompt_chars": 1,
+            "max_prompt_chars": 4000,
             "quality_label": "Разрешение",
             "show_output_count": false,
             "quality_options": [
@@ -3454,8 +3456,8 @@
             "max_reference_images": 14,
             "price_by_quality": {
               "1K": 15,
-              "2K": 25,
-              "4K": 40
+              "2K": 15,
+              "4K": 15
             },
             "price_by_variant": {
               "1K:16:9": 15,
@@ -3468,26 +3470,26 @@
               "1K:4:5": 15,
               "1K:5:4": 15,
               "1K:9:16": 15,
-              "2K:16:9": 25,
-              "2K:1:1": 25,
-              "2K:21:9": 25,
-              "2K:2:3": 25,
-              "2K:3:2": 25,
-              "2K:3:4": 25,
-              "2K:4:3": 25,
-              "2K:4:5": 25,
-              "2K:5:4": 25,
-              "2K:9:16": 25,
-              "4K:16:9": 40,
-              "4K:1:1": 40,
-              "4K:21:9": 40,
-              "4K:2:3": 40,
-              "4K:3:2": 40,
-              "4K:3:4": 40,
-              "4K:4:3": 40,
-              "4K:4:5": 40,
-              "4K:5:4": 40,
-              "4K:9:16": 40
+              "2K:16:9": 15,
+              "2K:1:1": 15,
+              "2K:21:9": 15,
+              "2K:2:3": 15,
+              "2K:3:2": 15,
+              "2K:3:4": 15,
+              "2K:4:3": 15,
+              "2K:4:5": 15,
+              "2K:5:4": 15,
+              "2K:9:16": 15,
+              "4K:16:9": 15,
+              "4K:1:1": 15,
+              "4K:21:9": 15,
+              "4K:2:3": 15,
+              "4K:3:2": 15,
+              "4K:3:4": 15,
+              "4K:4:3": 15,
+              "4K:4:5": 15,
+              "4K:5:4": 15,
+              "4K:9:16": 15
             }
           }
         }
@@ -3498,8 +3500,13 @@
           "image": {
             "images": {
               "support": "supported",
-              "extensions": [],
-              "max_count": null
+              "extensions": [
+                "png",
+                "jpg",
+                "jpeg",
+                "webp"
+              ],
+              "max_count": 14
             },
             "aspect_ratios": [
               "16:9",
@@ -3511,20 +3518,26 @@
               "4:3",
               "4:5",
               "5:4",
-              "9:16"
+              "9:16",
+              "1:4",
+              "4:1",
+              "1:8",
+              "8:1",
+              "auto"
             ],
             "resolutions": [
+              "0.5K",
               "1K",
               "2K",
               "4K"
             ],
-            "quality_modes": [],
-            "speed_modes": [],
-            "max_output_count": null,
+            "quality_modes": null,
+            "speed_modes": null,
+            "max_output_count": 1,
             "max_combined_images": null
           },
           "notes": [
-            "Указаны подтверждённые параметры подключённого API. Полный набор возможностей и неуказанные ограничения требуют проверки документации."
+            "До 14 фото по 10 МБ. На маршруте Ext пропорции 1:4, 4:1, 1:8 и 8:1 доступны только в 1K."
           ]
         },
         "application": {
@@ -3532,9 +3545,9 @@
             "images": {
               "support": "supported",
               "extensions": [
+                "png",
                 "jpg",
-                "jpeg",
-                "png"
+                "jpeg"
               ],
               "max_count": 14
             },
@@ -3555,11 +3568,14 @@
               "2K",
               "4K"
             ],
-            "quality_modes": [],
-            "speed_modes": [],
+            "quality_modes": null,
+            "speed_modes": null,
             "max_output_count": 1,
             "max_combined_images": null
-          }
+          },
+          "notes": [
+            "Ручная проверка на DEV. До 14 фото PNG/JPEG по 10 МБ, один результат в 1K, 2K или 4K."
+          ]
         }
       }
     },
@@ -6732,214 +6748,6 @@
               1,
               2,
               3
-            ],
-            "duration": {
-              "mode": "selected",
-              "min_seconds": 8,
-              "max_seconds": 8,
-              "allowed_seconds": [
-                8
-              ]
-            },
-            "resolutions": [
-              "720p",
-              "1080p",
-              "4k"
-            ],
-            "quality_modes": null,
-            "aspect_ratios": [
-              "16:9",
-              "9:16"
-            ],
-            "audio": {
-              "mode": "unknown",
-              "selectable": false
-            },
-            "start_frame": "optional",
-            "end_frame": "optional"
-          },
-          "notes": [
-            "Профиль показывает проверенные ограничения выбора; стоимость считается отдельно перед запуском.",
-            "Указан проверенный набор параметров API. Неподтверждённые форматы и ограничения отмечены отдельно; отсутствие значения не означает отсутствие поддержки.",
-            "Одно или два изображения используются как кадры; у Fast три изображения считаются референсами."
-          ]
-        },
-        "application": {
-          "video": {
-            "images": {
-              "support": "unsupported",
-              "extensions": [],
-              "max_count": 0
-            },
-            "videos": {
-              "support": "unsupported",
-              "extensions": [],
-              "max_count": 0
-            },
-            "allowed_image_counts": [
-              0
-            ],
-            "duration": {
-              "mode": "selected",
-              "min_seconds": 8,
-              "max_seconds": 8,
-              "allowed_seconds": [
-                8
-              ]
-            },
-            "resolutions": [
-              "720p",
-              "1080p",
-              "4k"
-            ],
-            "quality_modes": null,
-            "aspect_ratios": [
-              "16:9",
-              "9:16"
-            ],
-            "audio": {
-              "mode": "unknown",
-              "selectable": false
-            },
-            "start_frame": "unsupported",
-            "end_frame": "unsupported"
-          },
-          "notes": [
-            "Профиль показывает проверенные ограничения выбора; стоимость считается отдельно перед запуском.",
-            "В интерфейсе изображения загружаются как JPEG/PNG; видео MP4/MOV доступно только для Motion Control.",
-            "Одно или два изображения используются как кадры; у Fast три изображения считаются референсами.",
-            "На сайте видеозапрос принимает только текст. Загрузка референсов и переключатель звука ещё не подключены."
-          ]
-        }
-      }
-    },
-    {
-      "id": "video_veo_3_1_quality",
-      "name": "Veo 3.1 Quality",
-      "description": "Создание видео по текстовому описанию. Разрешения: 720p, 1080p, 4k.",
-      "kind": "video",
-      "categories": [
-        "popular",
-        "video-audio"
-      ],
-      "verification": "legacy-unverified",
-      "operations": [
-        {
-          "id": "generate",
-          "kind": "video",
-          "enabled": true,
-          "inputs": {
-            "images": {
-              "support": "unknown",
-              "enabled": false
-            },
-            "video": {
-              "support": "unknown",
-              "enabled": false
-            },
-            "audio": {
-              "support": "unknown",
-              "enabled": false
-            },
-            "documents": {
-              "support": "unknown",
-              "enabled": false
-            },
-            "max_total_bytes": 0
-          },
-          "video": {
-            "allowed_resolutions": [
-              "720p",
-              "1080p",
-              "4k"
-            ],
-            "allowed_durations_sec": [
-              8
-            ],
-            "allowed_aspect_ratios": [
-              "16:9",
-              "9:16"
-            ],
-            "default_resolution": "720p",
-            "default_duration_sec": 8,
-            "default_aspect_ratio": "16:9",
-            "price_by_option": {
-              "1080p:8": 600,
-              "4k:8": 900,
-              "720p:8": 600
-            },
-            "variants": [
-              {
-                "duration_sec": 8,
-                "resolution": "720p",
-                "aspect_ratio": "16:9",
-                "fps": null,
-                "audio": null
-              },
-              {
-                "duration_sec": 8,
-                "resolution": "720p",
-                "aspect_ratio": "9:16",
-                "fps": null,
-                "audio": null
-              },
-              {
-                "duration_sec": 8,
-                "resolution": "1080p",
-                "aspect_ratio": "16:9",
-                "fps": null,
-                "audio": null
-              },
-              {
-                "duration_sec": 8,
-                "resolution": "1080p",
-                "aspect_ratio": "9:16",
-                "fps": null,
-                "audio": null
-              },
-              {
-                "duration_sec": 8,
-                "resolution": "4k",
-                "aspect_ratio": "16:9",
-                "fps": null,
-                "audio": null
-              },
-              {
-                "duration_sec": 8,
-                "resolution": "4k",
-                "aspect_ratio": "9:16",
-                "fps": null,
-                "audio": null
-              }
-            ],
-            "start_image": "unsupported",
-            "end_image": "unsupported"
-          }
-        }
-      ],
-      "capabilities": {
-        "schema_version": 1,
-        "api": {
-          "video": {
-            "images": {
-              "support": "supported",
-              "extensions": [
-                "jpg",
-                "jpeg",
-                "png",
-                "webp"
-              ],
-              "max_count": 2
-            },
-            "videos": {
-              "support": "unknown",
-              "extensions": [],
-              "max_count": null
-            },
-            "allowed_image_counts": [
-              0,
-              1,
-              2
             ],
             "duration": {
               "mode": "selected",
@@ -10580,13 +10388,13 @@
     {
       "id": "video_seedance_2_0_fast",
       "name": "Seedance 2.0 Fast",
-      "description": "Создание видео по текстовому описанию. Разрешения: 720p.",
+      "description": "Видео по тексту в 720p. Загрузка фото недоступна на DEV.",
       "kind": "video",
       "categories": [
         "popular",
         "video-audio"
       ],
-      "verification": "legacy-unverified",
+      "verification": "dev-smoke",
       "operations": [
         {
           "id": "generate",
@@ -10630,8 +10438,8 @@
             "default_duration_sec": 5,
             "default_aspect_ratio": "16:9",
             "price_by_option": {
-              "720p:10": 840,
-              "720p:5": 420
+              "720p:10": 520,
+              "720p:5": 265
             },
             "variants": [
               {
@@ -10639,42 +10447,42 @@
                 "resolution": "720p",
                 "aspect_ratio": "16:9",
                 "fps": null,
-                "audio": null
+                "audio": false
               },
               {
                 "duration_sec": 5,
                 "resolution": "720p",
                 "aspect_ratio": "9:16",
                 "fps": null,
-                "audio": null
+                "audio": false
               },
               {
                 "duration_sec": 5,
                 "resolution": "720p",
                 "aspect_ratio": "1:1",
                 "fps": null,
-                "audio": null
+                "audio": false
               },
               {
                 "duration_sec": 10,
                 "resolution": "720p",
                 "aspect_ratio": "16:9",
                 "fps": null,
-                "audio": null
+                "audio": false
               },
               {
                 "duration_sec": 10,
                 "resolution": "720p",
                 "aspect_ratio": "9:16",
                 "fps": null,
-                "audio": null
+                "audio": false
               },
               {
                 "duration_sec": 10,
                 "resolution": "720p",
                 "aspect_ratio": "1:1",
                 "fps": null,
-                "audio": null
+                "audio": false
               }
             ],
             "start_image": "unsupported",
@@ -10689,48 +10497,67 @@
             "images": {
               "support": "supported",
               "extensions": [],
-              "max_count": 4
+              "max_count": 9
             },
             "videos": {
-              "support": "unknown",
+              "support": "supported",
               "extensions": [],
-              "max_count": null
+              "max_count": 3
             },
             "allowed_image_counts": [
               0,
               1,
               2,
               3,
-              4
+              4,
+              5,
+              6,
+              7,
+              8,
+              9
             ],
             "duration": {
               "mode": "selected",
-              "min_seconds": 5,
-              "max_seconds": 10,
+              "min_seconds": 4,
+              "max_seconds": 15,
               "allowed_seconds": [
+                4,
                 5,
-                10
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14,
+                15
               ]
             },
             "resolutions": [
+              "480p",
               "720p"
             ],
             "quality_modes": null,
             "aspect_ratios": [
               "16:9",
               "9:16",
-              "1:1"
+              "1:1",
+              "4:3",
+              "3:4",
+              "21:9",
+              "adaptive"
             ],
             "audio": {
-              "mode": "silent",
-              "selectable": false
+              "mode": "optional",
+              "selectable": true
             },
-            "start_frame": "unknown",
-            "end_frame": "unknown"
+            "start_frame": "optional",
+            "end_frame": "optional"
           },
           "notes": [
-            "Профиль показывает проверенные ограничения выбора; стоимость считается отдельно перед запуском.",
-            "Указан проверенный набор параметров API. Неподтверждённые форматы и ограничения отмечены отдельно; отсутствие значения не означает отсутствие поддержки."
+            "Поддерживаются URL фото, видео и аудио, а также явные роли первого и последнего кадров."
           ]
         },
         "application": {
@@ -10774,9 +10601,7 @@
             "end_frame": "unsupported"
           },
           "notes": [
-            "Профиль показывает проверенные ограничения выбора; стоимость считается отдельно перед запуском.",
-            "В интерфейсе изображения загружаются как JPEG/PNG; видео MP4/MOV доступно только для Motion Control.",
-            "На сайте видеозапрос принимает только текст. Загрузка референсов и переключатель звука ещё не подключены."
+            "На DEV доступна генерация по тексту. Загрузка фото недоступна на новом маршруте до проверки."
           ]
         }
       }
@@ -32068,7 +31893,7 @@
     {
       "id": "nano_banana_3",
       "name": "Nano Banana 3",
-      "description": "Доступна для ручного тестирования на DEV. Проверка модели не завершена.",
+      "description": "Генерация изображений по тексту и до 14 фото.",
       "kind": "image",
       "categories": [
         "popular",
@@ -32082,8 +31907,27 @@
           "enabled": true,
           "inputs": {
             "images": {
-              "support": "unknown",
-              "enabled": false
+              "support": "supported",
+              "enabled": true,
+              "processing": "native",
+              "formats": [
+                {
+                  "extension": ".png",
+                  "mime": "image/png"
+                },
+                {
+                  "extension": ".jpg",
+                  "mime": "image/jpeg"
+                },
+                {
+                  "extension": ".jpeg",
+                  "mime": "image/jpeg"
+                }
+              ],
+              "max_count": 14,
+              "max_bytes": 20000000,
+              "max_width": 4096,
+              "max_height": 4096
             },
             "video": {
               "support": "unknown",
@@ -32097,7 +31941,7 @@
               "support": "unknown",
               "enabled": false
             },
-            "max_total_bytes": 0
+            "max_total_bytes": 64000000
           },
           "image": {
             "min_prompt_chars": 1,
@@ -32119,8 +31963,8 @@
             ],
             "default_aspect_ratio": "16:9",
             "max_output_count": 1,
-            "supports_reference_image": false,
-            "max_reference_images": 0,
+            "supports_reference_image": true,
+            "max_reference_images": 14,
             "price_by_quality": {
               "1K": 20
             },
@@ -32179,15 +32023,19 @@
             "max_combined_images": null
           },
           "notes": [
-            "Обычная генерация, до 4 изображений в 1K–4K, одно в 8K. До 20 МБ на изображение, 64 МБ суммарно. Стоимость зависит от токенов."
+            "Обычная генерация, до 4 изображений в 1K–4K, одно в 8K. До 14 референсов, до 20 МБ каждый и 64 МБ суммарно. Стоимость зависит от токенов."
           ]
         },
         "application": {
           "image": {
             "images": {
-              "support": "unsupported",
-              "extensions": [],
-              "max_count": 0
+              "support": "supported",
+              "extensions": [
+                "png",
+                "jpg",
+                "jpeg"
+              ],
+              "max_count": 14
             },
             "aspect_ratios": [
               "1:1",
@@ -32207,7 +32055,7 @@
             "max_combined_images": null
           },
           "notes": [
-            "Проверка на DEV. Один кадр JPEG 1K по тексту. Поиск, вложения, прозрачность, слои и увеличение отключены."
+            "Ручная проверка на DEV. Один кадр JPEG 1K, до 14 фото PNG/JPEG."
           ]
         }
       }

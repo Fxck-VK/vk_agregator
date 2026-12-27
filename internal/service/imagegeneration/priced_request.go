@@ -12,15 +12,19 @@ import (
 // of current feature flags or current tariff values. Retries use the original
 // snapshot; they never reprice a Job against today's catalog.
 func ValidatePricedRequest(s pricingcatalog.PricingSnapshot, req Request, provider domain.ProviderName, modelCode, resolution string) error {
-	if !pricingcatalog.IsBoundedAPIMartImage(s.Key.ImageModelID) && !pricingcatalog.IsBoundedAPIMartImage(req.ModelID) && !providermodels.IsNewAPIMartImageRoute(provider, modelCode) {
+	nanoBanana2APIMart := provider == domain.ProviderAPIMart && modelCode == domain.NanoBanana2APIMartModelID
+	if !pricingcatalog.IsBoundedAPIMartImage(s.Key.ImageModelID) && !pricingcatalog.IsNanoBanana2APIMartKey(s.Key) && !pricingcatalog.IsBoundedAPIMartImage(req.ModelID) && !providermodels.IsNewAPIMartImageRoute(provider, modelCode) {
 		return nil
 	}
 	model, ok := modelcatalog.ResolvePublicModel(domain.OperationImageGenerate, req.ModelID)
-	if !ok || !pricingcatalog.IsBoundedAPIMartImage(req.ModelID) || model.Provider != provider || model.ModelCode != modelCode || !s.Valid() {
+	if !ok || (!pricingcatalog.IsBoundedAPIMartImage(req.ModelID) && !nanoBanana2APIMart) || model.Provider != provider || model.ModelCode != modelCode || !s.Valid() {
 		return ErrPriceUnavailable
 	}
 	quality, ok := modelcatalog.NormalizeImageQuality(req.Quality)
-	key := pricingcatalog.ProductKey{Operation: domain.OperationImageGenerate, Modality: domain.ModalityImage, ImageModelID: req.ModelID, Quality: quality}
+	key := pricingcatalog.ImageGenerationKey(req.ModelID, quality, modelCode)
+	if nanoBanana2APIMart && quality != "1K" && quality != "2K" && quality != "4K" {
+		return ErrPriceUnavailable
+	}
 	count := req.OutputCount
 	if count == 0 {
 		count = 1

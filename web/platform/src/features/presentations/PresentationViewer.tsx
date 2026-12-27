@@ -103,7 +103,7 @@ export function PresentationViewer({ back, accountId, run, example }: {
     setExportNotice("");
     try {
       const hasCover = await downloadDeck(deck.slides, deck.brief.style, deck.appearance);
-      setExportNotice(hasCover ? copy.exportReady : copy.exportReadyWithoutPhoto);
+      setExportNotice(hasCover ? "" : copy.exportReadyWithoutPhoto);
     } catch {
       setExportNotice(copy.exportFailed);
     } finally {

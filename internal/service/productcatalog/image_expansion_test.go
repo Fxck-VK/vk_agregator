@@ -32,30 +32,46 @@ func TestImageExpansionCatalogPricingAndAdapterAgree(t *testing.T) {
 	}
 	var images []imagegeneration.PublicModel
 	for _, m := range runtime.ImageModels() {
-		images = append(images, imagegeneration.PublicModel{ID: m.ID, Name: m.Name, Enabled: m.Enabled, Ready: m.Enabled, QualityOptions: m.QualityOptions, DefaultQuality: m.DefaultQuality, MaxOutputCount: m.MaxOutputCount, AllowedAspectRatios: m.AllowedAspectRatios})
+		images = append(images, imagegeneration.PublicModel{ID: m.ID, Name: m.Name, Enabled: m.Enabled, Ready: m.Enabled, QualityOptions: m.QualityOptions, DefaultQuality: m.DefaultQuality, MaxOutputCount: m.MaxOutputCount, AllowedAspectRatios: m.AllowedAspectRatios, SupportsReferenceImage: m.SupportsReferenceImage, MaxReferenceImages: m.MaxReferenceImages})
 	}
-	list := WorkspaceCatalog(WorkspaceConfig{ImageModels: images, Pricing: prices, IncludePendingMedia: true})
+	workspace := WorkspaceConfig{ImageModels: images, Pricing: prices, IncludePendingMedia: true, ImageReferenceUploads: true}
+	list := WorkspaceCatalog(workspace)
 	resolver := imagegeneration.NewResolver(images, prices)
 	provider := apimart.New(apimart.Config{})
-	for _, id := range []string{"nano_banana_3", "seedream_5_0_flash", "z_image_turbo", "flux_2_max", "flux_2_flex", "qwen_image_3_pro"} {
+	for _, id := range []string{domain.NanoBanana2ModelID, domain.NanoBanana3ModelID, "seedream_5_0_flash", "z_image_turbo", "flux_2_max", "flux_2_flex", "qwen_image_3_pro"} {
+		nanoBanana := id == domain.NanoBanana2ModelID || id == domain.NanoBanana3ModelID
 		m := pendingByID(t, list, id)
 		if m.Verification != "dev-smoke" || !m.Operations[0].Enabled || m.Operations[0].Image == nil {
 			t.Fatalf("%s missing active image controls", id)
 		}
-		if m.Capabilities.Application.Image.Images.Support != providermodels.Unsupported {
+		if nanoBanana {
+			in := m.Operations[0].Inputs
+			maxBytes, maxTotal := int64(20_000_000), int64(64_000_000)
+			if id == domain.NanoBanana2ModelID {
+				maxBytes, maxTotal = 10_000_000, 140_000_000
+			}
+			if !in.Images.Enabled || in.Images.Required || in.Images.MaxCount != 14 || in.Images.MaxBytes != maxBytes || in.MaxTotalBytes != maxTotal || len(in.Images.Formats) != 3 || m.Capabilities.Application.Image.Images.Support != providermodels.Supported {
+				t.Fatalf("incorrect %s input: %+v", id, in)
+			}
+			workspace.ImageReferenceUploads = false
+			noStorage := pendingByID(t, WorkspaceCatalog(workspace), id)
+			if noStorage.Operations[0].Inputs.Images.Enabled || noStorage.Capabilities.Application.Image.Images.Support != providermodels.Unsupported {
+				t.Fatal("references advertised without upload storage")
+			}
+		} else if m.Capabilities.Application.Image.Images.Support != providermodels.Unsupported {
 			t.Fatal("unverified input enabled")
 		}
 		candidate, _ := providermodels.MediaCandidateByID(id)
 		contract := providermodels.DraftMediaContract(candidate)
 		controls := m.Operations[0].Image
-		if id == "nano_banana_3" {
+		if id == domain.NanoBanana3ModelID {
 			for _, ratio := range controls.AllowedAspectRatios {
 				if controls.PriceByVariant["1K:"+ratio] != 20 {
 					t.Fatalf("unexpected Nano Banana 3 price at %s", ratio)
 				}
 			}
 			if controls.MinPromptChars != 1 || controls.MaxPromptChars != 4000 || controls.MaxOutputCount != 1 {
-				t.Fatal("incorrect text-only Nano Banana 3 bounds")
+				t.Fatal("incorrect Nano Banana 3 prompt or output limits")
 			}
 			for _, length := range []int{1, 4000, 4001} {
 				req := imagegeneration.Request{ModelID: id, Prompt: strings.Repeat("я", length), Quality: "1K", AspectRatio: "16:9", OutputCount: 1}
@@ -84,6 +100,9 @@ func TestImageExpansionCatalogPricingAndAdapterAgree(t *testing.T) {
 					t.Fatal("catalog and reservation prices differ")
 				}
 				w := resolved.Worker
+				if id == domain.NanoBanana2ModelID && (w.Provider != domain.ProviderAPIMart || w.ModelCode != domain.NanoBanana2APIMartModelID || !pricingcatalog.IsNanoBanana2APIMartKey(resolved.PricingSnapshot.Key)) {
+					t.Fatal("Nano Banana 2 still uses the previous provider or tariff")
+				}
 				if err := imagegeneration.ValidatePricedRequest(resolved.PricingSnapshot, req, w.Provider, w.ModelCode, w.Resolution); err != nil {
 					t.Fatal(err)
 				}
@@ -99,8 +118,22 @@ func TestImageExpansionCatalogPricingAndAdapterAgree(t *testing.T) {
 				}
 				req.OutputCount = 1
 				req.ReferenceCount = 1
+				if nanoBanana {
+					req.ReferenceCount = 14
+					withReferences, err := resolver.Resolve(req)
+					if err != nil {
+						t.Fatal(err)
+					}
+					quote := withReferences.PricingSnapshot
+					if quote.ImageReferenceCount != 14 ||
+						(id == domain.NanoBanana2ModelID && quote.InternalCredits != resolved.PricingSnapshot.InternalCredits) ||
+						(id == domain.NanoBanana3ModelID && quote.InternalCredits <= resolved.PricingSnapshot.InternalCredits) {
+						t.Fatal("reference quote does not match provider pricing")
+					}
+					req.ReferenceCount++
+				}
 				if _, err := resolver.Resolve(req); err == nil {
-					t.Fatal("references accepted")
+					t.Fatal("unsupported reference count accepted")
 				}
 			}
 		}

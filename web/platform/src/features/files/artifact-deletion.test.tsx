@@ -28,7 +28,7 @@ it("confirms before deleting, removes the file card and replaces the same chat i
  await waitFor(()=>expect(screen.queryByRole("link",{name:/Скачать/})).not.toBeInTheDocument());
  expect(webBrowserMutation).toHaveBeenCalledWith(`/web/v1/artifacts/${id}`,expect.objectContaining({method:"DELETE"}));
  expect(screen.getByText("Файл удалён")).toBeInTheDocument();
- expect(screen.getByText("Done")).toBeInTheDocument();
+ expect(screen.queryByText("Done")).not.toBeInTheDocument();
 });
 
 it("keeps tombstones across stale reads but isolates another account cache", () => {

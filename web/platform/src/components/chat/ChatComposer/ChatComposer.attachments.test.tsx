@@ -12,7 +12,7 @@ import { ChatComposer } from "./ChatComposer";
 vi.mock("@/lib/web-api/browser", () => ({ webBrowserMutation: vi.fn(), webBrowserFetch: vi.fn() }));
 const models = projectGenerationModelCatalog(parseModelCatalog(catalog)).items;
 const image = models.find(model => model.id === "nano_banana_2") as GenerationModel;
-const video = models.find(model => model.id === "video_veo_3_1_quality") as GenerationModel;
+const video = models.find(model => model.id === "video_veo_3_1_lite") as GenerationModel;
 const send = vi.fn();
 const selected = vi.fn();
 

@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	"vk-ai-aggregator/internal/domain"
+	"vk-ai-aggregator/internal/service/modelcatalog"
 	"vk-ai-aggregator/internal/service/pricingcatalog"
 	"vk-ai-aggregator/internal/service/productcatalog"
 )
@@ -197,12 +198,8 @@ func (b *Builder) catalogLines(ctx context.Context) ([]string, []string, error) 
 		}
 		credits := model.EstimateCredits
 		if b.pricing != nil && model.DefaultQuality != "" {
-			if display, err := b.pricing.DisplayEstimateCredits(pricingcatalog.ProductKey{
-				Operation:    domain.OperationImageGenerate,
-				Modality:     domain.ModalityImage,
-				ImageModelID: model.ID,
-				Quality:      model.DefaultQuality,
-			}); err == nil && display > 0 {
+			route, _ := modelcatalog.ResolvePublicModel(domain.OperationImageGenerate, model.ID)
+			if display, err := b.pricing.DisplayEstimateCredits(pricingcatalog.ImageGenerationKey(model.ID, model.DefaultQuality, route.ModelCode)); err == nil && display > 0 {
 				credits = display
 			}
 		}
@@ -225,13 +222,7 @@ func (b *Builder) catalogLines(ctx context.Context) ([]string, []string, error) 
 		}
 		credits := route.EstimateCredits
 		if b.pricing != nil && route.DefaultResolution != "" && route.DefaultDurationSec > 0 {
-			if display, err := b.pricing.DisplayEstimateCredits(pricingcatalog.ProductKey{
-				Operation:       domain.OperationVideoGenerate,
-				Modality:        domain.ModalityVideo,
-				VideoRouteAlias: domain.VideoRouteAlias(route.Alias),
-				Resolution:      route.DefaultResolution,
-				DurationSec:     route.DefaultDurationSec,
-			}); err == nil && display > 0 {
+			if display, err := b.pricing.DisplayEstimateCredits(productcatalog.VideoGenerationPriceKey(domain.VideoRouteAlias(route.Alias), route.DefaultResolution, route.DefaultDurationSec)); err == nil && display > 0 {
 				credits = display
 			}
 		}

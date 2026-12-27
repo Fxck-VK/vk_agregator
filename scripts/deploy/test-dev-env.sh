@@ -157,8 +157,8 @@ run_valid_case() {
   assert_file_contains "${rendered}" "FEATURE_APIMART_KLING_3_0_TURBO_ENABLED=true"
   assert_file_contains "${rendered}" "FEATURE_APIMART_MINIMAX_H3_ENABLED=true"
   assert_file_contains "${rendered}" "FEATURE_APIMART_KLING_2_6_MOTION_CONTROL_ENABLED=true"
-  assert_file_contains "${rendered}" "FEATURE_APIMART_VEO_3_1_FAST_ENABLED=true"
-  assert_file_contains "${rendered}" "FEATURE_APIMART_VEO_3_1_QUALITY_ENABLED=true"
+  assert_file_contains "${rendered}" "FEATURE_APIMART_VEO_3_1_FAST_ENABLED=false"
+  assert_file_contains "${rendered}" "FEATURE_APIMART_VEO_3_1_QUALITY_ENABLED=false"
   assert_file_contains "${rendered}" "FEATURE_APIMART_VEO_3_1_LITE_ENABLED=true"
   assert_file_contains "${rendered}" "FEATURE_IMAGE_MODEL_NANO_BANANA_2_ENABLED=true"
   assert_file_contains "${rendered}" "FEATURE_IMAGE_MODEL_MOCK_ENABLED=false"
@@ -194,6 +194,15 @@ for script in scripts/deploy/*.sh; do
 done
 
 run_valid_case "mock-dev" "mock"
+
+veo_legacy_raw="${tmpdir}/veo-legacy-opt-in.raw.env"
+veo_legacy_rendered="${tmpdir}/veo-legacy-opt-in.rendered.env"
+write_common_dev_env "${veo_legacy_raw}" mock
+printf '%s\n' 'FEATURE_APIMART_VEO_3_1_FAST_ENABLED=true' 'FEATURE_APIMART_VEO_3_1_QUALITY_ENABLED=true' >> "${veo_legacy_raw}"
+bash "${prepare_script}" --input "${veo_legacy_raw}" --output "${veo_legacy_rendered}" \
+  --image-tag sha-test123 --ghcr-username test-ghcr-user --ghcr-token GHCR_TEST >/dev/null
+assert_file_contains "${veo_legacy_rendered}" "FEATURE_APIMART_VEO_3_1_FAST_ENABLED=true"
+assert_file_contains "${veo_legacy_rendered}" "FEATURE_APIMART_VEO_3_1_QUALITY_ENABLED=false"
 
 nonvideo_raw="${tmpdir}/nonvideo.raw.env"
 nonvideo_rendered="${tmpdir}/nonvideo.rendered.env"

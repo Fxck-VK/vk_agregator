@@ -107,6 +107,7 @@ export const assetPaths = {
       candyWonderland: "/assets/images/image-generation/candy-wonderland.png",
     },
     inspiration: {
+      giantDogInParis: "/assets/images/inspiration/giant-dog-in-paris.webp",
       porcelainBeauty: "/assets/images/inspiration/porcelain-beauty.png",
       videoOnePoster: "/assets/images/inspiration/video-1-poster.webp",
       videoTwoPoster: "/assets/images/inspiration/video-2-poster.webp",

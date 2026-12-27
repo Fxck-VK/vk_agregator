@@ -15,10 +15,10 @@ func TestMediaCandidatesDoNotEnterActiveBindings(t *testing.T) {
 	}
 	active := map[string]bool{}
 	for _, binding := range registry.Bindings() {
-		active[binding.PublicID] = true
+		active[binding.PublicID+"/"+binding.Provider+"/"+binding.ProviderModelID] = true
 	}
 	for _, candidate := range providermodels.MediaCandidates() {
-		if active[candidate.PublicID] {
+		if active[candidate.PublicID+"/"+string(candidate.Provider)+"/"+candidate.ModelCode] {
 			t.Fatalf("candidate %s unexpectedly has active binding", candidate.PublicID)
 		}
 		if _, exists := registry.Contracts[candidate.PublicID]; exists {
@@ -59,9 +59,9 @@ func TestDraftMediaContractsRemainNotReady(t *testing.T) {
 				}
 				continue
 			}
-			if (providermodels.IsVideoExpansion(candidate.PublicID) || candidate.PublicID == "nano_banana_3") && source.ID == candidate.PublicID+"_pricing" {
+			if (providermodels.IsVideoExpansion(candidate.PublicID) || candidate.PublicID == "nano_banana_3" || candidate.PublicID == "video_seedance_2_0_fast") && source.ID == candidate.PublicID+"_pricing" {
 				expectedDate := "2026-10-02"
-				if candidate.PublicID == "happywan" || candidate.PublicID == "nano_banana_3" {
+				if candidate.PublicID == "happywan" || candidate.PublicID == "nano_banana_3" || candidate.PublicID == "video_seedance_2_0_fast" {
 					expectedDate = candidate.CheckedAt
 				}
 				if source.CheckedAt != expectedDate || source.URL != "https://api.apimart.ai/api/pricing/model?model="+url.QueryEscape(candidate.ModelCode) {
@@ -76,6 +76,20 @@ func TestDraftMediaContractsRemainNotReady(t *testing.T) {
 			}
 			if source.CheckedAt != expectedDate {
 				t.Fatalf("%s source %s checked_at = %q, want %q", candidate.PublicID, source.ID, source.CheckedAt, expectedDate)
+			}
+			if candidate.PublicID == "nano_banana_2" {
+				if source.URL != candidate.Documentation &&
+					source.URL != "https://api.apimart.ai/api/pricing/model?model="+url.QueryEscape(candidate.ModelCode) &&
+					source.URL != "https://api.apimart.ai/api/pricing/model?model=omni-moderation-latest" {
+					t.Fatalf("%s source %s URL = %q", candidate.PublicID, source.ID, source.URL)
+				}
+				continue
+			}
+			if candidate.PublicID == "nano_banana_3" {
+				if source.URL != candidate.Documentation && (source.ID != candidate.PublicID+"_pricing" || source.URL != "https://api.apimart.ai/api/pricing/model?model=gemini-nano-banana-3") {
+					t.Fatalf("%s source %s URL = %q", candidate.PublicID, source.ID, source.URL)
+				}
+				continue
 			}
 			if !strings.HasPrefix(source.URL, "https://docs.apimart.ai/") {
 				t.Fatalf("%s source %s URL = %q", candidate.PublicID, source.ID, source.URL)

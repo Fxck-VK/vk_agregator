@@ -57,6 +57,8 @@ func catalogExpansionID(model string) string {
 		return "kling_2_6"
 	case ModelSeedance20:
 		return "seedance_2_0"
+	case domain.Seedance20FastAPIMartModelID:
+		return string(domain.VideoRouteSeedance20Fast)
 	case ModelSeedance20Mini:
 		return "seedance_2_0_mini"
 	default:
@@ -70,7 +72,7 @@ func catalogExpansionRatios(model string) []string {
 		return []string{"1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9"}
 	case ModelGrokImagineVideo:
 		return []string{"16:9", "9:16", "1:1", "3:2", "2:3"}
-	case ModelKling26:
+	case ModelKling26, domain.Seedance20FastAPIMartModelID:
 		return []string{"16:9", "9:16", "1:1"}
 	default:
 		return []string{"16:9", "9:16", "1:1", "4:3", "3:4", "21:9"}
@@ -142,6 +144,12 @@ func buildCatalogExpansionBody(req domain.ProviderRequest) ([]byte, error) {
 		}
 	case ModelSeedance20:
 		allowedResolutions = []string{"480p", "720p", "1080p", "4k"}
+	case domain.Seedance20FastAPIMartModelID:
+		allowedResolutions = []string{"720p"}
+		if (duration != 5 && duration != 10) || req.VideoMedia != nil || req.VideoAudio ||
+			len([]rune(prompt)) < 3 || len([]rune(prompt)) > 2000 {
+			return nil, nextVisualInvalid("Seedance 2.0 Fast requires 3..2000 characters and 5 or 10 seconds, with no media inputs or sound")
+		}
 	case ModelSeedance20Mini:
 	default:
 		return nil, nextVisualInvalid("unsupported APIMart catalog model")
@@ -167,7 +175,7 @@ func buildCatalogExpansionBody(req domain.ProviderRequest) ([]byte, error) {
 		if resolution == "1080p" {
 			body.Mode = "pro"
 		}
-	case ModelSeedance20, ModelSeedance20Mini:
+	case ModelSeedance20, ModelSeedance20Mini, domain.Seedance20FastAPIMartModelID:
 		body.GenerateAudio = &req.VideoAudio
 		body.ImageURLs = nil
 		for i, url := range frames {

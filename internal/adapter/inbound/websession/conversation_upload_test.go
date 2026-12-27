@@ -15,7 +15,9 @@ import (
 	"vk-ai-aggregator/internal/domain"
 	"vk-ai-aggregator/internal/service/imagegeneration"
 	"vk-ai-aggregator/internal/service/modelcatalog"
+	"vk-ai-aggregator/internal/service/pricingcatalog"
 	"vk-ai-aggregator/internal/service/productcatalog"
+	"vk-ai-aggregator/internal/service/providermodels"
 )
 
 type webInputStoreStub struct {
@@ -78,9 +80,51 @@ func (s *webInputStoreStub) addSizedArtifact(owner uuid.UUID, size int64) uuid.U
 }
 
 func TestConversationUploadAndReferenceSubmission(t *testing.T) {
+	t.Run("Nano Banana 2", func(t *testing.T) {
+		checkConversationReferenceSubmission(t, "nano_banana_2", "2K")
+	})
+	t.Run("Nano Banana 2 on APIMart", func(t *testing.T) {
+		if err := providermodels.ConfigureDEVSmoke("development", true); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = providermodels.ConfigureDEVSmoke("development", false) })
+		checkConversationReferenceSubmission(t, domain.NanoBanana2ModelID, "2K")
+	})
+	t.Run("Nano Banana 3", func(t *testing.T) {
+		if err := providermodels.ConfigureDEVSmoke("development", true); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = providermodels.ConfigureDEVSmoke("development", false) })
+		checkConversationReferenceSubmission(t, domain.NanoBanana3ModelID, "1K")
+	})
+}
+
+func checkConversationReferenceSubmission(t *testing.T, modelID, quality string) {
+	t.Helper()
 	h, conversations, sessions, jobs, _ := newWebConversationMessageTestHandler(t)
 	images, _, _ := newImageJobTestHandler(t)
 	h.cfg.ImageModels, h.deps.ImagePricing = images.cfg.ImageModels, images.deps.ImagePricing
+	if providermodels.RuntimeRegistry().IsDEVSmokeModel(modelID) {
+		registry := providermodels.RuntimeRegistry()
+		model, ok := registry.PublicImageModel(modelID)
+		if !ok {
+			t.Fatal("Nano Banana 3 runtime route missing")
+		}
+		prices, err := pricingcatalog.NewStaticCatalog()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := prices.AddSupplemental(registry.DEVSmokePrices()); err != nil {
+			t.Fatal(err)
+		}
+		h.deps.ImagePricing = prices
+		h.cfg.ImageModels = []imagegeneration.PublicModel{{
+			ID: model.PublicID, Name: model.DisplayName, Enabled: true, Ready: true,
+			QualityOptions: model.Limits.AllowedQualities, DefaultQuality: quality,
+			AllowedAspectRatios: model.Limits.AllowedAspectRatios, MaxOutputCount: 1,
+			SupportsReferenceImage: model.Limits.SupportsReferenceImage, MaxReferenceImages: model.Limits.MaxReferenceImages,
+		}}
+	}
 	store := &webInputStoreStub{}
 	h.deps.InputArtifacts, h.deps.InputObjects = store, store
 	owner := uuid.New()
@@ -107,21 +151,21 @@ func TestConversationUploadAndReferenceSubmission(t *testing.T) {
 		h.Routes().ServeHTTP(rec, req)
 		return rec
 	}
-	if rec := upload(pngData.Bytes(), "nano_banana_2", false); rec.Code != 403 {
+	if rec := upload(pngData.Bytes(), modelID, false); rec.Code != 403 {
 		t.Fatalf("csrf %d", rec.Code)
 	}
-	if rec := upload([]byte("not an image"), "nano_banana_2", true); rec.Code != 400 || store.saves != 0 {
+	if rec := upload([]byte("not an image"), modelID, true); rec.Code != 400 || store.saves != 0 {
 		t.Fatal("invalid upload saved")
 	}
 	if rec := upload(pngData.Bytes(), "chatgpt", true); rec.Code != 400 || store.saves != 0 {
 		t.Fatal("unsupported model accepted")
 	}
-	rec := upload(pngData.Bytes(), "nano_banana_2", true)
+	rec := upload(pngData.Bytes(), modelID, true)
 	if rec.Code != 201 || store.saves != 1 {
 		t.Fatalf("upload %d %s", rec.Code, rec.Body.String())
 	}
 	jobs.job = &domain.Job{ID: uuid.New(), Status: domain.JobStatusQueued}
-	payload := map[string]any{"prompt": "Synthetic reference", "model_id": "nano_banana_2", "image_quality": "2K", "reference_artifact_ids": []uuid.UUID{store.artifact.ID}}
+	payload := map[string]any{"prompt": "Synthetic reference", "model_id": modelID, "image_quality": quality, "reference_artifact_ids": []uuid.UUID{store.artifact.ID}}
 	send := func() *httptest.ResponseRecorder {
 		raw, _ := json.Marshal(payload)
 		r := httptest.NewRecorder()
@@ -142,13 +186,24 @@ func TestConversationUploadAndReferenceSubmission(t *testing.T) {
 		t.Fatal("reference lost before worker")
 	}
 	quote := httptest.NewRecorder()
-	h.Routes().ServeHTTP(quote, authenticatedConversationRequest(t, http.MethodGet, "/web/v1/image-reference-quote?model_id=nano_banana_2&image_quality=2K&aspect_ratio=16:9&output_count=1&reference_count=1", sessions, owner))
+	h.Routes().ServeHTTP(quote, authenticatedConversationRequest(t, http.MethodGet, "/web/v1/image-reference-quote?model_id="+modelID+"&image_quality="+quality+"&aspect_ratio=16:9&output_count=1&reference_count=1", sessions, owner))
 	var price struct {
 		Credits int64 `json:"credits"`
 	}
 	_ = json.Unmarshal(quote.Body.Bytes(), &price)
 	if quote.Code != 200 || price.Credits != jobs.inputs[0].PricingSnapshot.InternalCredits {
 		t.Fatalf("reference quote differs from queued price: %d", quote.Code)
+	}
+	if modelID == domain.NanoBanana2ModelID && providermodels.RuntimeRegistry().IsDEVSmokeModel(modelID) {
+		var routing struct {
+			Provider  domain.ProviderName `json:"provider"`
+			ModelCode string              `json:"model_code"`
+		}
+		_ = json.Unmarshal(jobs.inputs[0].Params, &routing)
+		if routing.Provider != domain.ProviderAPIMart || routing.ModelCode != domain.NanoBanana2APIMartModelID ||
+			!pricingcatalog.IsNanoBanana2APIMartKey(jobs.inputs[0].PricingSnapshot.Key) {
+			t.Fatal("reference job lost the APIMart route or tariff")
+		}
 	}
 	for _, who := range []uuid.UUID{owner, uuid.New()} {
 		preview := httptest.NewRecorder()
@@ -217,6 +272,14 @@ func TestConversationReferenceAggregateLimitBoundary(t *testing.T) {
 	overLimit := append(append([]*domain.Artifact(nil), atLimit...), &domain.Artifact{SizeBytes: 1})
 	if conversationReferencesWithinTotalByteLimit(modelcatalog.PublicImageGPTImage2, overLimit) {
 		t.Fatal("GPT Image 2 references over 256 MiB accepted")
+	}
+	banana := []*domain.Artifact{{SizeBytes: 20_000_000}, {SizeBytes: 20_000_000}, {SizeBytes: 20_000_000}, {SizeBytes: 4_000_000}}
+	if !conversationReferencesWithinTotalByteLimit(domain.NanoBanana3ModelID, banana) {
+		t.Fatal("Nano Banana 3 references at 64 MB rejected")
+	}
+	banana[3].SizeBytes++
+	if conversationReferencesWithinTotalByteLimit(domain.NanoBanana3ModelID, banana) {
+		t.Fatal("Nano Banana 3 references over 64 MB accepted")
 	}
 }
 

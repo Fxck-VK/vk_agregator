@@ -55,7 +55,7 @@ func TestCatalogExpansionEveryCatalogVariantBuildsAndPrices(t *testing.T) {
 			}
 		}
 	}
-	if count != 5 {
+	if count != 6 {
 		t.Fatalf("catalog contains %d expansion models", count)
 	}
 }

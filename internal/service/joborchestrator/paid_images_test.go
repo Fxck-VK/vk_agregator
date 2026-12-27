@@ -103,6 +103,50 @@ func TestCreatePaidImageIdempotentReplayRejectsChangedIntent(t *testing.T) {
 	}
 }
 
+func TestNanoBanana2ProviderSwitchKeepsExistingJobOnReplay(t *testing.T) {
+	f := newFixture()
+	ctx := context.Background()
+	legacyPrices, err := pricingcatalog.NewStaticCatalog()
+	if err != nil {
+		t.Fatal(err)
+	}
+	legacy, err := legacyPrices.Snapshot(pricingcatalog.ImageGenerationKey(domain.NanoBanana2ModelID, "1K", providermodels.ProviderModelPoYoNanoBanana2))
+	if err != nil {
+		t.Fatal(err)
+	}
+	in := seedream50ProInput(t, uuid.New(), "image:banana2-route-switch", "A tree", "3:4", nil)
+	params := map[string]any{
+		"model_id": domain.NanoBanana2ModelID, "prompt": "A tree", "output_count": 1,
+		"image_quality": "1K", "resolution": "1K", "aspect_ratio": "3:4", "size": "1:1",
+		"provider": domain.ProviderPoYo, "model_code": providermodels.ProviderModelPoYoNanoBanana2,
+	}
+	in.Params, _ = json.Marshal(params)
+	in.PricingSnapshot = legacy
+	first, err := f.orch.CreateJob(ctx, in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := providermodels.ConfigureDEVSmoke("development", true); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = providermodels.ConfigureDEVSmoke("development", false) })
+	params["provider"], params["model_code"], params["size"] = domain.ProviderAPIMart, domain.NanoBanana2APIMartModelID, "3:4"
+	in.Params, _ = json.Marshal(params)
+	in.PricingSnapshot, err = pricingcatalog.NanoBanana2APIMartQuote("1K")
+	if err != nil {
+		t.Fatal(err)
+	}
+	replayed, err := f.orch.CreateJob(ctx, in)
+	if err != nil || replayed.ID != first.ID || replayed.CostEstimate != first.CostEstimate {
+		t.Fatalf("provider change broke replay: %v", err)
+	}
+	params["aspect_ratio"], params["size"] = "16:9", "16:9"
+	in.Params, _ = json.Marshal(params)
+	if _, err := f.orch.CreateJob(ctx, in); !errors.Is(err, domain.ErrConflict) {
+		t.Fatalf("changed ratio accepted on replay: %v", err)
+	}
+}
+
 func TestCreatePaidImageIdempotentReplayRejectsReferenceOrderChange(t *testing.T) {
 	f := newFixture()
 	userID := uuid.New()

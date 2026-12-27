@@ -150,16 +150,27 @@ func klingVeoCatalogCases() []klingVeoCatalogCase {
 			supportsImages:  true,
 			maxImages:       3,
 		},
-		{
-			alias:           domain.VideoRouteVeo31Quality,
-			enable:          func(cfg *config.Config) { cfg.FeatureAPIMartVeo31QualityEnabled = true },
-			estimate:        600,
-			defaultDuration: 8,
-			defaultRes:      "720p",
-			maxDuration:     8,
-			supportsImages:  true,
-			maxImages:       2,
-		},
+	}
+}
+
+func TestVeoQualityIsAbsentFromRuntimeAndPreviewCatalogs(t *testing.T) {
+	cfg := baseKlingVeoAPIMartConfig()
+	cfg.FeatureAPIMartVeo31QualityEnabled = true
+	runtime, err := productcatalog.FromConfig(cfg, staticPricingCatalog(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if findRoute(runtime.VideoRoutes(), domain.VideoRouteVeo31Quality) != nil {
+		t.Fatal("legacy flag exposed the retired route")
+	}
+	preview, err := productcatalog.WorkspacePreviewCatalog()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, model := range preview.Items {
+		if model.ID == string(domain.VideoRouteVeo31Quality) {
+			t.Fatal("preview exposed the retired route")
+		}
 	}
 }
 

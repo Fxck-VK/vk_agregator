@@ -120,6 +120,24 @@ Routes are defined in:
 | `video_runway_gen4_5` | PoYo | `runway-gen-4.5` | text or optional image | 5s, 10s | 720p, 1080p | Distinct PoYo route. Text-only is valid; optional single reference image uses the provider list input and supports 16:9, 9:16, 4:3, 3:4, 1:1, 21:9. |
 | `video_mock_text_to_video` | Mock | `mock-video` | text | 3s, 5s, 10s | 720p, 1080p | Load-test only. Must not be enabled in dev/staging/prod. |
 
+### Seedance 2.0 Fast on DEV
+
+With `FEATURE_DEV_MODEL_SMOKE_ENABLED` in development, new jobs for
+`video_seedance_2_0_fast` use APIMart `seedance-2.0-fast`. The app offers
+720p, 5 or 10 seconds, and 16:9, 9:16 or 1:1. The request explicitly
+disables generated sound. Only text is enabled until photo inputs are
+verified end to end. The picker shows this limit before selection.
+
+The APIMart tariff is separate from the PoYo tariff for the same public ID.
+It uses the published Gold rate of $0.0856 per second at 720p plus the
+prompt moderation allowance. Already-created jobs retain their recorded
+provider and price. Keep PoYo configured until pending PoYo jobs complete.
+Outside DEV smoke the route uses its existing PoYo binding. Live APIMart
+output and charges have not been verified.
+
+[APIMart request contract](https://docs.apimart.ai/en/api-reference/videos/seedance-2-0/generation) ·
+[APIMart pricing](https://apimart.ai/model/doubao-seedance-2-0-fast)
+
 ## Feature Flags
 
 The router must be enabled before any route can be exposed:
