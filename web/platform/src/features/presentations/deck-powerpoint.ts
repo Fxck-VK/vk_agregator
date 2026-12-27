@@ -1,3 +1,4 @@
+import { storyCopy } from "@/i18n/presentation-story";
 import type { DeckSlide } from "./deck-content";
 import { resolveDeckAppearance, type DeckAppearance } from "./deck-appearance";
 import { powerpointParagraphTiming, powerpointTransition } from "./deck-powerpoint-motion";
@@ -8,6 +9,7 @@ import { templateLayout, type TemplateBox, type TemplatePage } from "./deck-temp
 import { officeParts } from "./office-package";
 import { composeScene, signatureId, type SceneAsset } from "./signature-scenes";
 import { sceneObjects } from "./signature-powerpoint";
+import { composeStory, directed } from "./story-scene";
 import gallery from "./slideforge.json";
 
 const doc = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
@@ -79,12 +81,23 @@ export function powerpoint(
     const n = i + 1;
     entries.push(["slide", `slides/slide${n}.xml`]);
     ids += `<p:sldId id="${255 + n}" r:id="rId${n + 1}"/>`;
-    if (signature && appearance && !photos[i]) {
-      const scene = composeScene(signature, slide, i, slides.length, appearance);
-      const objects = sceneObjects(scene, n, media, parts, types, appearance.animation === "on");
+    const notes: [string, string][] = [];
+    if (slide.notes) {
+      notes.push(["notesSlide", `../notesSlides/notesSlide${n}.xml`]);
+      part(`ppt/notesSlides/notesSlide${n}.xml`, "presentationml.notesSlide", `<p:notes ${namespaces}><p:cSld><p:spTree>${group}
+        <p:sp><p:nvSpPr><p:cNvPr id="2" name="${storyCopy.slide}"/><p:cNvSpPr/><p:nvPr><p:ph type="sldImg"/></p:nvPr></p:nvSpPr><p:spPr/></p:sp>
+        <p:sp><p:nvSpPr><p:cNvPr id="3" name="${storyCopy.notes}"/><p:cNvSpPr/><p:nvPr><p:ph type="body" idx="1"/></p:nvPr></p:nvSpPr>
+        <p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="ru-RU"/><a:t>${xml(slide.notes)}</a:t></a:r></a:p></p:txBody></p:sp>
+        </p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:notes>`);
+      parts.set(`ppt/notesSlides/_rels/notesSlide${n}.xml.rels`, relationships([["notesMaster", "../notesMasters/notesMaster1.xml"], ["slide", `../slides/slide${n}.xml`]]));
+    }
+    const story = appearance && directed(slide, appearance);
+    if (appearance && (story || signature && !photos[i])) {
+      const scene = story ? composeStory(slide, i, slides.length, appearance) : composeScene(signature!, slide, i, slides.length, appearance);
+      const objects = sceneObjects(scene, n, media, parts, types, appearance.animation === "on", story, photos[i]);
       part(`ppt/slides/slide${n}.xml`, "presentationml.slide",
         `<p:sld ${namespaces}><p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="${scene.background.slice(1)}"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree>${group}${objects.xml}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>${transition}${objects.timing}</p:sld>`);
-      parts.set(`ppt/slides/_rels/slide${n}.xml.rels`, relationships(objects.relationships));
+      parts.set(`ppt/slides/_rels/slide${n}.xml.rels`, relationships([...objects.relationships, ...notes]));
       return;
     }
     const cover = i === 0;
@@ -116,9 +129,23 @@ export function powerpoint(
       picture = `<p:pic><p:nvPicPr><p:cNvPr id="5" name="${name}"/><p:cNvPicPr/><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="rId2"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`;
     }
     part(`ppt/slides/slide${n}.xml`, "presentationml.slide", `<p:sld ${namespaces}><p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="${bg}"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree>${group}${view ? artwork(view.art) : ""}${picture}${folio}${title}${body}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>${transition}${timing}</p:sld>`);
-    parts.set(`ppt/slides/_rels/slide${n}.xml.rels`, relationships(rels));
+    parts.set(`ppt/slides/_rels/slide${n}.xml.rels`, relationships([...rels, ...notes]));
   });
-  part("ppt/presentation.xml", "presentationml.presentation.main", `<p:presentation ${namespaces}><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst><p:sldIdLst>${ids}</p:sldIdLst><p:sldSz cx="${slideWidth}" cy="${slideHeight}"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>`);
+  let notesMaster = "";
+  if (slides.some(slide => slide.notes)) {
+    const ref = entries.push(["notesMaster", "notesMasters/notesMaster1.xml"]);
+    notesMaster = `<p:notesMasterIdLst><p:notesMasterId r:id="rId${ref}"/></p:notesMasterIdLst>`;
+    part("ppt/notesMasters/notesMaster1.xml", "presentationml.notesMaster", `<p:notesMaster ${namespaces}>
+      <p:cSld><p:spTree>${group}
+      <p:sp><p:nvSpPr><p:cNvPr id="2" name="${storyCopy.slide}"/><p:cNvSpPr/><p:nvPr><p:ph type="sldImg"/></p:nvPr></p:nvSpPr>
+      <p:spPr><a:xfrm><a:off x="457200" y="457200"/><a:ext cx="5943600" cy="3343275"/></a:xfrm></p:spPr></p:sp>
+      <p:sp><p:nvSpPr><p:cNvPr id="3" name="${storyCopy.notes}"/><p:cNvSpPr/><p:nvPr><p:ph type="body" idx="1"/></p:nvPr></p:nvSpPr>
+      <p:spPr><a:xfrm><a:off x="457200" y="4000500"/><a:ext cx="5943600" cy="4572000"/></a:xfrm></p:spPr></p:sp>
+      </p:spTree></p:cSld><p:clrMap ${colors}/></p:notesMaster>`);
+    // Desktop PowerPoint rejects a theme part shared by slide and notes masters.
+    parts.set("ppt/notesMasters/_rels/notesMaster1.xml.rels", relationships([["theme", "../theme/theme2.xml"]]));
+  }
+  part("ppt/presentation.xml", "presentationml.presentation.main", `<p:presentation ${namespaces}><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst>${notesMaster}<p:sldIdLst>${ids}</p:sldIdLst><p:sldSz cx="${slideWidth}" cy="${slideHeight}"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>`);
   parts.set("ppt/_rels/presentation.xml.rels", relationships(entries));
   part("ppt/slideMasters/slideMaster1.xml", "presentationml.slideMaster", `<p:sldMaster ${namespaces}><p:cSld><p:spTree>${group}</p:spTree></p:cSld><p:clrMap ${colors}/><p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst></p:sldMaster>`);
   parts.set("ppt/slideMasters/_rels/slideMaster1.xml.rels", relationships([["slideLayout", "../slideLayouts/slideLayout1.xml"], ["theme", "../theme/theme1.xml"]]));
@@ -134,6 +161,7 @@ export function powerpoint(
   const fill = '<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>';
   const lines = [6350, 12700, 19050].map(n => `<a:ln w="${n}">${fill}</a:ln>`).join("");
   part("ppt/theme/theme1.xml", "theme", `<a:theme xmlns:a="${drawing}" name="Epifera"><a:themeElements><a:clrScheme name="Epifera">${scheme}</a:clrScheme><a:fontScheme name="${typeface}"><a:majorFont>${font}</a:majorFont><a:minorFont>${font}</a:minorFont></a:fontScheme><a:fmtScheme name="Epifera"><a:fillStyleLst>${fill.repeat(3)}</a:fillStyleLst><a:lnStyleLst>${lines}</a:lnStyleLst><a:effectStyleLst>${"<a:effectStyle><a:effectLst/></a:effectStyle>".repeat(3)}</a:effectStyleLst><a:bgFillStyleLst>${fill.repeat(3)}</a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>`);
+  if (notesMaster) part("ppt/theme/theme2.xml", "theme", parts.get("ppt/theme/theme1.xml") as string);
   const overrides = [...types].map(([path, type]) => `<Override PartName="/${path}" ContentType="${type}"/>`).join("");
   parts.set("[Content_Types].xml", `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpg" ContentType="image/jpeg"/><Default Extension="png" ContentType="image/png"/>${overrides}</Types>`);
   return new Blob(officeParts(parts), { type: "application/vnd.openxmlformats-officedocument.presentationml.presentation" });

@@ -320,3 +320,34 @@ func (s *boundedPresentationStore) GetObjectBounded(_ context.Context, _, _ stri
 	s.limit = limit
 	return s.data, nil
 }
+
+func TestPresentationIllustrationSlots(t *testing.T) {
+	reader := &imageJobIdempotencyReaderStub{}
+	owner, deck := uuid.New(), uuid.New()
+	get := func() []slideIllustration { return illustrationSlots(context.Background(), reader, owner, deck, 5) }
+	slots := get()
+	if len(slots) != 5 || slots[0].Key == slots[1].Key || slots[0].Key != get()[0].Key ||
+		reader.accountID != owner || illustrationSlots(context.Background(), reader, owner, uuid.New(), 5)[0].Key == slots[0].Key {
+		t.Fatal("invalid image slot identity")
+	}
+	key := slots[0].Key
+	job := &domain.Job{ID: uuid.New(), AccountID: owner, IdempotencyKey: key, CorrelationID: "web-image:" + key,
+		ChannelContext: &domain.ChannelContext{Channel: domain.ChannelWeb}, Source: "web",
+		ResultMode: domain.ResultModeAccountHistory, OperationType: domain.OperationImageGenerate, Modality: domain.ModalityImage,
+		Status: domain.JobStatusSucceeded, CostEstimate: 10}
+	job.Params, _ = json.Marshal(webImageJobParams{Prompt: "fixture", ModelID: "fixture", ModelName: "Fixture", OutputCount: 1})
+	reader.results = []imageJobIdempotencyLookup{{job: job}}
+	if got := get(); len(got) != 5 || got[0].Job == nil || got[0].Job.ID != job.ID || got[1].Job != nil {
+		t.Fatal("missing illustration")
+	}
+	job.Status = domain.JobStatusRefunded
+	reader.results = []imageJobIdempotencyLookup{{job: job}}
+	if got := get(); got[0].Key == key || got[0].Job != nil {
+		t.Fatal("failed job reused")
+	}
+	job.AccountID = uuid.New()
+	reader.results = []imageJobIdempotencyLookup{{job: job}}
+	if get() != nil {
+		t.Fatal("wrong owner")
+	}
+}

@@ -1,0 +1,38 @@
+.group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-inline-size: 0;
+  gap: .5rem;
+}
+
+.group button, .group select {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  min-block-size: 2.5rem;
+  padding: .5rem .75rem;
+  border: 1px solid var(--color-border);
+  border-radius: .65rem;
+  background: var(--color-panel);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.group button[aria-pressed="true"],
+.group button[aria-pressed="true"]:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--color-text);
+  border-color: var(--color-text);
+  color: var(--color-panel);
+}
+
+.group button:focus-visible, .group select:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+.notice { flex-basis: 100%; color: var(--color-text-muted); }
+
+@media (max-width: 40rem) {
+  .group { inline-size: 100%; }
+  .group button, .group select { flex: 1 1 45%; padding-inline: .4rem; }
+}

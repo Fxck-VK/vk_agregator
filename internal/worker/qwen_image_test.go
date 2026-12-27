@@ -53,6 +53,7 @@ func TestImageExpansionAsyncLifecycle(t *testing.T) {
 		id, model, quality string
 		credits            int64
 	}{
+		{"nano_banana_3", apimart.ModelNanoBanana3, "1K", 20},
 		{"seedream_5_0_flash", apimart.ModelSeedream50Flash, "2K", 55},
 		{"z_image_turbo", apimart.ModelZImageTurbo, "2K", 10},
 		{"flux_2_max", apimart.ModelFlux2Max, "4MP", 80},

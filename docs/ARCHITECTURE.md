@@ -41,6 +41,27 @@ their booked route. A retry after an interrupted history write uses
 the durable provider result. The owner-only presentation read matches the original
 job and exposes its status and saved answer. The studio can reopen a run by URL,
 edit the assembled slides and export an editable PowerPoint in the browser.
+New scenarios include one shot description and one speaker note per slide.
+The worker checks for duplicate headings, repeated bodies, duplicate shots
+and missing notes after review. Historical outlines remain readable.
+The viewer and editable PPTX share scene coordinates. The notes master has
+its own theme for desktop PowerPoint compatibility.
+
+The deck reservation covers text only. Optional illustration batches use
+the existing image job endpoints and the catalogue. The owner chooses a
+model and reviews the complete prompt for each frame. Draft edits stay in
+memory. A single frame can be ordered directly. A series requires approval
+of every prompt and confirmation of the aggregate price. The prepared job
+must match the reviewed prompt, model, output settings and cost before
+activation. Each frame has its own server quote,
+moderation and ledger reservation. Admission is sequential, rendering can
+overlap. An interrupted or partially funded series may contain fewer frames.
+The owner-only deck read returns stable per-slide preparation keys scoped
+to the deck and existing web image jobs for this account. Failed or expired
+preparations advance to a fresh key with a bounded retry chain. Reload only
+polls and fetches results. Further activations require confirmation.
+Full-size frame bytes stay in memory and reload from the account. Template
+preferences remain tab-scoped.
 Importing an outline into the studio does not create a job.
 T01 uses the refined landing-variants/third renderer as the canonical homepage.
 The original public-home stays isolated in its guarded comparison route; the incoming homepage from ba2001cd

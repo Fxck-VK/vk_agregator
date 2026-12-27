@@ -445,6 +445,9 @@ func mediaCandidateSources(candidate MediaCandidate, facts []MediaCandidateOpera
 	if len(sources) == 0 && strings.TrimSpace(candidate.Documentation) != "" {
 		addURL("candidate_documentation", candidate.Documentation)
 	}
+	if candidate.PublicID == "nano_banana_3" {
+		addURL(candidate.PublicID+"_pricing", "https://api.apimart.ai/api/pricing/model?model="+url.QueryEscape(candidate.ModelCode))
+	}
 	if IsVideoExpansion(candidate.PublicID) {
 		checkedAt := "2026-10-02"
 		if candidate.PublicID == "happywan" {

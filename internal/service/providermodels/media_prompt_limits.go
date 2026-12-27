@@ -7,10 +7,13 @@ import (
 	"vk-ai-aggregator/internal/domain"
 )
 
-// MediaPromptLimits describes the documented request bounds of the attached
-// provider. Zero means no additional model-specific product bound.
+// MediaPromptLimits exposes request bounds enforced by our provider adapters.
+// Zero means no additional model-specific product bound.
 func MediaPromptLimits(id string) (minimum, maximum int) {
 	switch id {
+	case "nano_banana_3":
+		// Product limit shared with the adapter, distinct from native token billing.
+		return 1, 4000
 	case PublicImageSeedream45:
 		return 1, 3000
 	case string(domain.VideoRouteRunwayGen45):

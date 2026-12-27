@@ -72,6 +72,15 @@ func (g *GenerationWorker) submitPresentation(ctx context.Context, job *domain.J
 	if !fitsStage(review) {
 		review.Prompt = "Бриф:\n" + reviewSource + "\n\nЧерновик:\n" + draft
 	}
+	// Keep the full scenario for approval. Trim only the reference brief at
+	// a UTF-8 boundary if a long intake would exceed the booked input cap.
+	if !fitsStage(review) {
+		remaining := review.MaxInputTokens - 512 - len(review.TrustedFacts) - len("Бриф:\n\n\nЧерновик:\n") - len(draft)
+		if remaining < 64 {
+			return domain.ProviderTask{}, providerResultError{class: domain.ProviderErrSubmitIndeterminate}
+		}
+		review.Prompt = "Бриф:\n" + strings.ToValidUTF8(reviewSource[:remaining], "") + "\n\nЧерновик:\n" + draft
+	}
 	final, answer, err := submitPresentationStage(ctx, luna, review)
 	if err != nil {
 		return domain.ProviderTask{}, err

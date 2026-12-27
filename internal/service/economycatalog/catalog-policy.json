@@ -410,6 +410,12 @@
       "reason": "Compatible verified reference rate; otherwise provider floor times3 rounded up to5 stars."
     },
     {
+      "id": "nano_banana_3",
+      "kind": "image",
+      "mode": "reference_or_cost",
+      "reason": "DEV smoke only. Apply the standard cost multiplier and rounding to the measured one-frame 1K text-only charge. Actual token costs vary."
+    },
+    {
       "id": "nano_banana_2",
       "kind": "image",
       "mode": "reference_or_cost",

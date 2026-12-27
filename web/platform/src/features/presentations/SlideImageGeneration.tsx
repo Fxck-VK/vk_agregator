@@ -12,10 +12,13 @@ import { isTerminalImageJobStatus } from "@/features/image-generation/ImageJobTr
 import { loadImageModelCatalog } from "@/features/models/image-model-catalog-cache";
 import { useReleaseView } from "@/features/release/ReleaseViewProvider";
 import { useDictionary } from "@/i18n/LocaleProvider";
+import { storyCopy } from "@/i18n/presentation-story";
 import { slideImageGenerationCopy as copy } from "@/i18n/presentation-slide-image";
 import { webBrowserFetch } from "@/lib/web-api/browser";
 import { browserSessionSnapshot } from "@/lib/web-api/browser-session-state";
 import type { ImageJob, ImageJobResult, ImageModel } from "@/lib/web-api/contracts";
+import { byPresentationModel, PresentationImageModels } from "./PresentationImageModels";
+import { validArtPrompt } from "./story-images";
 import { nearestSlideImageRatio, type SlideImageFrame } from "./slide-image-frame";
 
 import styles from "./SlideImageGeneration.module.css";
@@ -55,14 +58,14 @@ export function SlideImageGeneration(props: Readonly<SlideImageGenerationProps>)
 
   const current = selection?.view === view && selection.attempt === loadAttempt ? selection : undefined;
   const { frame } = props;
-  const options = current?.models.flatMap(model => {
+  const options = (current?.models.flatMap(model => {
     const aspectRatio = frame ? nearestSlideImageRatio(frame, model) : undefined;
     return frame && !aspectRatio ? [] : [{ model, aspectRatio }];
-  }) ?? [];
+  }) ?? []).sort(byPresentationModel);
   const selected = options.find(({ model }) => model.id === selectedModelID) ?? options[0];
 
   return (
-    <LandingDialog title={copy.title} closeLabel={copy.close} onClose={props.onClose} dismissible={!selected || dismissible}>
+    <LandingDialog className={styles.dialog} title={copy.title} closeLabel={copy.close} onClose={props.onClose} dismissible={!selected || dismissible}>
       {!current ? <StateNotice inline kind="loading">{t.loadingModels}</StateNotice> : null}
       {selected ? <SlideImageJob {...props} {...selected} models={options.map(({ model }) => model)}
         onModelChange={setSelectedModelID} onDismissibleChange={setDismissible} /> : null}
@@ -163,19 +166,21 @@ function SlideImageJob({ prompt, onImage, onClose, model, models, aspectRatio, o
   const trackingPending = hasMatchingJob && !trackerFailed && !isTerminalImageJobStatus(trackingJob.status);
   const dismissible = stage !== "activating" && !trackingPending && (completed === null || attachmentFailed);
   const price = job.composerProps.price;
+  const validPrompt = validArtPrompt(model, description.trim());
+  const matches = preparation && preparation.job.model_id === model.id &&
+    preparation.job.prompt === description.trim() && (preparation.job.output_count ?? 1) === 1;
 
   useLayoutEffect(() => onDismissibleChange(dismissible), [onDismissibleChange, dismissible]);
 
   return (
     <div className={styles.content} ref={content}>
       {editing ? (
-        <form className={styles.form} onSubmit={event => { event.preventDefault(); void writeOnce(job.prepareImage); }}>
-          <label className={styles.field}>
+        <form className={styles.form} onSubmit={event => { event.preventDefault(); if (validPrompt) void writeOnce(job.prepareImage); }}>
+          <div className={styles.field}>
             <span>{t.modelLabel}</span>
-            <select value={model.id} disabled={stage === "preparing"} onChange={event => onModelChange(event.target.value)}>
-              {models.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-            </select>
-          </label>
+            <PresentationImageModels models={models} label={t.modelLabel} selected={model.id}
+              disabled={stage === "preparing"} onChange={onModelChange} />
+          </div>
           <label className={styles.field}>
             <span>{t.promptLabel}</span>
             <textarea ref={textarea} tabIndex={0} rows={4} value={description} disabled={stage === "preparing"} onChange={event => job.changePrompt(event.target.value)} />
@@ -184,21 +189,26 @@ function SlideImageJob({ prompt, onImage, onClose, model, models, aspectRatio, o
             {job.composerProps.aspectRatio && <span>{copy.format} · {job.composerProps.aspectRatio}</span>}
             {price === null ? <span>{t.priceUnavailable}</span> : <CreditAmount prefix={t.priceLabel} value={price} />}
           </div>
+          {description.trim() && !validPrompt && !job.editorError && <StateNotice inline kind="error">{storyCopy.invalidPrompt}</StateNotice>}
           {job.editorError ? <StateNotice inline kind="error">{job.editorError}</StateNotice> : null}
-          <Button className={styles.submit} type="submit" disabled={!job.canPrepare}>
+          <Button className={styles.submit} type="submit" disabled={!job.canPrepare || !validPrompt}>
             {stage === "preparing" ? t.preparing : t.generate}
           </Button>
         </form>
       ) : null}
       {confirming && preparation ? (
         <>
-          <ImageGenerationConfirmation
+          <label className={styles.field}>
+            <span>{preparation.job.model_name} · {t.promptLabel}</span>
+            <textarea tabIndex={0} readOnly rows={5} value={preparation.job.prompt} />
+          </label>
+          {matches ? <ImageGenerationConfirmation
             balanceKnown={job.confirmationBalanceKnown}
             errorMessage={job.confirmationError}
             isActivating={stage === "activating"}
             onConfirm={() => void writeOnce(job.activateImage)}
             preparation={preparation}
-          />
+          /> : <StateNotice inline kind="error">{storyCopy.changed}</StateNotice>}
           {stage === "confirmation" && !job.confirmationError ? (
             <Button className={styles.submit} variant="outline" onClick={() => job.createAnother(description)}>{copy.editPrompt}</Button>
           ) : null}

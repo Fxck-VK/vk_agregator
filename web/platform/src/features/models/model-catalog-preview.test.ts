@@ -8,8 +8,11 @@ it("parses the backend-generated fixture and projects every available purpose", 
   expect(projectImageModelCatalog(catalog).items.length).toBeGreaterThan(0);
   expect(projectVideoModelCatalog(catalog).items.length).toBeGreaterThan(0);
   expect(catalog.items.some(model => model.verification === "pending-verification")).toBe(true);
+  expect(catalog.items.filter(model => model.verification === "dev-smoke").map(model => model.id)).toEqual(["nano_banana_3"]);
+  expect(projectImageModelCatalog(catalog).items.find(model => model.id === "nano_banana_3"))
+    .toMatchObject({ name: "Nano Banana 3", quality_options: ["1K"], supports_reference_image: false, max_output_count: 1, price_by_quality: { "1K": 20 } });
   expect(catalog.items
-    .filter(model => model.verification !== "pending-verification")
+    .filter(model => model.verification !== "pending-verification" && model.id !== "nano_banana_3")
     .every(model => model.verification === "legacy-unverified" || model.verification === "verified-contract")).toBe(true);
   const variants = projectVideoModelCatalog(catalog).items.flatMap(model => model.variants ?? []);
   expect(variants.length).toBeGreaterThan(0);

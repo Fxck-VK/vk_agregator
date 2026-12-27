@@ -59,9 +59,9 @@ func TestDraftMediaContractsRemainNotReady(t *testing.T) {
 				}
 				continue
 			}
-			if providermodels.IsVideoExpansion(candidate.PublicID) && source.ID == candidate.PublicID+"_pricing" {
+			if (providermodels.IsVideoExpansion(candidate.PublicID) || candidate.PublicID == "nano_banana_3") && source.ID == candidate.PublicID+"_pricing" {
 				expectedDate := "2026-10-02"
-				if candidate.PublicID == "happywan" {
+				if candidate.PublicID == "happywan" || candidate.PublicID == "nano_banana_3" {
 					expectedDate = candidate.CheckedAt
 				}
 				if source.CheckedAt != expectedDate || source.URL != "https://api.apimart.ai/api/pricing/model?model="+url.QueryEscape(candidate.ModelCode) {

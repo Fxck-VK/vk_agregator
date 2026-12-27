@@ -2,6 +2,34 @@
 
 > VK Mini App was retired on 2026-10-23. The website, browser VK ID and VK bot remain. Old Mini App routes, launch-auth and UI examples below are historical only. Current replacement and migration details: [retirement runbook](../../docs/runbooks/VK_MINIAPP_RETIREMENT.md).
 
+## Nano Banana 3 DEV
+
+Проверено 27 декабря 2026 года по московскому времени. Для ручной проверки
+на DEV зарегистрирована `nano_banana_3`. Маршрут APIMart `gemini-nano-banana-3`
+использует [POST /v1/images/generations](https://docs.apimart.ai/en/api-reference/images/gemini-nano-banana-3/generation)
+и опрос задания. В приложении текст ограничен 4 000 символами.
+Приложение запрашивает один непрозрачный JPEG 1K,
+минимальный уровень рассуждений и проверку контента. Вложения, поиск, маски,
+прозрачность, SVG и увеличение выключены. Разрешены пропорции 1:1, 4:3, 3:4,
+16:9, 9:16, 3:2, 2:3. Статический реестр и допуск production не менялись.
+
+[Тариф APIMart](https://api.apimart.ai/api/pricing/model?model=gemini-nano-banana-3)
+предполагает предварительный резерв $0,0336 для 1K и расчёт по токенам после
+выполнения. Учитываются входной текст, рассуждения и изображения.
+С 27 декабря 2026 года фиксированная цена на DEV равна 20 звёздам за кадр.
+База расчёта — измеренный расход на один кадр 1K с минимальными рассуждениями.
+При курсе 200 звёзд за доллар и множителе 3 получается 17,2068 звезды.
+Общее правило округления вверх до пяти даёт 20. Пять кадров стоят 100 звёзд.
+Реальное списание APIMart зависит от расхода токенов, поэтому маржа меняется.
+Расходы сверх оценки не выставляются пользователю задним числом.
+
+Один согласованный платный тест адаптера на DEV, лимит $3. Получен и
+декодирован один JPEG 1344 × 756, 16:9, за 13 секунд. Визуально проверена
+сцена с красным марсоходом. [Запись расходов по заданию](https://docs.apimart.ai/en/api-reference/account/request-logs)
+показала $0,028678. Остальные пропорции проверены локально без оплаты.
+Живой запуск через сайт и полная проверка production не проводились.
+Локальный симулятор использует отдельную проекцию DEV из серверного каталога.
+
 ## Music lyrics and downloads checked 2026-10-19
 
 Music preparation accepts bounded 128 KiB JSON in the web proxy and Go handler;

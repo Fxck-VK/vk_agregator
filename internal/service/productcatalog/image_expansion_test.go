@@ -2,6 +2,7 @@ package productcatalog
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"vk-ai-aggregator/internal/adapter/provider/apimart"
@@ -36,7 +37,7 @@ func TestImageExpansionCatalogPricingAndAdapterAgree(t *testing.T) {
 	list := WorkspaceCatalog(WorkspaceConfig{ImageModels: images, Pricing: prices, IncludePendingMedia: true})
 	resolver := imagegeneration.NewResolver(images, prices)
 	provider := apimart.New(apimart.Config{})
-	for _, id := range []string{"seedream_5_0_flash", "z_image_turbo", "flux_2_max", "flux_2_flex", "qwen_image_3_pro"} {
+	for _, id := range []string{"nano_banana_3", "seedream_5_0_flash", "z_image_turbo", "flux_2_max", "flux_2_flex", "qwen_image_3_pro"} {
 		m := pendingByID(t, list, id)
 		if m.Verification != "dev-smoke" || !m.Operations[0].Enabled || m.Operations[0].Image == nil {
 			t.Fatalf("%s missing active image controls", id)
@@ -47,6 +48,28 @@ func TestImageExpansionCatalogPricingAndAdapterAgree(t *testing.T) {
 		candidate, _ := providermodels.MediaCandidateByID(id)
 		contract := providermodels.DraftMediaContract(candidate)
 		controls := m.Operations[0].Image
+		if id == "nano_banana_3" {
+			for _, ratio := range controls.AllowedAspectRatios {
+				if controls.PriceByVariant["1K:"+ratio] != 20 {
+					t.Fatalf("unexpected Nano Banana 3 price at %s", ratio)
+				}
+			}
+			if controls.MinPromptChars != 1 || controls.MaxPromptChars != 4000 || controls.MaxOutputCount != 1 {
+				t.Fatal("incorrect text-only Nano Banana 3 bounds")
+			}
+			for _, length := range []int{1, 4000, 4001} {
+				req := imagegeneration.Request{ModelID: id, Prompt: strings.Repeat("я", length), Quality: "1K", AspectRatio: "16:9", OutputCount: 1}
+				_, err := resolver.Resolve(req)
+				_, wireErr := provider.Estimate(context.Background(), domain.ProviderRequest{
+					Provider: domain.ProviderAPIMart, ModelCode: apimart.ModelNanoBanana3,
+					Operation: domain.OperationImageGenerate, Modality: domain.ModalityImage,
+					Prompt: req.Prompt, Resolution: req.Quality, AspectRatio: req.AspectRatio, OutputCount: 1,
+				})
+				if (err == nil) != (length <= 4000) || (wireErr == nil) != (err == nil) {
+					t.Errorf("prompt boundary mismatch at %d characters", length)
+				}
+			}
+		}
 		if len(contract.Operations[0].Image.Variants) != len(controls.QualityOptions)*len(controls.AllowedAspectRatios) {
 			t.Fatal("draft does not cover advertised variants")
 		}

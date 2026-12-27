@@ -13,6 +13,9 @@ const draftSchema = z.strictObject({
   slides: z.array(z.strictObject({
     title: z.string().min(1).max(160),
     points: z.array(z.string().min(1).max(300)).min(1).max(5),
+    shot: z.enum(["spread", "parts", "sequence", "detail", "focus"]).optional(),
+    visual: z.string().min(1).max(720).optional(),
+    notes: z.string().min(1).max(1400).optional(),
     image: z.string().max(slideImageDataLimit).regex(slideImagePattern).optional(),
     imageFrame: z.strictObject({ x: z.number(), y: z.number(), width: z.number(), height: z.number() }).refine(isSlideImageFrame).optional(),
   }).refine(slide => !slide.imageFrame || Boolean(slide.image))).min(1).max(30),

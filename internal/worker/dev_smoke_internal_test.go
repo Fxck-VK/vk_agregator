@@ -201,7 +201,7 @@ func TestDEVSmokePublicControlsReachAdapterWithoutNetwork(t *testing.T) {
 			}
 		}
 	}
-	if count != 33 {
-		t.Fatalf("enabled candidates %d, want 33", count)
+	if count != 34 {
+		t.Fatalf("enabled candidates %d, want 34", count)
 	}
 }

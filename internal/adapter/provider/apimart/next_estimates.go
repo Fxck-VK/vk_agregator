@@ -60,5 +60,5 @@ func estimateNextVisual(req domain.ProviderRequest) (domain.CostEstimate, error)
 	if err != nil {
 		return domain.CostEstimate{}, &Error{Class: domain.ProviderErrModelUnavailable, Message: "media price unavailable"}
 	}
-	return domain.CostEstimate{AmountCredits: (quote.Floor.Amount + 99999) / 100000, Currency: "credits", Estimated: false}, nil
+	return domain.CostEstimate{AmountCredits: (quote.Floor.Amount + 99999) / 100000, Currency: "credits", Estimated: req.ModelCode == ModelNanoBanana3}, nil
 }

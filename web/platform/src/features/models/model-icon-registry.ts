@@ -46,6 +46,7 @@ export const modelIconRegistry: Readonly<Record<string, string>> = Object.freeze
   // Google developer mark for image, video and music; Gemini's own family mark below.
   nano_banana: assetPaths.images.models.google,
   nano_banana_2: assetPaths.images.models.google,
+  nano_banana_3: assetPaths.images.models.google,
   nano_banana_pro: assetPaths.images.models.google,
   imagen_4_0: assetPaths.images.models.google,
   video_veo_3_1_fast: assetPaths.images.models.google,

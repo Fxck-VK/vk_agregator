@@ -32,7 +32,7 @@ func TestPresentationPipeline(t *testing.T) {
 	const script = "deepseek-v4.1-flash"
 	const topic = "Турбины"
 	const summary = "для студентов (предположение)"
-	const heading = "## Принцип работы\n- Вращение ротора\n"
+	const heading = "## Принцип работы\n- Вращение ротора\n@ Ротор в разрезе\n> Давление газа приводит лопасти в движение.\n"
 	for _, tc := range []struct {
 		name                                        string
 		stages, count                               int
@@ -47,7 +47,10 @@ func TestPresentationPipeline(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			ctx := context.Background()
 			brief := presentationintake.Brief{Topic: topic, SlideCount: tc.count}
-			draft := strings.Repeat(heading, tc.count)
+			draft := ""
+			for i := 0; i < tc.count; i++ {
+				draft += strings.ReplaceAll(heading, "\n", string(rune('а'+i))+"\n")
+			}
 			answer := draft
 			review := "OK"
 			if tc.correct {

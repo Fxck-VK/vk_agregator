@@ -1,5 +1,6 @@
+import { storyCopy } from "@/i18n/presentation-story";
 import { signatureAssets, signatureObjectNames as names } from "@/i18n/presentation-templates";
-import { powerpointObjectTiming } from "./deck-powerpoint-motion";
+import { powerpointObjectTiming, storyTiming } from "./deck-powerpoint-motion";
 import { cropPhoto, sceneAssetPath, type Rect, type Scene, type SceneAsset, type SceneText } from "./signature-scenes";
 import { embedChart } from "./signature-chart";
 
@@ -19,16 +20,40 @@ function textBox(layer: SceneText, id: number) {
 }
 
 export function sceneObjects(scene: Scene, n: number, media: ReadonlyMap<SceneAsset, Uint8Array<ArrayBuffer>>,
-  parts: Map<string, string | Uint8Array<ArrayBuffer>>, types: Map<string,string>, animated: boolean) {
+  parts: Map<string, string | Uint8Array<ArrayBuffer>>, types: Map<string,string>, animated: boolean, directed = false, photo?: Uint8Array<ArrayBuffer>) {
   const relationships: [string, string][] = [["slideLayout", "../slideLayouts/slideLayout1.xml"]];
   const steps: number[] = [];
+  const entrances: { id: number; delay: number; effect: string }[] = [];
   const xml = scene.layers.map((item, index) => {
     const id = index + 2;
+    if (directed && item.kind !== "panel") {
+      const step = item.kind === "text" ? item.step : undefined;
+      const delay = item.kind === "illustration" ? 0 : item.kind === "text" && item.title ? 160 : 400 + (step ?? 0) * 210;
+      entrances.push({ id, delay, effect: item.kind === "line" ? "wipe(right)" : "fade" });
+    }
     if (item.kind === "text") {
       if (item.step !== undefined) steps.push(id);
       return textBox(item, id);
     }
     const position = coords(item);
+    if (item.kind === "panel") {
+      const stops = [[0,100000],[42000,94000],[83000,0],[100000,0]].map(([p,a]) =>
+        `<a:gs pos="${p}"><a:srgbClr val="${item.color.slice(1)}"><a:alpha val="${a}"/></a:srgbClr></a:gs>`).join("");
+      const fill = item.gradient
+        ? `<a:gradFill rotWithShape="1"><a:gsLst>${stops}</a:gsLst><a:lin ang="${item.gradient === "right" ? 0 : 16200000}" scaled="1"/></a:gradFill>`
+        : color(item.color);
+      return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${storyCopy.panel} ${id}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>
+        <p:spPr><a:xfrm>${position}</a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${fill}<a:ln><a:noFill/></a:ln></p:spPr></p:sp>`;
+    }
+    if (item.kind === "illustration") {
+      if (!photo?.byteLength) throw Error("Missing slide illustration");
+      const file = "scene-" + n + ".jpg";
+      parts.set("ppt/media/" + file, photo);
+      const ref = relationships.push(["image","../media/" + file]);
+      return `<p:pic><p:nvPicPr><p:cNvPr id="${id}" name="${storyCopy.photo} ${n}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>
+        <p:blipFill><a:blip r:embed="rId${ref}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>
+        <p:spPr><a:xfrm>${position}</a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`;
+    }
     if (item.kind === "photo") {
       const file = item.key + (sceneAssetPath(item.key).endsWith(".png") ? ".png" : ".jpg");
       const data = media.get(item.key);
@@ -54,5 +79,5 @@ export function sceneObjects(scene: Scene, n: number, media: ReadonlyMap<SceneAs
     return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${names.mark} ${id}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm>${position}</a:xfrm><a:prstGeom prst="ellipse"><a:avLst/></a:prstGeom>
       ${item.hollow ? `<a:noFill/><a:ln w="50800">${color(item.color)}</a:ln>` : color(item.color) + "<a:ln><a:noFill/></a:ln>"}</p:spPr></p:sp>`;
   }).join("");
-  return { xml, relationships, timing: animated ? powerpointObjectTiming(steps) : "" };
+  return { xml, relationships, timing: !animated ? "" : directed ? storyTiming(entrances) : powerpointObjectTiming(steps) };
 }

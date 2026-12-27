@@ -55,6 +55,8 @@ export type SceneText = Rect & {
 };
 export type SceneChart = Rect & { kind: "chart"; values: [number, number]; labels: [string, string]; unit: string };
 export type Layer = SceneText | SceneChart
+  | (Rect & { kind: "illustration" })
+  | (Rect & { kind: "panel"; color: string; gradient?: "right" | "up" })
   | (Rect & { kind: "photo"; key: SceneAsset; rotation: number })
   | (Rect & { kind: "oval"; color: string; hollow?: boolean })
   | (Rect & { kind: "line"; color: string; weight: number; up: boolean });
@@ -75,7 +77,7 @@ function widthAtOne(text: string, face: string, bold?: boolean) {
 }
 
 // Use the same intentional line breaks in the editor and PowerPoint, including long unbroken words.
-function typeset(value: string, face: string, max: number, w: number, h: number, leading: number, bold?: boolean) {
+export function typeset(value: string, face: string, max: number, w: number, h: number, leading: number, bold?: boolean) {
   const longest = Math.max(...value.split(/\s+/).map(w => widthAtOne(w, face, bold)));
   const limit = Math.max(12, Math.floor(w * .94 / (longest || 1)));
   for (let size = Math.min(max, limit); size >= 4; size--) {
@@ -99,7 +101,7 @@ function typeset(value: string, face: string, max: number, w: number, h: number,
   return { text: value, size: 4 };
 }
 
-function comparison(points: string[]) {
+export function comparison(points: string[]) {
   if (points.length !== 2 && points.length !== 3) return;
   const [a, b] = points.map(t => /^(\d{1,9}(?:[.,]\d{1,3})?)\s*([а-яёa-z%₽²³]{0,8})$/iu.exec(t.trim()));
   if (!a || !b || a[2] !== b[2] || (points[2] && !/^[+−-]?\d{1,4}([.,]\d+)?\s*%$/.test(points[2]))) return;

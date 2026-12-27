@@ -1,6 +1,10 @@
 // @vitest-environment node
 
 import { expect, it } from "vitest";
+import { defaultDeckAppearance } from "./deck-appearance";
+import { readDeck } from "./deck-content";
+import { signatureTemplate } from "./signature-scenes";
+import { composeStory } from "./story-scene";
 import { powerpoint } from "./deck-powerpoint";
 
 async function readPowerPointParts(file: Blob) {
@@ -121,4 +125,36 @@ it("keeps omission backwards-compatible and can reveal bullets with no slide tra
   expect(animated).toMatch(/<\/p:clrMapOvr><p:timing>/u);
   expect(animated).not.toContain("<p:transition");
   expect(animated.match(/nodeType="clickEffect"/gu)).toHaveLength(1);
+});
+
+it("keeps scene direction off the canvas and exports editable art, notes and automatic effects", async () => {
+  const script = Array.from({ length: 5 }, (_, i) =>
+    `## Испытание ${i}\n- Вывод ${i}\n@ [деталь] Оптика ${i}\n> Условия & ограничения ${i}`).join("\n");
+  const slides = readDeck(script, 5).map(slide => ({ ...slide, image: "fixture" }));
+  expect(slides[1]).toMatchObject({ shot: "detail", visual: "Оптика 1", points: ["Вывод 1"] });
+  expect(slides[2].shot).toBeUndefined();
+  const appearance = { ...defaultDeckAppearance, template: signatureTemplate("motor") };
+  const photos = slides.map((_, i) => Uint8Array.of(255, 216, i, 255, 217));
+  const parts = await readPowerPointParts(powerpoint(slides, "Учебный", photos, appearance));
+  const get = (key: string) => new TextDecoder().decode(parts.get("ppt/" + key));
+  // A shared theme for notes and slides causes desktop PowerPoint to reject the file.
+  expect(get("notesMasters/_rels/notesMaster1.xml.rels")).toContain("../theme/theme2.xml");
+  expect(get("theme/theme2.xml")).toContain("a:themeElements");
+  const layouts = new Set<string>();
+  slides.forEach((slide, i) => {
+    const n = i + 1;
+    const xml = get("slides/slide" + n + ".xml");
+    const title = composeStory(slide, i, 5, appearance).layers.find(s => s.kind === "text" && s.title)!;
+    layouts.add([title.x, title.y, title.w].join(","));
+    expect(xml).toContain("<p:pic>");
+    expect(xml).toContain("Вывод " + i);
+    expect(xml).toContain('<p:animEffect transition="in"');
+    expect(xml).not.toContain("Оптика");
+    expect(xml).not.toContain("ограничения");
+    expect(parts.get("ppt/media/scene-" + n + ".jpg")).toEqual(photos[i]);
+    expect(get("notesSlides/notesSlide" + n + ".xml")).toContain("Условия &amp; ограничения " + i);
+    const targets = new Set([...xml.matchAll(/<p:cNvPr id="(\d+)"/g)].map(m => m[1]));
+    for (const match of xml.matchAll(/<p:spTgt spid="(\d+)"/g)) expect(targets.has(match[1])).toBe(true);
+  });
+  expect(layouts.size).toBeGreaterThanOrEqual(4);
 });

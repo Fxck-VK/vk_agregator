@@ -1,3 +1,12 @@
+@media (width < 40rem) {
+  .dialog[role="dialog"] { margin-block-end: max(4.5rem, env(safe-area-inset-bottom)); }
+}
+
+@media (min-width: 120.0625rem) {
+  .dialog[role="dialog"] { inline-size: min(100%, 40rem); padding: 1.75rem; }
+  .dialog[role="dialog"] h2 { font-size: 1.375rem; }
+}
+
 .content, .form, .field {
   display: grid;
   min-inline-size: 0;
@@ -10,7 +19,7 @@
   font-weight: var(--font-weight-semibold);
 }
 
-.field textarea, .field select {
+.field textarea {
   box-sizing: border-box;
   inline-size: 100%;
   padding: 0.625rem 0.75rem;
@@ -24,7 +33,7 @@
 
 .field textarea { min-block-size: 6rem; resize: vertical; }
 
-.field textarea:focus-visible, .field select:focus-visible {
+.field textarea:focus-visible {
   outline: 2px solid var(--landing-focus, #ee70b1);
   outline-offset: 2px;
 }

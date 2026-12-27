@@ -10,7 +10,12 @@ import "vk-ai-aggregator/internal/domain"
 // authorized live billing evidence resolves the discrepancy (no invented discount).
 // https://docs.apimart.ai/ru/api-reference/images/seedream-5-0-flash/generation
 func imageExpansionFloor(model, quality string) int64 {
+	// Nano Banana 3 DEV, 2026-12-27. Use the measured APIMart charge
+	// for one 1K text-only frame with minimal thinking as the pricing basis.
+	// Actual token costs vary. See docs/runbooks/MODEL_CATALOG.md.
+	const banana3FrameMicros = 28_678
 	prices := map[string]map[string]int64{
+		"nano_banana_3":      {"1K": banana3FrameMicros},
 		"seedream_5_0_flash": {"1K": 45000, "1.5K": 45000, "2K": 90000},
 		"z_image_turbo":      {"1K": 10000, "2K": 10000},
 		"flux_2_max":         {"1MP": 56000, "2MP": 80000, "3MP": 104000, "4MP": 128000},
@@ -22,7 +27,7 @@ func imageExpansionFloor(model, quality string) int64 {
 
 func IsImageExpansion(model string) bool {
 	switch model {
-	case "seedream_5_0_flash", "z_image_turbo", "flux_2_max", "flux_2_flex", "qwen_image_3_pro":
+	case "nano_banana_3", "seedream_5_0_flash", "z_image_turbo", "flux_2_max", "flux_2_flex", "qwen_image_3_pro":
 		return true
 	default:
 		return false

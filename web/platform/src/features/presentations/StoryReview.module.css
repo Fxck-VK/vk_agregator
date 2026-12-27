@@ -1,0 +1,83 @@
+.review, .frame, .frame label {
+  display: grid;
+  min-inline-size: 0;
+  gap: .75rem;
+  font-size: .9375rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.frame, .frame label { gap: .4rem; }
+.frame strong { font-size: 1.1rem; }
+.frame label { margin-block-start: .4rem; }
+
+.review > span, .row > span, .frame > span, .frame label {
+  color: var(--color-text-muted);
+}
+
+.frame textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-inline-size: 0;
+  field-sizing: content;
+  min-block-size: 8rem;
+  max-block-size: 15rem;
+  padding: .8rem 1rem;
+  border: 1px solid var(--landing-dialog-border, var(--color-border));
+  border-radius: .75rem;
+  background: var(--color-panel);
+  color: var(--color-text);
+  font: inherit;
+  resize: vertical;
+}
+
+.row, .footer, .frames {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .6rem;
+}
+
+.row, .footer { justify-content: space-between; }
+.footer { padding-block-start: .875rem; border-block-start: 1px solid var(--landing-dialog-border, var(--color-border)); }
+
+.review button {
+  min-block-size: 2.5rem;
+  max-width: 100%;
+  white-space: normal;
+  flex-wrap: wrap;
+  gap: .4rem;
+  padding: .55rem .9rem;
+}
+
+.frames button {
+  min-width: 2.5rem;
+  padding-inline: .5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.frames button[aria-current],
+.frames button[aria-current]:is(:hover, :focus-visible):not(:disabled),
+.review .row > button:last-child:enabled,
+.review .footer > button:last-child:not(:only-child):enabled {
+  background: var(--color-text);
+  color: var(--color-panel);
+}
+
+.frame textarea:focus-visible, .review button:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+@media (max-width: 38rem) {
+  .row button { flex: 1 1 100%; }
+  .footer button { flex: 1 1 auto; padding-inline: .55rem; }
+  .review { gap: .625rem; }
+  .frames { gap: .375rem; }
+  .frame textarea { max-block-size: min(12rem, 27dvh); font-size: 1rem; padding: .625rem; }
+}
+
+@media (max-width: 38rem) and (max-height: 52rem) {
+  .review:has(.frames > button:nth-child(6)) { gap: .5rem; }
+  .review:has(.frames > button:nth-child(6)) textarea { max-block-size: 9.5rem; }
+}

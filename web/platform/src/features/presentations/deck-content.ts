@@ -8,7 +8,9 @@ export type Brief = {
   count: 5 | 10;
   style: PresentationStyle;
 };
-export type DeckSlide = { title: string; points: string[]; image?: string; imageFrame?: SlideImageFrame };
+const shots = { панорама: "spread", разбор: "parts", этапы: "sequence", деталь: "detail", акцент: "focus" } as const;
+export type Shot = (typeof shots)[keyof typeof shots];
+export type DeckSlide = { title: string; points: string[]; shot?: Shot; visual?: string; notes?: string; image?: string; imageFrame?: SlideImageFrame };
 
 export const emptyBrief: Brief = { topic: "", audience: "", notes: "", count: 5, style: presentationStyles.educational };
 
@@ -37,6 +39,21 @@ export function readDeck(text: string, count: number): DeckSlide[] {
     }
     const slide = slides.at(-1);
     if (!slide) throw new Error(presentationDeckCopy.parser.missingTitle);
+    if (line.startsWith("@ ") || line.startsWith("> ")) {
+      const field = line.startsWith("@ ") ? "visual" : "notes";
+      const value = line.slice(2).trim();
+      if (!slide[field] && value && value.length <= (field === "visual" ? 720 : 1400)) {
+        const tagged = field === "visual" && /^\[(панорама|разбор|этапы|деталь|акцент)\]\s*(.+)$/iu.exec(value);
+        if (tagged) {
+          const shot = shots[tagged[1].toLowerCase() as keyof typeof shots];
+          const position = slides.length - 1;
+          const previous = slides.slice(Math.max(1, position - 3), position);
+          if (position && position < count - 1 && !previous.some(s => s.shot === shot)) slide.shot = shot;
+          slide.visual = tagged[2];
+        } else slide[field] = value;
+        continue;
+      }
+    }
     const point = line.replace(/^[-*•]\s+/, "");
     if (point.length > 300 || slide.points.length >= 5) throw new Error(presentationDeckCopy.parser.pointLimit);
     slide.points.push(point);

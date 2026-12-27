@@ -52,6 +52,8 @@ async function prepareFromEditor() {
   expect(JSON.parse(String(request.body))).toEqual({
     prompt: revisedPrompt, model_id: "gpt_image_2", image_quality: "1K", aspect_ratio: "1:1", output_count: 1,
   });
+  expect(screen.getByRole("textbox")).toHaveValue(revisedPrompt);
+  expect(screen.getByRole("textbox")).toHaveAttribute("readonly");
   expect(screen.getAllByLabelText("45 звёзд").length).toBeGreaterThan(0);
 }
 
@@ -100,6 +102,34 @@ describe("SlideImageGeneration", () => {
       prompt: revisedPrompt, model_id: "landscape", image_quality: "1K", aspect_ratio: "16:9", output_count: 1,
     });
     expect(screen.getAllByLabelText("90 звёзд").length).toBeGreaterThan(0);
+  });
+
+  it("checks the model prompt limit before sending an image request", async () => {
+    vi.mocked(loadImageModelCatalog).mockResolvedValueOnce({ items: [{
+      id: "nano_banana_3", name: "Nano Banana 3", quality_options: ["1K"], default_quality: "1K",
+      allowed_aspect_ratios: ["16:9"], price_by_variant: { "1K:16:9": 20 },
+      supports_reference_image: false, max_reference_images: 0, max_output_count: 1, max_prompt_chars: 4000,
+    }] });
+    render(<SlideImageGeneration prompt={"я".repeat(4001)} onImage={vi.fn()} onClose={vi.fn()} />);
+    const button = await screen.findByRole("button", { name: ru.imageGeneration.generate });
+    expect(button).toBeDisabled();
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "я".repeat(4000) } });
+    expect(button).toBeEnabled();
+    expect(webBrowserMutation).not.toHaveBeenCalled();
+  });
+
+  it("blocks activation when preparation changes the reviewed model or prompt", async () => {
+    for (const patch of [{ model_id: "other" }, { prompt: "Изменённый кадр" }]) {
+      vi.mocked(webBrowserMutation).mockResolvedValueOnce(Response.json({
+        job: { ...job, ...patch }, balance: 100, can_afford: true,
+      }, { status: 201 }));
+      render(<SlideImageGeneration prompt={revisedPrompt} onImage={vi.fn()} onClose={vi.fn()} />);
+      fireEvent.click(await screen.findByRole("button", { name: ru.imageGeneration.generate }));
+      await screen.findByText(/Задание или цена изменились/);
+      expect(screen.queryByRole("heading", { name: ru.imageGeneration.confirmationTitle })).toBeNull();
+      cleanup();
+    }
+    expect(webBrowserMutation).toHaveBeenCalledTimes(2);
   });
 
   it("confirms the server price separately and inserts one image from the exact authenticated job", async () => {

@@ -1,5 +1,6 @@
 "use client";
 
+import { storyCopy } from "@/i18n/presentation-story";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button/Button";
 import { CreditAmount } from "@/components/ui/CreditAmount/CreditAmount";
@@ -177,6 +178,7 @@ export function DeckRequest({ accountId, prompt, run, onRun, onPrompt, onResult,
 
   return <section className={styles.request} aria-label={messages.sectionLabel}>
     {quote && <p className={styles.quote}><span>{quote.model_name}</span><CreditAmount value={quote.credits} prefix={messages.costPrefix} /></p>}
+    {quote && <p className={styles.feedback}>{storyCopy.extra}</p>}
     {quote ? <Button className={styles.primary} onClick={generate} disabled={pending}>{pending ? messages.submitPending : messages.submit}</Button> :
       <Button variant="outline" onClick={() => setRevision(n => n + 1)} disabled={!status}>{status ? messages.refreshQuote : messages.quotePending}</Button>}
     <p role="status" className={styles.feedback}>{status}</p>

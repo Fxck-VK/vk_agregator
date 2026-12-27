@@ -1,10 +1,13 @@
 package websession
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -52,13 +55,59 @@ func (h *Handler) generatePresentation(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+type slideIllustration struct {
+	Key string        `json:"key"`
+	Job *safeImageJob `json:"job,omitempty"`
+}
+
+// The existing account-scoped image job is also the persistent slot binding.
+// Reads never reserve credits, activate jobs or return storage URLs.
+func illustrationSlots(ctx context.Context, reader ImageJobIdempotencyReader, owner, deck uuid.UUID, count int) []slideIllustration {
+	if reader == nil || owner == uuid.Nil || deck == uuid.Nil || (count != 5 && count != 10) {
+		return nil
+	}
+	slots := make([]slideIllustration, count)
+	for i := range slots {
+		key := uuid.NewSHA1(deck, []byte("presentation-image/v1/"+strconv.Itoa(i)))
+		for attempt := 0; attempt < 4; attempt++ {
+			slots[i].Key = key.String()
+			job, err := reader.GetByIdempotencyKeyForAccount(ctx, owner, key.String())
+			if errors.Is(err, domain.ErrNotFound) {
+				break
+			}
+			if err != nil || job == nil || job.AccountID != owner || job.UserID != uuid.Nil ||
+				job.IdempotencyKey != key.String() || job.CorrelationID != "web-image:"+key.String() ||
+				job.ResultMode != domain.ResultModeAccountHistory || job.DeliveryTarget != nil ||
+				job.ChannelContext == nil || job.ChannelContext.Channel != domain.ChannelWeb {
+				return nil
+			}
+			retry := job.Status == domain.JobStatusExpired || job.Status == domain.JobStatusCancelled ||
+				job.Status == domain.JobStatusRefunded || job.Status == domain.JobStatusFailedTerminal ||
+				job.Status == domain.JobStatusRejected ||
+				(job.Status == domain.JobStatusPrepared && job.ExpiresAt != nil && !job.ExpiresAt.After(time.Now()))
+			if retry && attempt < 3 {
+				key = uuid.NewSHA1(key, job.ID[:])
+				continue
+			}
+			public, ok := newSafeImageJob(job)
+			if !ok || public.OutputCount > 1 {
+				return nil
+			}
+			slots[i].Job = &public
+			break
+		}
+	}
+	return slots
+}
+
 type safePresentation struct {
-	JobID       uuid.UUID        `json:"job_id"`
-	Status      domain.JobStatus `json:"status"`
-	Prompt      string           `json:"prompt"`
-	Answer      string           `json:"answer,omitempty"`
-	ModelName   string           `json:"model_name,omitempty"`
-	FailureCode string           `json:"failure_code,omitempty"`
+	Illustrations []slideIllustration `json:"illustrations,omitempty"`
+	JobID         uuid.UUID           `json:"job_id"`
+	Status        domain.JobStatus    `json:"status"`
+	Prompt        string              `json:"prompt"`
+	Answer        string              `json:"answer,omitempty"`
+	ModelName     string              `json:"model_name,omitempty"`
+	FailureCode   string              `json:"failure_code,omitempty"`
 }
 
 func (h *Handler) getPresentation(w http.ResponseWriter, r *http.Request) {
@@ -178,6 +227,10 @@ func (h *Handler) getPresentation(w http.ResponseWriter, r *http.Request) {
 	}
 	if job.Status == domain.JobStatusSucceeded && out.Answer == "" {
 		out.FailureCode = "answer_missing"
+	}
+	if job.Status == domain.JobStatusSucceeded && out.Answer != "" {
+		count := strings.Count("\n"+out.Answer, "\n## ")
+		out.Illustrations = illustrationSlots(ctx, h.deps.ImageJobIdempotency, principal.AccountID, job.ID, count)
 	}
 	writeJSON(w, http.StatusOK, out)
 }

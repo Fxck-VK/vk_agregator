@@ -32066,6 +32066,153 @@
       }
     },
     {
+      "id": "nano_banana_3",
+      "name": "Nano Banana 3",
+      "description": "Доступна для ручного тестирования на DEV. Проверка модели не завершена.",
+      "kind": "image",
+      "categories": [
+        "popular",
+        "images"
+      ],
+      "verification": "dev-smoke",
+      "operations": [
+        {
+          "id": "generate",
+          "kind": "image",
+          "enabled": true,
+          "inputs": {
+            "images": {
+              "support": "unknown",
+              "enabled": false
+            },
+            "video": {
+              "support": "unknown",
+              "enabled": false
+            },
+            "audio": {
+              "support": "unknown",
+              "enabled": false
+            },
+            "documents": {
+              "support": "unknown",
+              "enabled": false
+            },
+            "max_total_bytes": 0
+          },
+          "image": {
+            "min_prompt_chars": 1,
+            "max_prompt_chars": 4000,
+            "quality_label": "Разрешение",
+            "show_output_count": false,
+            "quality_options": [
+              "1K"
+            ],
+            "default_quality": "1K",
+            "allowed_aspect_ratios": [
+              "1:1",
+              "4:3",
+              "3:4",
+              "16:9",
+              "9:16",
+              "3:2",
+              "2:3"
+            ],
+            "default_aspect_ratio": "16:9",
+            "max_output_count": 1,
+            "supports_reference_image": false,
+            "max_reference_images": 0,
+            "price_by_quality": {
+              "1K": 20
+            },
+            "price_by_variant": {
+              "1K:16:9": 20,
+              "1K:1:1": 20,
+              "1K:2:3": 20,
+              "1K:3:2": 20,
+              "1K:3:4": 20,
+              "1K:4:3": 20,
+              "1K:9:16": 20
+            }
+          }
+        }
+      ],
+      "capabilities": {
+        "schema_version": 1,
+        "api": {
+          "image": {
+            "images": {
+              "support": "supported",
+              "extensions": [
+                "png",
+                "jpg",
+                "jpeg",
+                "webp"
+              ],
+              "max_count": 14
+            },
+            "aspect_ratios": [
+              "1:1",
+              "1:4",
+              "1:8",
+              "2:3",
+              "3:2",
+              "3:4",
+              "4:1",
+              "4:3",
+              "4:5",
+              "5:4",
+              "8:1",
+              "9:16",
+              "16:9",
+              "21:9",
+              "auto"
+            ],
+            "resolutions": [
+              "1K",
+              "2K",
+              "4K",
+              "8K"
+            ],
+            "quality_modes": null,
+            "speed_modes": null,
+            "max_output_count": 4,
+            "max_combined_images": null
+          },
+          "notes": [
+            "Обычная генерация, до 4 изображений в 1K–4K, одно в 8K. До 20 МБ на изображение, 64 МБ суммарно. Стоимость зависит от токенов."
+          ]
+        },
+        "application": {
+          "image": {
+            "images": {
+              "support": "unsupported",
+              "extensions": [],
+              "max_count": 0
+            },
+            "aspect_ratios": [
+              "1:1",
+              "4:3",
+              "3:4",
+              "16:9",
+              "9:16",
+              "3:2",
+              "2:3"
+            ],
+            "resolutions": [
+              "1K"
+            ],
+            "quality_modes": null,
+            "speed_modes": null,
+            "max_output_count": 1,
+            "max_combined_images": null
+          },
+          "notes": [
+            "Проверка на DEV. Один кадр JPEG 1K по тексту. Поиск, вложения, прозрачность, слои и увеличение отключены."
+          ]
+        }
+      }
+    },
+    {
       "id": "seedream_5_0_flash",
       "name": "Seedream 5.0 Flash",
       "description": "Ожидает проверки перед запуском. Референсы и редактирование выключены.",

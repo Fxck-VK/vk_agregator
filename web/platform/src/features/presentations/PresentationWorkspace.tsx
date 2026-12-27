@@ -45,7 +45,7 @@ export function PresentationWorkspace({ run, newPresentation = false, viewPresen
   </Link>;
   if (viewer) return <WorkspacePageFrame>
     <PresentationViewer key={[profile.account_id, viewerRun?.conversation, viewerRun?.job, example?.path].join(":")}
-      back={back} accountId={preview ? undefined : profile.account_id} run={viewerRun} example={example} />
+      back={back} accountId={example ? undefined : profile.account_id} run={viewerRun} example={example} />
   </WorkspacePageFrame>;
 
   return <WorkspacePageFrame>

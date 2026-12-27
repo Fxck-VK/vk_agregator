@@ -3,6 +3,7 @@ import type { PresentationStyle } from "@/i18n/presentation-deck";
 import type { DeckAppearance } from "./deck-appearance";
 import { downloadFile, type DeckSlide } from "./deck-content";
 import { composeScene, sceneAssetPath, signatureId, type SceneAsset } from "./signature-scenes";
+import { directed } from "./story-scene";
 import { powerpoint } from "./deck-powerpoint";
 import { renderSlideImage, slideImageBytes } from "./slide-image";
 
@@ -32,17 +33,17 @@ export async function downloadDeck(slides: readonly DeckSlide[], style: Presenta
   const signature = signatureId(appearance.template);
   const keys = new Set<SceneAsset>();
   if (signature) slides.forEach((slide, i) => {
-    if (slide.image) return;
+    if (slide.image || directed(slide, appearance)) return;
     for (const layer of composeScene(signature, slide, i, slides.length, appearance).layers) {
       if (layer.kind === "photo") keys.add(layer.key);
     }
   });
   const media = new Map(await Promise.all(Array.from(keys, async key => [key, await artwork(key)] as const)));
   const images = slides.map(slide => slide.image ? slideImageBytes(slide.image) : undefined);
-  if (!images[0] && !appearance.template) {
+  if (!images[0] && !appearance.template && !slides[0]?.visual) {
     const cover = await renderSlideImage(homePhotoSource("workflowStart")).catch(() => undefined);
     if (cover) images[0] = new Uint8Array(await cover.arrayBuffer());
   }
   downloadFile(powerpoint(slides, style, images, appearance, media), filename);
-  return Boolean(images[0] || appearance.template);
+  return Boolean(images[0] || appearance.template || slides[0]?.visual);
 }

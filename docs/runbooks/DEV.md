@@ -97,6 +97,11 @@ text-only. Gemini Omni Flash Preview has automatic 3-10s output and a fixed
 See [models, rates and input restrictions](../../docs/runbooks/MODEL_CATALOG.md#video-pricing-and-dev-wiring-checked-2026-10-02).
 These additions still need manual live smoke and do not grant production admission.
 
+The existing development smoke switch also gates Nano Banana 3 in the image
+catalogue. Only a single opaque JPEG at 1K from text is wired. Production
+admission remains closed. Review the [test tariff and one-call evidence](../../docs/runbooks/MODEL_CATALOG.md#nano-banana-3-dev)
+before ordering a frame. Previewing or approving a prompt does not submit a job.
+
 It also exposes 21 text candidates from APIMart's documented Chat Completions
 list (checked 2026-09-28): GPT-5/5.1/5 Chat Latest/5 Mini; Claude Opus 4.6,
 Sonnet 4.6 and Opus 4.5 (20251101); Gemini 3.5 Flash, 3.1 Pro Preview,

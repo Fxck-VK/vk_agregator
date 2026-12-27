@@ -6,7 +6,19 @@ const imageExpansionCheckedAt = "2026-09-30"
 
 func imageExpansionCandidates() []MediaCandidate {
 	ratios := []string{"1:1", "4:3", "3:4", "16:9", "9:16", "3:2", "2:3"}
-	out := []MediaCandidate{}
+	// The API's layered, editing, search and upscale modes are not product options.
+	api := ImageCapabilities{Images: inputCapability(Supported, integer(14), "png", "jpg", "jpeg", "webp"),
+		AspectRatios: []string{"1:1", "1:4", "1:8", "2:3", "3:2", "3:4", "4:1", "4:3", "4:5", "5:4", "8:1", "9:16", "16:9", "21:9", "auto"},
+		Resolutions:  []string{"1K", "2K", "4K", "8K"}, MaxOutputCount: integer(4)}
+	app := ImageCapabilities{Images: noInput(), AspectRatios: append([]string(nil), ratios...), Resolutions: []string{"1K"}, MaxOutputCount: integer(1)}
+	out := []MediaCandidate{{
+		PublicID: "nano_banana_3", Name: "Nano Banana 3", Kind: "image", Provider: domain.ProviderAPIMart,
+		ModelCode: "gemini-nano-banana-3", Documentation: apimartDocsBase + "images/gemini-nano-banana-3/generation", CheckedAt: "2026-12-27",
+		Capabilities: ModelCapabilities{SchemaVersion: 1,
+			API:         CapabilityProfile{Image: &api, Notes: []string{"Обычная генерация, до 4 изображений в 1K–4K, одно в 8K. До 20 МБ на изображение, 64 МБ суммарно. Стоимость зависит от токенов."}},
+			Application: CapabilityProfile{Image: &app, Notes: []string{"Проверка на DEV. Один кадр JPEG 1K по тексту. Поиск, вложения, прозрачность, слои и увеличение отключены."}},
+		},
+	}}
 	for _, spec := range []struct {
 		id, name, native, path string
 		resolutions            []string

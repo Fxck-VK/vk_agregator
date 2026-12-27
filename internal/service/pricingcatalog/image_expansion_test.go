@@ -7,6 +7,7 @@ func TestImageExpansionResolutionPrices(t *testing.T) {
 		id, quality    string
 		floor, credits int64
 	}{
+		{"nano_banana_3", "1K", 28_678, 20},
 		{"seedream_5_0_flash", "1K", 45000, 30}, {"seedream_5_0_flash", "1.5K", 45000, 30}, {"seedream_5_0_flash", "2K", 90000, 55},
 		{"z_image_turbo", "1K", 10000, 10}, {"z_image_turbo", "2K", 10000, 10},
 		{"flux_2_max", "1MP", 56000, 35}, {"flux_2_max", "2MP", 80000, 50}, {"flux_2_max", "3MP", 104000, 65}, {"flux_2_max", "4MP", 128000, 80},

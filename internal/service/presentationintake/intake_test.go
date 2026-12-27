@@ -206,11 +206,24 @@ func TestAssumptionsNeverReplaceUserEvidence(t *testing.T) {
 
 func TestScenarioFormatAndSlideCount(t *testing.T) {
 	one := "## Тема\n- Тезис\n"
-	if !ValidScenario(strings.Repeat(one, 10), 10) || ValidScenario(strings.Repeat(one, 10), 5) {
+	var valid string
+	for i := 0; i < 10; i++ {
+		value := string(rune('а' + i))
+		valid += "## Тема " + value + "\n- Механизм " + value + "\n@ Деталь " + value + "\n> Пояснение " + value + "\n"
+	}
+	if !ValidScenario(valid, 10) || ValidScenario(valid, 5) || ValidScenario(strings.Repeat(one, 10), 10) {
 		t.Fatal("wrong number of slides")
 	}
+	for original, replacement := range map[string]string{
+		"Механизм б": "Механизм а", "Тема б": "Тема а", "Деталь б": "Деталь а",
+		"@ Деталь а": "", "> Пояснение а": "",
+	} {
+		if ValidScenario(strings.Replace(valid, original, replacement, 1), 10) {
+			t.Fatal("invalid scene accepted")
+		}
+	}
 	for _, bad := range []string{"# Заголовок\n- текст", "## Без тезиса", "Введение\n" + one, one + "- один\n- два\n- три\n", one + "- " + strings.Repeat("ф", 301), "## " + strings.Repeat("я", 161) + "\n- мысль"} {
-		if ValidScenario(strings.Repeat(one, 4)+bad, 5) {
+		if ValidScenario(valid+bad, 10) {
 			t.Fatal("uneditable content passed validation")
 		}
 	}

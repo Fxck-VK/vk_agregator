@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { presentationDeckCopy } from "@/i18n/presentation-deck";
 import { webBrowserFetch, webBrowserMutation } from "@/lib/web-api/browser";
-import { conversationItemSchema, isSafeWebChatAcceptedResponse, parseWebChatJob, webChatJobSchema } from "@/lib/web-api/contracts";
+import { conversationItemSchema, isSafeWebChatAcceptedResponse, parseWebChatJob, imageJobSchema, webChatJobSchema } from "@/lib/web-api/contracts";
 import { deckQuotePath, deckQuoteSchema, type DeckQuote } from "./deck-quote";
 
 export type { DeckQuote } from "./deck-quote";
@@ -56,9 +56,13 @@ export async function submitDeck(attempt: DeckAttempt, quote: DeckQuote, prompt:
   return { conversation: attempt.conversation, job: job.job_id };
 }
 
+const illustrationSlot = z.strictObject({ key: z.uuid(), job: imageJobSchema.optional() });
+export type IllustrationSlot = z.infer<typeof illustrationSlot>;
+
 const deckJobSchema = webChatJobSchema.extend({
   prompt: z.string().max(32_000),
   answer: z.string().optional(),
+  illustrations: z.array(illustrationSlot).max(10).optional(),
   failure_code: z.string().max(80).optional(),
   model_name: z.string().max(160).optional(),
 });
@@ -78,11 +82,11 @@ export async function readDeckJob(run: { conversation: string; job?: string }, s
   const query = run.job ? `?job_id=${run.job}` : "";
   const response = await webBrowserFetch(`/web/v1/presentations/${run.conversation}${query}`, { signal, cache: "no-store" });
   if (!response.ok) throw new DeckRequestError(response.status);
-  const { job_id, status, prompt, answer, failure_code, model_name } = deckJobSchema.parse(await response.json());
+  const { job_id, status, prompt, answer, illustrations, failure_code, model_name } = deckJobSchema.parse(await response.json());
   if (run.job && job_id !== run.job) throw new DeckRequestError(503);
   const state = { job: job_id, status, prompt, failureCode: failure_code, modelName: model_name };
   if (failedPresentationStatuses.has(status)) return { ...state, kind: "failed" } as const;
   if (status !== "succeeded") return { ...state, kind: "pending" } as const;
   if (!answer?.trim()) return { ...state, kind: "missing" } as const;
-  return { ...state, kind: "ready", text: answer } as const;
+  return { ...state, kind: "ready", text: answer, illustrations } as const;
 }

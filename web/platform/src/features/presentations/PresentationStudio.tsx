@@ -18,6 +18,7 @@ import { webBrowserFetch } from "@/lib/web-api/browser";
 import { parseAccountProfile } from "@/lib/web-api/contracts";
 import { PresentationExample } from "./PresentationExample";
 import { TemplatePicker } from "./TemplatePicker";
+import { storyCopy } from "@/i18n/presentation-story";
 import { signatureExamples } from "@/i18n/presentation-templates";
 import { signatureId } from "./signature-scenes";
 import { TemplateSlide } from "./TemplateSlide";
@@ -227,6 +228,8 @@ export function PresentationStudio({ accountId, local, localApiUnavailable = fal
     </div> : steps}
     {workspace && <span className={styles.sr} role="status">{step === 1 ? progress : ""}</span>}
     {step === 2 ? <div ref={heading} tabIndex={-1} role="group" aria-label={labels.resultLabel}>
+      {accountId && run?.job && slides.some(slide => slide.visual) &&
+        <Link className={styles.primary} href={presentationRunPath(run.conversation, run.job, true)}>{storyCopy.open}</Link>}
       <DeckResult slides={slides} brief={brief}
         appearance={appearance} onAppearanceChange={changeAppearance}
         canGenerateImage={Boolean(accountId)} onChange={changeSlides} onNew={startOver} />

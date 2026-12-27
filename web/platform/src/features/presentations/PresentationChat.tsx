@@ -26,6 +26,11 @@ import {
   type PresentationChatQuote, type PresentationChatTurn, type PresentationClarifications, type PresentationDeckPrice,
 } from "./presentation-chat-api";
 import { presentationChatModelId, presentationChatPath, presentationRunPath } from "./route";
+import { defaultDeckAppearance, withDeckTemplate } from "./deck-appearance";
+import { saveDeckAppearance } from "./deck-run";
+import { TemplatePicker } from "./TemplatePicker";
+import type { DeckTemplate } from "./deck-template";
+import { storyCopy } from "@/i18n/presentation-story";
 import { PresentationQuestions } from "./PresentationQuestions";
 import styles from "./PresentationChat.module.css";
 
@@ -47,6 +52,7 @@ function PresentationChatContent({ accountId, conversationId, initialMessages }:
   const router = useRouter();
   const list = useOptionalWorkspaceConversationList();
   const announceModel = useWorkspaceModelSelection()?.setConversationModel;
+  const [template, setTemplate] = useState<DeckTemplate>();
   const [prompt, setPrompt] = useState("");
   const [messages, setMessages] = useState(initialMessages ?? []);
   const [pendingPrompt, setPendingPrompt] = useState("");
@@ -156,6 +162,7 @@ function PresentationChatContent({ accountId, conversationId, initialMessages }:
     try {
       const presentation = await startPresentationFromChat(conversationId, readyTurn, signal, approvedQuote, choices);
       if (signal.aborted) return;
+      if (template) saveDeckAppearance(accountId, presentation.job_id, withDeckTemplate(defaultDeckAppearance, template));
       acceptedDeck.current = { job: readyTurn.job_id, presentation };
       setTurn(current => current?.job_id === readyTurn.job_id ? { ...current, presentation } : current);
       setPollRevision(current => current + 1);
@@ -172,7 +179,7 @@ function PresentationChatContent({ accountId, conversationId, initialMessages }:
       operation.current = null;
       if (!signal.aborted) setWriting(undefined);
     }
-  }, [conversationId, refreshQuote]);
+  }, [accountId, conversationId, refreshQuote, template]);
 
   const trimmedPrompt = prompt.trim();
   const overLimit = new TextEncoder().encode(trimmedPrompt).length > maxPresentationChatMessageBytes;
@@ -293,7 +300,13 @@ function PresentationChatContent({ accountId, conversationId, initialMessages }:
         ? <StateNotice inline kind="error">{copy.turnFailed}</StateNotice> : null}
       {canStart && turn && !generated && !waiting && !readError && !launchError ? (
         writing === "launch" ? <StateNotice inline kind="loading">{copy.launch}</StateNotice>
-          : <PresentationQuestions key={turn.job_id} turn={turn} onCreate={answers => void launch(turn, undefined, answers)} />
+          : <div className={styles.result}>
+            <div className={styles.links}>
+              <TemplatePicker topic={turn.brief?.topic} value={template} onChange={setTemplate} />
+              <span className={styles.prices}>{storyCopy.extra}</span>
+            </div>
+            <PresentationQuestions key={turn.job_id} turn={turn} onCreate={answers => void launch(turn, undefined, answers)} />
+          </div>
       ) : null}
       {requote && turn ? <div className={styles.result}>
         <StateNotice inline kind="info">{copy.changedDeckQuote}</StateNotice>

@@ -17,7 +17,7 @@ func expansionImageRequest(model, resolution string) domain.ProviderRequest {
 
 func TestImageExpansionWireAndRetry(t *testing.T) {
 	for _, tc := range []struct{ model, resolution string }{
-		{"seedream-5-0-flash", "1K"}, {"seedream-5-0-flash", "1.5K"}, {"seedream-5-0-flash", "2K"},
+		{ModelNanoBanana3, "1K"}, {"seedream-5-0-flash", "1K"}, {"seedream-5-0-flash", "1.5K"}, {"seedream-5-0-flash", "2K"},
 		{"z-image-turbo", "1K"}, {"z-image-turbo", "2K"},
 		{"flux-2-max", "1MP"}, {"flux-2-max", "4MP"}, {"flux-2-flex", "2MP"}, {"flux-2-flex", "3MP"},
 		{"qwen-image-3.0-pro", "1K"}, {"qwen-image-3.0-pro", "2K"},
@@ -35,7 +35,10 @@ func TestImageExpansionWireAndRetry(t *testing.T) {
 					t.Fatal(err)
 				}
 				if body["model"] != tc.model || body["resolution"] != tc.resolution || body["size"] != "16:9" || body["nsfw_check"] != true {
-					t.Errorf("incorrect wire dimensions: %v", body)
+					t.Error("incorrect wire dimensions")
+				}
+				if tc.model == ModelNanoBanana3 && (body["prompt"] != r.Prompt || body["thinking_level"] != "minimal" || body["output_format"] != "jpeg" || body["background"] != "opaque") {
+					t.Error("wrong single-frame generation settings")
 				}
 				if tc.model == "z-image-turbo" {
 					if _, exists := body["n"]; exists {
@@ -53,8 +56,12 @@ func TestImageExpansionWireAndRetry(t *testing.T) {
 			}))
 			defer srv.Close()
 			p := New(Config{BaseURL: srv.URL + "/v1", HTTPClient: srv.Client()})
-			if _, err := p.Estimate(context.Background(), r); err != nil {
+			estimate, err := p.Estimate(context.Background(), r)
+			if err != nil {
 				t.Fatal(err)
+			}
+			if tc.model == ModelNanoBanana3 && (!estimate.Estimated || estimate.Unknown || estimate.AmountCredits != 1) {
+				t.Fatal("expected a token-based estimate for one Nano Banana 3 frame")
 			}
 			for i := 0; i < 2; i++ {
 				if _, err := p.Submit(context.Background(), r); err != nil {
@@ -69,13 +76,15 @@ func TestImageExpansionWireAndRetry(t *testing.T) {
 }
 
 func TestImageExpansionRejectsUnpricedInputsBeforeHTTP(t *testing.T) {
-	for _, model := range []string{"seedream-5-0-flash", "z-image-turbo", "flux-2-max", "flux-2-flex", "qwen-image-3.0-pro"} {
+	for _, model := range []string{ModelNanoBanana3, "seedream-5-0-flash", "z-image-turbo", "flux-2-max", "flux-2-flex", "qwen-image-3.0-pro"} {
 		quality := "1K"
 		if strings.HasPrefix(model, "flux-") {
 			quality = "1MP"
 		}
 		for _, change := range []func(*domain.ProviderRequest){
 			func(r *domain.ProviderRequest) { r.Resolution = "4K" },
+			func(r *domain.ProviderRequest) { r.Params = json.RawMessage(`{"google_search":true}`) },
+			func(r *domain.ProviderRequest) { r.Params = json.RawMessage(`{"task":"svg"}`) },
 			func(r *domain.ProviderRequest) { r.Size = "2048x2048" },
 			func(r *domain.ProviderRequest) { r.OutputCount = 2 },
 			func(r *domain.ProviderRequest) { r.InputURLs = []string{"https://example.com/image.png"} },

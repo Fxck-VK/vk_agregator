@@ -8,6 +8,7 @@ import (
 )
 
 const (
+	ModelNanoBanana3     = "gemini-nano-banana-3"
 	ModelSeedream50Flash = "seedream-5-0-flash"
 	ModelZImageTurbo     = "z-image-turbo"
 	ModelFlux2Max        = "flux-2-max"
@@ -17,6 +18,8 @@ const (
 
 func imageExpansionID(model string) string {
 	switch model {
+	case ModelNanoBanana3:
+		return "nano_banana_3"
 	case ModelSeedream50Flash:
 		return "seedream_5_0_flash"
 	case ModelZImageTurbo:
@@ -68,6 +71,8 @@ func buildImageExpansionBody(req domain.ProviderRequest) ([]byte, error) {
 	resolutions := []string{"1K", "2K"}
 	ratios := []string{"1:1", "4:3", "3:4", "16:9", "9:16", "3:2", "2:3"}
 	switch req.ModelCode {
+	case ModelNanoBanana3:
+		resolutions = []string{"1K"}
 	case ModelSeedream50Flash:
 		resolutions = []string{"1K", "1.5K", "2K"}
 		ratios = append(ratios, "2:1", "1:2", "21:9")
@@ -105,6 +110,10 @@ func buildImageExpansionBody(req domain.ProviderRequest) ([]byte, error) {
 		body["n"] = 1
 	}
 	switch req.ModelCode {
+	case ModelNanoBanana3:
+		body["thinking_level"] = "minimal"
+		body["background"] = "opaque"
+		body["output_format"] = "jpeg"
 	case ModelSeedream50Flash:
 		body["output_format"] = "png"
 	case ModelFlux2Max, ModelFlux2Flex:

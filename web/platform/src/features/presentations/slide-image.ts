@@ -9,7 +9,7 @@ export const slideImageUploadLimit = 8 * 1024 * 1024;
 // Reserve space for the data URL header and Base64 padding in the tab draft.
 const jpegByteLimit = Math.floor((slideImageDataLimit - jpegPrefix.length) / 4) * 3;
 
-export async function renderSlideImage(source: string, frame?: SlideImageFrame): Promise<Blob> {
+export async function renderSlideImage(source: string, frame?: SlideImageFrame, fullSize = false): Promise<Blob> {
   const image = new Image();
   image.src = source;
   await image.decode();
@@ -20,7 +20,8 @@ export async function renderSlideImage(source: string, frame?: SlideImageFrame):
   if (!context) throw new Error("slide image processing unavailable");
 
   const ratio = frame && slideImageFrameAspectRatio(frame);
-  for (const [maxWidth, maxHeight, quality] of [[650, 778, .85], [650, 778, .68], [440, 527, .72], [320, 383, .62]]) {
+  const sizes = fullSize ? [[1920, 1440, .94], [1600, 1200, .9]] : [[650, 778, .85], [650, 778, .68], [440, 527, .72], [320, 383, .62]];
+  for (const [maxWidth, maxHeight, quality] of sizes) {
     const width = ratio ? Math.max(1, Math.round(Math.min(maxWidth, maxHeight * ratio))) : maxWidth;
     const height = ratio ? Math.max(1, Math.round(Math.min(maxHeight, maxWidth / ratio))) : maxHeight;
     canvas.width = width;
@@ -30,16 +31,16 @@ export async function renderSlideImage(source: string, frame?: SlideImageFrame):
     const scaledHeight = image.naturalHeight * scale;
     context.drawImage(image, (width - scaledWidth) * (frame ? .5 : .55), (height - scaledHeight) * (frame ? .5 : .67), scaledWidth, scaledHeight);
     const jpeg = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/jpeg", quality));
-    if (jpeg && jpeg.size > 0 && jpeg.size <= jpegByteLimit) return jpeg;
+    if (jpeg && jpeg.size > 0 && jpeg.size <= (fullSize ? 4 * 1024 * 1024 : jpegByteLimit)) return jpeg;
   }
 
   throw new Error("slide image could not be processed");
 }
 
-export async function prepareSlideImage(image: Blob, frame?: SlideImageFrame): Promise<string> {
+export async function prepareSlideImage(image: Blob, frame?: SlideImageFrame, fullSize = false): Promise<string> {
   const source = URL.createObjectURL(image);
   try {
-    const jpeg = await renderSlideImage(source, frame);
+    const jpeg = await renderSlideImage(source, frame, fullSize);
     return await new Promise<string>((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => {
